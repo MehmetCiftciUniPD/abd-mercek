@@ -54,7 +54,7 @@ def main():
         row['alpha'] = x.get('alpha')
         rk, op, ea = risk.get(s, {}), opts.get(s, {}), earn.get(s, {})
         row.update({'var95': rk.get('var95'), 'mdd3': rk.get('mdd3'), 'ddNow': rk.get('ddNow'), 'sortino': rk.get('sortino'),
-                    'iv30': op.get('iv30'), 'ivRv': op.get('ivRv'), 'skew': op.get('skew'), 'pcVol': op.get('pcVol'), 'expMove': op.get('expMove'),
+                    'iv30': op.get('iv30'), 'ivRv': op.get('ivRv'), 'skew': op.get('skew'), 'pcVol': op.get('pcVol'), 'expMove': op.get('expMove'), 'eventMove': op.get('eventMove'),
                     'avgMove': ea.get('avgMove'), 'beatRate': ea.get('beatRate')})
         row['rec'] = info.get('recommendationKey')
         row['ne'] = (f.get('nextEarnings') or [None])[0]

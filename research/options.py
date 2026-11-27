@@ -7,8 +7,14 @@ For each of the --top largest members:
 - skew: implied volatility of the put near 90% of spot minus the call near
   110% of spot, same expiry,
 - pcVol / pcOi: put/call volume and open interest ratios, same expiry,
-- expected move into the next earnings date: at-the-money straddle mid price
-  of the first expiry after the announcement, divided by spot.
+- expected move into the next earnings date (only when it is at most 21 days
+  away): at-the-money straddle mid price of the first expiry after the
+  announcement, divided by spot. It includes the ordinary drift until that
+  expiry, as the common "expected move" does. eventMove estimates the
+  announcement day alone: the implied variance of the expiry after the
+  announcement minus the ordinary days priced by the last expiry before it
+  (E|move| = 0.8 sigma). It is compared with past one-day reactions and left
+  empty when no pre-announcement expiry exists or the difference is negative.
 
 Quotes are delayed and illiquid strikes are skipped (no bid, IV under 1%).
 A failed symbol keeps its previous record, marked with its own date.
@@ -64,13 +70,28 @@ def one(sym, yahoo, spot, earn):
     rec['pcOi'] = clean(po / co, 2) if co else None
     if earn:
         ed = date.fromisoformat(earn[:10])
-        after = [e for e in exps if date.fromisoformat(e) >= ed and 0 <= (ed - today).days <= 60]
+        # Only near announcements: for a distant date the straddle mostly prices ordinary drift, not the event.
+        after = [e for e in exps if date.fromisoformat(e) > ed and 0 <= (ed - today).days <= 21]
         if after:
             ee = after[0]
             che = ch if ee == e30 else t.option_chain(ee)
             ce, pe = near(che.calls, spot), near(che.puts, spot)
             if ce is not None and pe is not None and mid(ce) and mid(pe):
-                rec.update({'earnDate': earn[:10], 'earnExp': ee, 'expMove': clean((mid(ce) + mid(pe)) / spot, 4)})
+                move = (mid(ce) + mid(pe)) / spot
+                ta = max(int(np.busday_count(today, date.fromisoformat(ee))), 1)
+                rec.update({'earnDate': earn[:10], 'earnExp': ee, 'expMove': clean(move, 4), 'tradingDays': ta})
+                # Event-day move: the expiry before the announcement prices ordinary days only. Variance
+                # beyond that in the post-announcement expiry is attributed to the announcement day.
+                before = [e for e in exps if date.fromisoformat(e) < ed and (date.fromisoformat(e) - today).days >= 1]
+                if before:
+                    chb = t.option_chain(before[-1])
+                    cb, pb = near(chb.calls, spot), near(chb.puts, spot)
+                    if cb is not None and pb is not None:
+                        sa = (ce['impliedVolatility'] + pe['impliedVolatility']) / 2
+                        sb = (cb['impliedVolatility'] + pb['impliedVolatility']) / 2
+                        var = sa ** 2 * ta / 252 - sb ** 2 * (ta - 1) / 252
+                        if var > 0:
+                            rec['eventMove'] = clean(0.8 * np.sqrt(var), 4)
     return rec
 
 

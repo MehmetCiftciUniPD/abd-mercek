@@ -68,7 +68,9 @@ tek yönlü devir başına 10 baz puan. Nakit 3 aylık hazine bonosu getirir. Ev
 ## Opsiyonlar (`options.py`)
 
 ~30 günlük vadede başabaş call ve put IV ortalaması; eğim %90 put IV − %110 call IV; beklenen
-bilanço hareketi, açıklamadan sonraki ilk vadede başabaş straddle orta fiyatı / spot. Alış-satış
+bilanço hareketi, yalnızca açıklama 21 gün içindeyse, açıklamadan sonraki ilk vadede başabaş
+straddle orta fiyatı / spot (o vadeye kadarki olağan dalgalanmayı da içerir). Kullanım fiyatı
+hedefe %4'ten uzak düşerse ölçü boş kalır. Alış-satış
 fiyatı olmayan veya IV'si %1'in altındaki kullanım fiyatları atlanır.
 
 ## Bilançolar (`earnings.py`)

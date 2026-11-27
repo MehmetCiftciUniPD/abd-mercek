@@ -88,7 +88,7 @@ a { color: var(--brand); }
 .idx .chart { margin: 8px -6px -6px; }
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-content: stretch; }
 .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; min-width: 0; }
-.tile .k { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .k { font-size: 12px; color: var(--muted); line-height: 1.3; }
 .tile .v { font: 600 22px/1.2 var(--display); }
 .tile .c { font: 500 12px var(--mono); color: var(--muted); }
 .breadth { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; margin-top: 8px; }
@@ -233,6 +233,17 @@ th.l, td.l { text-align: left; }
 .mcard svg { width: 100%; height: 30px; display: block; margin-top: 4px; }
 .checks li { margin: 6px 0; list-style: none; } .checks { padding: 0; }
 .bar-in { display: inline-block; height: 8px; border-radius: 2px; vertical-align: middle; }
+.info { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--muted); background: none;
+  color: var(--muted); font: 600 10px/1 var(--body); font-style: italic; cursor: help; padding: 0; vertical-align: 1px; text-transform: none; letter-spacing: 0; }
+.info:hover, .info:focus-visible { border-color: var(--brand); color: var(--brand); }
+.pop { position: fixed; z-index: 60; max-width: 320px; background: var(--surface); border: 1px solid var(--brand); border-radius: 10px; padding: 10px 12px;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.35); font-size: 13px; line-height: 1.45; }
+.pop b { font: 600 14px var(--display); } .pop p { margin: 5px 0 0; color: var(--ink2); } .pop .how, .gl .how { color: var(--ink); }
+.plain { background: var(--brand-soft); border: 1px solid color-mix(in srgb, var(--brand) 40%, transparent); border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; }
+.plain .pt { font: 700 13px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); margin-bottom: 4px; }
+.plain ul { list-style: none; margin: 0; padding: 0; } .plain li { margin: 5px 0; line-height: 1.45; }
+.plain .tag { min-width: 20px; text-align: center; }
+.gl { border-bottom: 1px solid var(--grid); padding: 10px 0; } .gl b { font: 600 15px var(--display); } .gl p { margin: 4px 0 0; color: var(--ink2); }
 footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 14px; }
 .empty { color: var(--muted); padding: 30px; text-align: center; }
 .more { margin: 10px; background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
@@ -276,6 +287,7 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
       <button role="tab" data-tab="health" aria-selected="false">Veri</button>
     </nav>
     <div class="find"><input type="search" id="find" placeholder="Hisse bul… ( / )" aria-label="Hisse bul" autocomplete="off"><div class="sugg" id="sugg" hidden></div></div>
+    <button class="iconbtn" id="gloss" type="button" aria-label="Sözlük" title="Sözlük: terimler ne demek?" style="font:700 15px var(--display)">?</button>
     <button class="iconbtn" id="theme" type="button" aria-label="Temayı değiştir" title="Tema"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
 </header>
@@ -659,7 +671,7 @@ function ring(label, v) {
   if (isNum(v)) svg.append(s('circle', { cx: 30, cy: 30, r, fill: 'none', stroke: css('--brand'), 'stroke-width': 6, 'stroke-linecap': 'round',
     'stroke-dasharray': `${c * v / 100} ${c}`, transform: 'rotate(-90 30 30)' }));
   const t = s('text', { x: 30, y: 36, 'text-anchor': 'middle' }); t.textContent = isNum(v) ? v : '–'; svg.append(t);
-  return h('div', { class: 'ring' }, svg, label);
+  return h('div', { class: 'ring' }, svg, h('span', { text: label }));
 }
 
 function renderFile(d) {
@@ -667,6 +679,7 @@ function renderFile(d) {
   const kf = (label, value, c) => h('div', null, h('span', { text: label }), h('b', { class: c || '', text: value }));
   const tgt = info.targetMeanPrice;
   const body = h('div', { class: 'dbody' },
+    plainCompany(d),
     h('div', { class: 'kf' },
       kf('Piyasa değeri $', fmoney(sc.mcap)), kf('F/K', fnum(sc.pe)), kf('İleri F/K', fnum(info.forwardPE)), kf('FD/FAVÖK', fnum(sc.evEbitda)),
       kf('FCF getirisi', fpct(sc.fcfYield)), kf('Temettü getirisi', fpct(sc.divYield)), kf('Beta (1 yıl)', fnum(p.beta, 2)),
@@ -787,10 +800,19 @@ const PANELS = {
   },
   faktor(d, el) {
     const x = d.factors || {};
+    if (!FACTORS && isNum(x.alpha)) { fetch('factors.json').then(r => r.json()).then(f => { FACTORS = f; if (el.isConnected) PANELS.faktor(d, el); }).catch(() => {}); }
     if (!isNum(x.alpha)) { el.replaceChildren(h('p', { class: 'mut', text: 'Faktör regresyonu için yeterli geçmiş yok.' })); return; }
     const names = FACTORS ? FACTORS.names : { 'Mkt-RF': 'Piyasa', SMB: 'Küçük ölçek', HML: 'Değer', RMW: 'Kârlılık', CMA: 'Muhafazakâr yatırım', Mom: 'Momentum' };
     const keys = Object.keys(names), maxAbs = Math.max(1.5, ...keys.map(k => Math.abs(x[k] || 0)));
+    const FTXT = { 'Mkt-RF': ['piyasadan daha sert hareket ediyor', 'piyasadan daha sakin hareket ediyor'], SMB: ['küçük şirket hisseleri gibi davranıyor', 'büyük şirket hisseleri gibi davranıyor'],
+      HML: ['ucuz "değer" hisseleri gibi davranıyor', 'pahalı "büyüme" hisseleri gibi davranıyor'], RMW: ['kârlı şirketlerle birlikte hareket ediyor', 'düşük kârlı şirketler gibi davranıyor'],
+      CMA: ['az yatırım yapan, temkinli şirketler gibi davranıyor', 'hızla yatırım yapan şirketler gibi davranıyor'], Mom: ['son dönemin kazananlarıyla birlikte hareket ediyor', 'son dönemin kaybedenleriyle birlikte hareket ediyor'] };
+    const fl = keys.filter(k => Math.abs(x[k + 'T'] || 0) >= 2 && (k !== 'Mkt-RF' || Math.abs(x[k] - 1) > 0.15))
+      .map(k => ['info', k === 'Mkt-RF' && x[k] < 0 ? 'Bu hisse piyasanın tersine hareket etme eğiliminde.' : 'Bu hisse ' + FTXT[k][k === 'Mkt-RF' ? (x[k] > 1 ? 0 : 1) : (x[k] > 0 ? 0 : 1)] + '.']);
     el.replaceChildren(
+      plainBox('Bu hisse neye benziyor?', [
+        ['info', `Hareketlerinin %${fnum((x.r2 || 0) * 100, 0)}'i piyasa ve bilinen yatırım tarzlarıyla açıklanıyor; kalanı şirkete özgü.`], ...fl,
+        Math.abs(x.alphaT || 0) >= 2 ? [x.alpha > 0 ? 'good' : 'bad', `Bu etkenlerin ötesinde yıllık ${signTxt(x.alpha)} ekstra getiri sağlamış ve bu istatistiksel olarak anlamlı.`] : ['info', `Bu etkenlerin ötesindeki ekstra getirisi (alfa ${signTxt(x.alpha)}) şanstan ayırt edilemiyor.`]]),
       h('p', { class: 'note', text: `Fama-French 5 faktör + momentum, ${x.n} işlem günü (pencere ${FACTORS ? fdate(FACTORS.window.start) + ' – ' + fdate(FACTORS.window.end) : ''}). |t| < 2 olan katsayılar istatistiksel olarak anlamlı değildir.` }),
       h('div', { class: 'kf' }, h('div', null, h('span', { text: 'Yıllık alfa' }), h('b', { class: cls(x.alpha), text: fsign(x.alpha) + ' (t=' + fnum(x.alphaT, 1) + ')' })),
         h('div', null, h('span', { text: 'R²' }), h('b', { text: fnum(x.r2, 2) })), h('div', null, h('span', { text: 'Kalıntı oynaklık' }), h('b', { text: fpct(x.resVol, 0) }))),
@@ -798,7 +820,7 @@ const PANELS = {
         h('tbody', null, keys.map(k => {
           const v = x[k], t = x[k + 'T'], w = Math.abs(v) / maxAbs * 50, sig = Math.abs(t) >= 2;
           const bar = h('span', { style: 'display:inline-block;width:120px;position:relative;height:10px;background:var(--grid);border-radius:2px' },
-            h('span', { class: 'bar-in', style: `position:absolute;top:1px;${v >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:var(${v >= 0 ? '--pos' : '--neg'});opacity:${sig ? 1 : 0.4}` }));
+            h('span', { class: 'bar-in', style: `position:absolute;top:1px;${v >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:var(${v >= 0 ? '--up' : '--down'});opacity:${sig ? 1 : 0.4}` }));
           return h('tr', null, h('td', { class: 'l' }, names[k]), h('td', { class: 'num', text: fnum(v, 2) }), h('td', { class: 'l' }, bar), h('td', { class: 'num ' + (sig ? '' : 'mut'), text: fnum(t, 1) }));
         })))),
       h('p', { class: 'note', text: 'Pozitif değer: hisse o faktörle birlikte hareket ediyor (ör. HML > 0 değer hissesi gibi, RMW > 0 kârlı şirket gibi). Soluk çubuklar anlamlı değil.' }));
@@ -950,7 +972,7 @@ function renderHero() {
     h('div', { class: 'v', text: fnum(spy.close, 2) + ' $' }),
     h('div', { class: 'c' }, h('span', { class: cls(spy.d1), text: fsign(spy.d1, 2) + ' gün' }), h('span', { class: 'mut', text: '  ·  ' }),
       h('span', { class: cls(spy.ytd), text: fsign(spy.ytd) + ' yılbaşı' }), h('span', { class: 'mut', text: '  ·  ' }), h('span', { class: cls(spy.y1), text: fsign(spy.y1) + ' 1 yıl' })),
-    chart);
+    chart, heroSentence(up, dn));
   const tile = (k, v, c, extra) => h('div', { class: 'tile' }, h('div', { class: 'k', text: k }), h('div', { class: 'v', text: v }), h('div', { class: 'c', text: c || '' }), extra || null);
   const tiles = h('div', { class: 'tiles', id: 'mtiles' },
     tile('Yükselen / düşen', `${up} / ${dn}`, `${fl} değişmedi`,
@@ -977,6 +999,13 @@ function renderHero() {
       $('#mtiles').append(el);
     }
   });
+}
+function heroSentence(up, dn) {
+  const B = DATA.benchmarks || {}, etf = DATA.sectorEtf || {}, spy = B.SPY || {};
+  const secs = Object.keys(etf).filter(k => B[etf[k]] && isNum(B[etf[k]].d1)).sort((a, b) => B[etf[b]].d1 - B[etf[a]].d1);
+  if (!secs.length || !isNum(spy.d1)) return null;
+  const mood = spy.d1 > 0.01 ? 'güçlü bir yükseliş' : spy.d1 > 0.002 ? 'hafif bir yükseliş' : spy.d1 < -0.01 ? 'sert bir düşüş' : spy.d1 < -0.002 ? 'hafif bir düşüş' : 'yatay bir seyir';
+  return h('p', { class: 'note', style: 'margin:8px 0 0;color:var(--ink2)', text: `Son seansta ${mood}: ${up} hisse yükseldi, ${dn} hisse düştü. En iyi sektör ${sec(secs[0])} (${signTxt(B[etf[secs[0]]].d1, 1)}), en zayıf ${sec(secs[secs.length - 1])} (${signTxt(B[etf[secs[secs.length - 1]]].d1, 1)}).` });
 }
 let macroP;
 function loadMacro() { return macroP || (macroP = fetch('macro.json').then(r => r.json()).then(m => (MACRO = m)).catch(() => null)); }
@@ -1173,6 +1202,258 @@ function setupFinder() {
   inp.addEventListener('blur', () => setTimeout(() => (box.hidden = true), 120));
 }
 
+/* ================= PLAIN LANGUAGE LAYER =================
+   1) GLOSS: every technical term with a plain explanation and how to read it.
+   2) decorate(): adds an ⓘ button next to any known label (table headers, key-figure boxes, tiles, rings).
+   3) Rule-based "Kısaca" summaries for the company dossier and each Lab section. */
+const GLOSS = {
+  pe: ['F/K (fiyat / kazanç)', 'Hisseyi alırken şirketin 1 dolarlık yıllık kârına kaç dolar ödediğiniz.', 'Düşük = ucuz, yüksek = pahalı. Hızlı büyüyen şirketlerde yüksek olması normaldir. S&P 500 şirketlerinin ortası 20-25 civarı.'],
+  fpe: ['İleri F/K', 'F/K\'nın, analistlerin önümüzdeki 12 ay için beklediği kâra göre hesaplanmış hali.', 'Bugünkü F/K\'dan düşükse analistler kârın artmasını bekliyor demektir.'],
+  evEbitda: ['FD/FAVÖK', 'Şirketin borcu dahil toplam değerinin, bir yıllık faaliyet nakit kârının kaç katı olduğu. Borcu hesaba katan bir F/K gibidir.', '10 civarı ortalama; düşük = ucuz. Bankalarda anlamlı olmadığı için hesaplanmaz.'],
+  pb: ['PD/DD (piyasa değeri / defter değeri)', 'Hissenin, şirketin muhasebe kayıtlarındaki özkaynağının kaç katına satıldığı.', '1\'in altı defter değerinin altında demektir. Teknoloji şirketlerinde yüksek olması olağandır.'],
+  fcfYield: ['Serbest nakit akışı getirisi', 'Şirketin bir yılda ürettiği serbest nakdin (yatırımlar düşüldükten sonra kalan para) piyasa değerine oranı.', '%5 = şirketin tamamını alsaydınız yılda paranızın %5\'i kadar nakit üretirdi. Yüksek = ucuz ya da nakit zengini.'],
+  divYield: ['Temettü getirisi', 'Son bir yılda ödenen temettünün hisse fiyatına oranı.', '%2 = 100 dolarlık hisse yılda 2 dolar temettü ödüyor.'],
+  shy: ['Hissedar getirisi', 'Temettü + hisse geri alımı, piyasa değerine oranla. Şirketin hissedarlarına toplam ne kadar para döndürdüğü.', 'Yüksek değer, şirketin nakdini hissedarlarla paylaştığını gösterir. Geri alımlar brüt tutardır.'],
+  roic: ['ROIC (yatırılan sermayenin getirisi)', 'Şirketin işine yatırılan her 100 dolardan yılda kaç dolar kâr ettiği.', '%15 üstü çok iyi, %8 altı zayıf. "Kaliteli şirket"in en iyi ölçülerinden biri.'],
+  roe: ['ROE (özkaynak kârlılığı)', 'Hissedarların şirkete koyduğu her 100 dolardan yılda kaç dolar kâr edildiği.', '%15 üstü iyi. Çok borçlu şirketlerde yapay olarak yüksek çıkabilir.'],
+  opm: ['Faaliyet marjı', 'Her 100 dolarlık satıştan, faaliyet giderleri düşüldükten sonra kalan kâr.', 'Yüksek = fiyatlama gücü güçlü. Sektöre göre çok değişir.'],
+  gm: ['Brüt marj', 'Her 100 dolarlık satıştan, ürünün doğrudan maliyeti düşüldükten sonra kalan.', 'Yazılımda %70+, perakendede %25 civarı olağandır.'],
+  nm: ['Net marj', 'Her 100 dolarlık satıştan, tüm giderler ve vergiden sonra kalan net kâr.', ''],
+  growth: ['3 yıllık büyüme', 'Hasılatın son üç yılda yıllık ortalama büyüme hızı.', '%10 üstü güçlü büyüme sayılır.'],
+  nde: ['Net borç / FAVÖK', 'Şirketin net borcunu (borç eksi nakit) bir yıllık faaliyet nakit kârıyla kaç yılda ödeyebileceği.', '1\'in altı rahat, 3\'e kadar makul, 4 üstü yüklü. Eksi değer: nakdi borcundan fazla.'],
+  ic: ['Faiz karşılama', 'Faaliyet kârının faiz giderinin kaç katı olduğu.', '5 üstü rahat, 2 altı faiz ödemekte zorlanabilir.'],
+  cr: ['Cari oran', 'Bir yıl içinde paraya dönecek varlıkların, bir yıl içinde ödenecek borçlara oranı.', '1\'in üstü kısa vadeli borçları karşılayabildiğini gösterir.'],
+  de: ['Borç / özkaynak', 'Finansal borcun özkaynağa oranı.', '1\'in üstü, şirketin kendi sermayesinden fazla borçla çalıştığını gösterir.'],
+  acc: ['Tahakkuk oranı', 'Kâr ile nakit akışı arasındaki farkın varlıklara oranı.', 'Pozitif ve yüksekse kâr nakde dönüşmüyor olabilir; düşük ya da negatif daha sağlıklıdır.'],
+  fscore: ['Piotroski F-Skor (0-9)', 'Kârlılık, borç ve verimlilikte iyileşmeyi ölçen 9 evet/hayır testi.', '8-9 mali durumu güçlenen şirket, 0-3 zayıflayan şirket.'],
+  altman: ['Altman Z', 'Bilanço ve kâr rakamlarından iflas riskini ölçen klasik formül.', '3 üstü güvenli, 1,8-3 gri bölge, 1,8 altı sıkıntı. Finans, gayrimenkul ve kamu hizmetlerinde hesaplanmaz.'],
+  greenblatt: ['Greenblatt sırası', 'Joel Greenblatt\'ın "sihirli formülü": hem ucuz hem kârlı şirketleri birlikte sıralar.', '1 en iyisi. İlk 30 bu yöntemin klasik seçkisidir.'],
+  sValue: ['Değer skoru (0-100)', 'Şirketin kazancına, nakdine ve defter değerine göre ne kadar ucuz olduğu; S&P 500 içindeki sırası.', '80 = şirketlerin %80\'inden daha ucuz.'],
+  sQuality: ['Kalite skoru (0-100)', 'Kârlılık (ROIC), marj, F-Skor ve kârın nakde dönüşmesine göre sıra.', '80 = şirketlerin %80\'inden daha kaliteli.'],
+  sMom: ['Momentum skoru (0-100)', 'Son 12 ayın getirisine (son ay hariç) göre sıra.', 'Yüksek = son bir yılda en çok yükselenlerden. Momentum tarihsel olarak bir süre devam etme eğilimindedir.'],
+  sLowVol: ['Düşük oynaklık skoru (0-100)', 'Fiyatın ne kadar sakin hareket ettiğine göre sıra.', 'Yüksek = en sakin hisselerden.'],
+  sComp: ['Bileşik skor (0-100)', 'Değer, kalite, momentum ve düşük oynaklık skorlarının ortalaması.', 'Hepsini birlikte iyi olan şirketler yüksek çıkar. Bir tavsiye değil, sıralamadır.'],
+  target: ['Analist hedefi', 'Şirketi izleyen analistlerin 12 aylık ortalama hedef fiyatı ve bugünkü fiyata uzaklığı.', 'Analistler genelde iyimserdir; tek başına alım sebebi değildir.'],
+  vol: ['Oynaklık', 'Hissenin bir yılda tipik olarak ne kadar dalgalandığı (yıllık standart sapma).', '%20 sakin, %35 oynak, %50+ çok oynak. S&P 500 için tipik değer %15-20.'],
+  beta: ['Beta', 'Piyasa %1 hareket ettiğinde bu hissenin ortalama ne kadar hareket ettiği.', '1 = piyasa gibi, 1,5 = piyasadan %50 daha sert, 0,5 = daha sakin.'],
+  rsi: ['RSI', 'Son 14 günün yükseliş ve düşüş gücünü 0-100 arasında ölçer.', '70 üstü kısa vadede "aşırı alınmış", 30 altı "aşırı satılmış" sayılır.'],
+  ma200: ['200 günlük ortalamaya uzaklık', 'Fiyatın son 200 işlem gününün ortalamasına göre ne kadar yukarıda ya da aşağıda olduğu.', 'Pozitif = uzun vadeli yükseliş trendinde; negatif = düşüş trendinde.'],
+  alpha: ['Alfa (Fama-French)', 'Hissenin piyasa, büyüklük, değer, kârlılık ve momentum etkileriyle açıklanamayan yıllık ekstra getirisi.', 'Pozitif = bu etkenlerin ötesinde fazladan getiri. Çoğu şirkette istatistiksel olarak sıfırdan ayırt edilemez (t < 2).'],
+  r2: ['R²', 'Hissenin hareketlerinin ne kadarının faktörlerle açıklandığı (0-1).', '0,6 = hareketlerin %60\'ı piyasa ve faktörlerden; kalanı şirkete özgü.'],
+  resVol: ['Kalıntı oynaklık', 'Faktörlerle açıklanamayan, şirkete özgü dalgalanma.', ''],
+  var95: ['VaR %95 (riske maruz değer)', 'Normal bir günde kaybın bu oranı aşma ihtimali %5\'tir; yani yaklaşık ayda bir gün bundan kötü bir gün beklenir.', '%2 = 1.000 dolarlık pozisyonda ayda bir kez 20 doların üstünde kayıp olağandır.'],
+  cvar95: ['CVaR %95', 'O en kötü %5\'lik günlerde ortalama ne kadar kaybedildiği.', 'VaR\'dan büyüktür; "kötü gün gelince ne kadar kötü?" sorusunun cevabı.'],
+  mdd: ['En büyük düşüş', 'Bir zirveden sonraki en dibe kadar yaşanan en büyük kayıp.', '−%40 = bir noktada paranın %40\'ını kaybetmiş olurdunuz. Psikolojik dayanıklılığın ölçüsü.'],
+  ddNow: ['Zirveden uzaklık', 'Fiyatın son 3 yılın en yüksek seviyesinin ne kadar altında olduğu.', '0 = zirvede.'],
+  sortino: ['Sortino oranı', 'Getirinin yalnızca aşağı yönlü dalgalanmaya oranı.', '1 üstü iyi; Sharpe\'tan farkı yukarı yönlü sıçramaları risk saymamasıdır.'],
+  corr: ['Korelasyon', 'İki şeyin birlikte hareket etme derecesi, −1 ile +1 arası.', '+1 tamamen birlikte, 0 ilgisiz, −1 ters yönde. Düşük korelasyonlu hisseler portföy riskini azaltır.'],
+  iv: ['Beklenen dalgalanma (örtük oynaklık, IV)', 'Opsiyon fiyatlarından çıkarılan, piyasanın önümüzdeki ay için beklediği yıllık dalgalanma.', '%30 → önümüzdeki bir ayda yaklaşık ±%9 hareket olağan sayılıyor (aylık ≈ yıllık ÷ 3,5).'],
+  rv: ['Yaşanan dalgalanma', 'Son bir ayda hissenin fiilen yaşadığı dalgalanma (yıllık).', 'Beklenen dalgalanmayla karşılaştırmak için kullanılır.'],
+  ivrv: ['Opsiyon pahalılığı (beklenen / yaşanan)', 'Piyasanın beklediği dalgalanmanın, son bir ayda yaşanana oranı.', '1,25 üstü: opsiyonlar pahalı, piyasa bir şeyden çekiniyor. 0,85 altı: piyasa sakin bir dönem bekliyor.'],
+  skew: ['Düşüş korkusu (eğim)', '%10 düşüşe karşı koruma sağlayan opsiyonların, %10 yükselişe oynayanlara göre kaç puan daha yüksek beklenen dalgalanmayla (yani daha pahalı) fiyatlandığı.', 'Yüksek = yatırımcılar düşüşe karşı sigorta alıyor. Çoğu hissede birkaç puan pozitiftir; 15 puan üstü belirgin korku.'],
+  pc: ['Put/call oranı', 'Düşüşe oynayan (put) opsiyon hacminin yükselişe oynayan (call) hacmine oranı.', '1\'in üstü düşüş tarafına daha çok ilgi var demektir; tek başına yön göstermez.'],
+  pcoi: ['Put/call açık pozisyon', 'Henüz kapanmamış put sözleşmelerinin call sözleşmelerine oranı.', ''],
+  expMove: ['Bilanço için beklenen hareket', 'Opsiyon piyasasının bilançoyu kapsayan ilk vadeye kadar fiyatladığı toplam hareket. Yalnızca bilançosu 21 gün içinde olan şirketlerde hesaplanır.', '±%5 = hisse o vadeye kadar yaklaşık %5 yukarı ya da aşağı gidebilir (yön bilinmez). Bilançonun kendisine düşen pay biraz daha azdır.'],
+  avgMove: ['Geçmiş bilanço hareketi', 'Son sekiz bilançoda açıklama günü yaşanan ortalama fiyat hareketi (yönden bağımsız).', 'Beklenen hareketle karşılaştırılır: beklenen > geçmiş ise piyasa olağandan büyük bir sürpriz fiyatlıyor.'],
+  mr: ['Beklenen / geçmiş', 'Yalnızca bilanço gününe ait beklenen hareketin (vadeye kadarki sıradan günler çıkarılmış) geçmiş bilanço günlerinin ortalamasına oranı.', '1,3 üstü: piyasa bu kez olağandan sert bir tepki bekliyor.'],
+  beat: ['Beklentiyi aşma oranı', 'Son sekiz çeyrekte açıklanan hisse başı kârın analist beklentisinin üstünde kaldığı çeyreklerin oranı.', 'S&P 500 şirketlerinin çoğu beklentiyi aşar (~%80); bu yüzden aşmak tek başına büyük haber değildir.'],
+  surprise: ['Sürpriz', 'Açıklanan hisse başı kârın beklentiden yüzde farkı.', ''],
+  react: ['Tepki', 'Bilançonun fiyatlandığı günkü getiri (kapanış sonrası açıklamalarda ertesi gün).', '"SPY\'a göre" sütunu piyasanın o günkü hareketini düşer.'],
+  drift: ['Bilanço sonrası kayma (PEAD)', 'Tepki gününden sonraki 20 işlem gününde hissenin piyasaya göre getirisi.', 'Akademik bulgu: iyi sürprizlerden sonra fiyat bir süre yükselmeye devam etme eğilimindedir.'],
+  cagr: ['Yıllık getiri (bileşik)', 'Yatırımın her yıl ortalama ne kadar büyüdüğü.', ''],
+  sharpe: ['Sharpe oranı', 'Alınan her birim risk (dalgalanma) başına, risksiz faizin üstünde kazanılan getiri.', '0,5 makul, 1 çok iyi, 2+ olağanüstü (ve genelde sürdürülemez).'],
+  turnover: ['Aylık devir', 'Her ay portföyün ne kadarının değiştirildiği.', 'Yüksek devir daha çok işlem maliyeti ve vergi demektir.'],
+  beatSpy: ['SPY\'dan iyi ay', 'Stratejinin endeksten daha iyi getiri verdiği ayların oranı.', ''],
+  z: ['Sapma (z-skoru)', 'İki hisse arasındaki fiyat makasının, kendi ortalamasından kaç "standart sapma" uzakta olduğu.', '±2\'nin ötesi alışılmadık. +2: ilk hisse ikinciye göre pahalı; −2: ucuz. Tarihsel olarak ortalamaya dönme eğilimi vardır.'],
+  hl: ['Yarı ömür', 'Geçmişte bir sapmanın yarısının kapanması için geçen ortalama gün.', 'Kısa yarı ömür = sapmalar hızlı kapanıyor.'],
+  hedge: ['Hedge oranı β', 'İlk hissenin her 1 birimine karşı ikinci hisseden kaç birim tutulursa makasın dengelendiği.', ''],
+  adf: ['ADF t (birlikte hareket testi)', 'İki hissenin uzun vadede birbirine bağlı (eşbütünleşik) olup olmadığını test eden istatistik.', 'Ne kadar negatifse bağ o kadar güçlü. −3,37\'nin altı %5 düzeyinde anlamlı.'],
+  mEq: ['Eşit ağırlık', 'Her hisseye aynı pay.', 'En basit ve şaşırtıcı derecede güçlü yöntem; tahmin hatası yoktur.'],
+  mMin: ['En düşük varyans', 'Toplam dalgalanması en düşük olacak şekilde ağırlık verir.', 'Sakin ve birbirine az benzeyen hisselere ağırlık verir; getiriye bakmaz.'],
+  mMax: ['En yüksek Sharpe', 'Risk başına getirisi en yüksek portföy (etkin sınırın en verimli noktası).', 'Geçmiş getirilere dayandığı için en çok tahmin hatası içeren yöntemdir.'],
+  mRp: ['Risk paritesi', 'Her hissenin portföy riskine eşit katkı yapacağı şekilde ağırlık verir.', 'Oynak hisselere az, sakin hisselere çok pay verir.'],
+  frontier: ['Etkin sınır', 'Her risk seviyesinde elde edilebilecek en yüksek beklenen getiriyi gösteren eğri.', 'Eğrinin altındaki noktalar verimsizdir: aynı riskle daha fazla getiri mümkündür.'],
+  expRet: ['Beklenen yıllık getiri', 'Geçmiş ortalama getirinin, sepet ortalamasına doğru yarı yarıya çekilmiş hali.', 'Gelecek tahmini değildir; yöntemleri karşılaştırmak içindir.'],
+  recession: ['Resesyon olasılığı', 'New York Fed\'in getiri eğrisi modeline göre önümüzdeki 12 ayda ABD\'de resesyon başlama olasılığı.', 'Kısa vadeli faiz uzun vadeliden yüksek olduğunda (ters eğri) olasılık yükselir. %30 üstü dikkat bölgesi.'],
+  breadth: ['Piyasa genişliği', 'S&P 500 hisselerinin yüzde kaçının 200 günlük ortalamasının üstünde olduğu.', '%60 üstü yükseliş geniş tabana yayılmış; %40 altı zayıf piyasa.'],
+  vix: ['VIX ("korku endeksi")', 'S&P 500 opsiyonlarından çıkan, önümüzdeki 30 gün için beklenen piyasa dalgalanması.', '15 altı sakin, 15-20 normal, 20-30 gergin, 30 üstü panik. Rejim panelinde 20 altı olumlu, 28 üstü olumsuz sayılır.'],
+  hy: ['Yüksek getirili tahvil farkı', 'Riskli şirket tahvillerinin devlet tahvillerine göre ödediği ek faiz.', 'Açılırsa yatırımcılar iflas riskinden çekiniyor demektir.'],
+  sahm: ['Sahm göstergesi', 'İşsizlik oranının son 12 ayın en düşüğüne göre ne kadar arttığı.', '0,5 ve üstü tarihsel olarak resesyonun başladığını gösterir.'],
+  spread: ['Faiz eğrisi farkı', 'Uzun vadeli faizden kısa vadeli faizin çıkarılması.', 'Negatifse (ters eğri) geçmişte resesyonlardan önce görülmüştür.'],
+};
+const LABEL2KEY = {
+  'F/K': 'pe', 'İleri F/K': 'fpe', 'FD/FAVÖK': 'evEbitda', 'PD/DD': 'pb', 'FCF getirisi': 'fcfYield', 'FCF get.': 'fcfYield', 'Temettü getirisi': 'divYield', 'Temettü': 'divYield',
+  'Hissedar get.': 'shy', 'Hissedar getirisi': 'shy', 'ROIC': 'roic', 'ROE': 'roe', 'Faal. marjı': 'opm', 'Faaliyet marjı': 'opm', 'Brüt marj': 'gm', 'Net marj': 'nm',
+  '3y büyüme': 'growth', '3 yıllık hasılat büyümesi': 'growth', 'Net borç/FAVÖK': 'nde', 'Net borç / FAVÖK': 'nde', 'Faiz karşılama': 'ic', 'Cari oran': 'cr', 'Borç / özkaynak': 'de',
+  'Tahakkuk oranı': 'acc', 'F-Skor': 'fscore', 'Altman Z': 'altman', 'Greenblatt sırası': 'greenblatt', 'Değer': 'sValue', 'Kalite': 'sQuality', 'Momentum': 'sMom', 'Düşük oyn.': 'sLowVol',
+  'Düşük oynaklık': 'sLowVol', 'Bileşik': 'sComp', 'Hedefe uzaklık': 'target', 'Analist hedefi': 'target', 'Oynaklık': 'vol', 'Yıllık oynaklık': 'vol', 'Beta': 'beta', 'Beta (1 yıl)': 'beta',
+  'RSI': 'rsi', '200g ort. farkı': 'ma200', 'FF alfa (yıllık)': 'alpha', 'Yıllık alfa': 'alpha', 'R²': 'r2', 'Kalıntı oynaklık': 'resVol', 'VaR 95': 'var95', 'VaR 95 (1 gün)': 'var95',
+  'CVaR 95 (1 gün)': 'cvar95', '3 yılın en büyük düşüşü': 'mdd', '3 yıl en büyük düşüş': 'mdd', 'En büyük düşüş': 'mdd', 'En büyük düşüş (geçmiş)': 'mdd', 'Zirveden uzaklık': 'ddNow',
+  'Sortino (1 yıl)': 'sortino', 'SPY korelasyonu': 'corr', 'Korelasyon': 'corr', 'Beklenen dalgalanma': 'iv', 'IV 30 gün': 'iv', 'Gerçekleşen 30 gün': 'rv', 'Yaşanan dalgalanma': 'rv',
+  'Opsiyon pahalılığı': 'ivrv', 'IV / gerçekleşen': 'ivrv', 'Düşüş korkusu': 'skew', 'Eğim (put90 − call110)': 'skew', 'Put/call': 'pc', 'Put/call hacim': 'pc', 'Put/call açık pozisyon': 'pcoi',
+  'Bilanço için beklenen': 'expMove', 'Bilanço beklenen hareket': 'expMove', 'Beklenen': 'expMove', 'Geçmiş ort. hareket': 'avgMove', 'Geçmiş ort.': 'avgMove', 'Beklenen / geçmiş': 'mr',
+  'Aşma oranı': 'beat', 'Beklentiyi aşan': 'beat', 'Sürpriz': 'surprise', 'Tepki': 'react', '20 gün kayma': 'drift', 'Yıllık getiri': 'cagr', 'Sharpe': 'sharpe', 'Aylık devir': 'turnover',
+  "SPY'dan iyi ay": 'beatSpy', '|z| bugün': 'z', 'Yarı ömür (gün)': 'hl', 'Hedge oranı β': 'hedge', 'ADF t': 'adf', 'Eşit': 'mEq', 'Min varyans': 'mMin', 'Maks Sharpe': 'mMax',
+  'Risk paritesi': 'mRp', 'Etkin sınır': 'frontier', 'Beklenen yıllık getiri': 'expRet', 'VIX': 'vix', '10y − 2y': 'spread', '10 yıl faiz': 'spread',
+  'Medyan beklenen dalgalanma': 'iv', 'Medyan opsiyon pahalılığı': 'ivrv', 'Medyan düşüş korkusu': 'skew', 'Medyan put/call': 'pc', 'Ort. tepki (mutlak)': 'avgMove',
+};
+const normLabel = t => t.replace(/[↓↑●*]/g, '').replace(/\s+/g, ' ').trim();
+const POP = h('div', { class: 'pop', hidden: true, role: 'dialog' });
+document.body.append(POP);
+let popFor = null;
+function showPop(btn, key, pin) {
+  const g = GLOSS[key]; if (!g) return;
+  POP.replaceChildren(h('b', { text: g[0] }), h('p', { text: g[1] }), g[2] ? h('p', { class: 'how', text: g[2] }) : null);
+  POP.hidden = false; popFor = pin ? btn : null;
+  const r = btn.getBoundingClientRect(), w = POP.offsetWidth, hh = POP.offsetHeight;
+  let x = Math.min(Math.max(8, r.left - w / 2 + r.width / 2), innerWidth - w - 8), y = r.bottom + 8;
+  if (y + hh > innerHeight - 8) y = r.top - hh - 8;
+  POP.style.left = x + 'px'; POP.style.top = Math.max(8, y) + 'px';
+}
+function infoBtn(key) {
+  const b = h('button', { class: 'info', type: 'button', 'aria-label': (GLOSS[key] || [''])[0] + ' ne demek?', text: 'i' });
+  b.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); if (popFor === b) { POP.hidden = true; popFor = null; } else showPop(b, key, true); });
+  b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !popFor) showPop(b, key, false); });
+  b.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !popFor) POP.hidden = true; });
+  return b;
+}
+document.addEventListener('click', e => { if (popFor && !POP.contains(e.target)) { POP.hidden = true; popFor = null; } });
+addEventListener('scroll', () => { if (!POP.hidden) { POP.hidden = true; popFor = null; } }, true);
+function decorate(root) {
+  root.querySelectorAll('th, .kf span, .tile .k, .ring > span, [data-g]').forEach(el => {
+    if (el.dataset.gDone) return;
+    const key = el.dataset.g || LABEL2KEY[normLabel(el.textContent)];
+    if (!key || !GLOSS[key]) return;
+    el.dataset.gDone = 1;
+    el.append(' ', infoBtn(key));
+  });
+}
+new MutationObserver(muts => { for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1 && n !== POP) decorate(n); })
+  .observe(document.body, { childList: true, subtree: true });
+
+/* ---------- verdict helpers ---------- */
+const TONE = { good: ['good', '▲'], bad: ['bad', '▼'], mid: ['warn', '●'], info: ['', '•'] };
+function plainBox(title, items, note) {
+  return h('div', { class: 'plain' }, h('div', { class: 'pt', text: title }),
+    h('ul', null, items.filter(Boolean).map(([tone, text]) => h('li', null, h('span', { class: 'tag ' + TONE[tone][0], text: TONE[tone][1] }), ' ', text))),
+    note ? h('p', { class: 'note', text: note }) : null);
+}
+const pctTxt = (v, d = 0) => (v < 0 ? '−' : '') + '%' + nf[d].format(Math.abs(v * 100));
+const signTxt = (v, d = 0) => (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + nf[d].format(Math.abs(v * 100));
+function badge(text, tone) { return h('span', { class: 'tag ' + (TONE[tone] || TONE.info)[0], text }); }
+
+/* ---------- company: "Kısaca" ---------- */
+function plainCompany(d) {
+  const p = d.price || {}, sc = d.score || {}, info = d.info || {}, k = d.risk || {}, o = d.options || {}, ev = d.earnings || [];
+  const med = (DATA.sectorMedians || {})[d.m.sector] || {}, spy = (DATA.benchmarks || {}).SPY || {}, fin = d.m.sector === 'Financials';
+  const out = [];
+  if (isNum(p.y1) && isNum(spy.y1)) out.push([p.y1 > spy.y1 ? 'good' : 'bad', `Son bir yılda ${signTxt(p.y1)} getiri; aynı dönemde S&P 500 ${signTxt(spy.y1)}. Yani piyasanın ${p.y1 > spy.y1 ? 'üstünde' : 'altında'} kaldı.`]);
+  if (isNum(sc.pe) && isNum(med.pe)) {
+    const rel = sc.pe / med.pe - 1;
+    out.push(rel > 0.25 ? ['mid', `Kârına göre sektörünün ortasından pahalı: F/K ${fnum(sc.pe, 0)}, sektör ortası ${fnum(med.pe, 0)}. Yatırımcılar yüksek büyüme bekliyor olabilir.`]
+      : rel < -0.2 ? ['good', `Kârına göre sektörünün ortasından ucuz: F/K ${fnum(sc.pe, 0)}, sektör ortası ${fnum(med.pe, 0)}.`]
+      : ['info', `Kârına göre sektörüyle benzer fiyatlanıyor (F/K ${fnum(sc.pe, 0)}, sektör ortası ${fnum(med.pe, 0)}).`]);
+  } else if (!isNum(sc.pe)) out.push(['mid', 'Son 12 ayda zarar ettiği (ya da kâr verisi olmadığı) için F/K hesaplanamıyor.']);
+  const q = fin ? sc.roe : sc.roic;
+  const base = fin ? 'hissedarların koyduğu (özkaynak) her 100 dolardan' : 'işe yatırılan her 100 dolardan', qn = fin ? 'ROE' : 'ROIC';
+  if (isNum(q)) out.push(q >= 0.15 ? ['good', `Çok kârlı bir iş: ${base} yılda ~${fnum(q * 100, 0)} dolar kâr (${qn}).`]
+    : q >= 0.08 ? ['info', `Kârlılığı makul: ${base} yılda ~${fnum(q * 100, 0)} dolar kâr (${qn}).`]
+    : ['bad', `Kârlılığı zayıf: ${base} yılda ~${fnum(q * 100, 0)} dolar kâr (${qn}).`]);
+  if (isNum(sc.revCagr3)) out.push(sc.revCagr3 >= 0.1 ? ['good', `Satışları son 3 yılda yılda ortalama ${signTxt(sc.revCagr3)} büyüdü.`] : sc.revCagr3 < 0 ? ['bad', `Satışları son 3 yılda yılda ortalama ${signTxt(sc.revCagr3)} küçüldü.`] : ['info', `Satışları son 3 yılda yılda ortalama ${signTxt(sc.revCagr3)} büyüdü.`]);
+  if (isNum(sc.altmanZ) && sc.altmanZ < 1.81) out.push(['bad', `İflas riski göstergesi (Altman Z ${fnum(sc.altmanZ, 1)}) sıkıntı bölgesinde. Bilançoya dikkat.`]);
+  else if (isNum(sc.netDebtEbitda)) out.push(sc.netDebtEbitda < 0 ? ['good', 'Kasasındaki nakit borcundan fazla.'] : sc.netDebtEbitda > 4 ? ['bad', `Borç yükü yüksek: net borcunu faaliyet kârıyla ~${fnum(sc.netDebtEbitda, 1)} yılda ödeyebilir.`] : sc.netDebtEbitda < 1.5 ? ['good', 'Borcu düşük.'] : ['info', `Borcu makul (net borç faaliyet kârının ${fnum(sc.netDebtEbitda, 1)} katı).`]);
+  if (isNum(p.beta)) out.push(p.beta > 1.3 ? ['mid', `Piyasadan oynak: piyasa %1 hareket edince ortalama %${fnum(p.beta, 1)} hareket ediyor.`] : p.beta < 0.7 ? ['info', `Piyasadan sakin: piyasa %1 hareket edince ortalama %${fnum(p.beta, 1)} hareket ediyor.`] : null);
+  if (isNum(k.ddNow) && k.ddNow < -0.25) out.push(['mid', `Fiyat son 3 yılın zirvesinin ${pctTxt(-k.ddNow)} altında.`]);
+  if (isNum(sc.targetUpside) && info.numberOfAnalystOpinions) out.push(['info', `${info.numberOfAnalystOpinions} analistin ortalama hedefi bugünkü fiyatın ${sc.targetUpside >= 0 ? pctTxt(sc.targetUpside) + ' üstünde' : pctTxt(-sc.targetUpside) + ' altında'}.`]);
+  const r1s = ev.filter(e => isNum(e.r1)).map(e => Math.abs(e.r1));
+  if (!isNum(o.eventMove) && isNum(o.expMove)) out.push(['info', `Opsiyon piyasası ${fdate(o.earnDate)} bilançosunu da kapsayan ${fdate(o.earnExp)} vadesine kadar yaklaşık ±${pctTxt(o.expMove, 1)} hareket fiyatlıyor.`]);
+  if (isNum(o.eventMove)) out.push(['info', `Opsiyon piyasası ${fdate(o.earnDate)} bilançosu günü için yaklaşık ±${pctTxt(o.eventMove, 1)} hareket fiyatlıyor` + (r1s.length ? `; geçmiş bilanço günlerinde ortalama ±${pctTxt(r1s.reduce((a, b) => a + b, 0) / r1s.length, 1)} hareket etti.` : '.')]);
+  else if (isNum(o.ivRv)) out.push(o.ivRv > 1.25 ? ['mid', 'Opsiyonlar son günlerin hareketine göre pahalı: piyasa yakında daha dalgalı bir dönem bekliyor.'] : null);
+  const beats = ev.filter(e => isNum(e.surprise));
+  if (beats.length >= 4) { const b = beats.filter(e => e.surprise > 0).length; out.push([b / beats.length >= 0.75 ? 'good' : b / beats.length < 0.5 ? 'bad' : 'info', `Son ${beats.length} bilançonun ${b}'inde analist kâr beklentisini aştı.`]); }
+  if (isNum(sc.composite)) out.push(['info', `Bileşik skor ${sc.composite}/100: değer ${sc.value ?? '–'}, kalite ${sc.quality ?? '–'}, momentum ${sc.momentum ?? '–'}. (100 = S&P 500'ün en iyisi)`]);
+  return plainBox('Kısaca', out, 'Rakamlardan kurallarla üretilen otomatik özet; yatırım tavsiyesi değildir.');
+}
+
+/* ---------- Lab: "Kısaca" per section ---------- */
+const PLAIN_LAB = {
+  async backtest() {
+    const B = await labGet('backtest.json'); if (!B) return null;
+    const st = B.strategies, spy = st.find(x => x.key === 'spy'), end = x => x.equity[x.equity.length - 1];
+    const best = st.reduce((a, b) => (end(b) > end(a) ? b : a)), calm = st.reduce((a, b) => (b.stats.mdd > a.stats.mdd ? b : a));
+    const yrs = B.dates.length / 12;
+    return plainBox('Kısaca', [
+      ['info', `${fdate(B.start)} tarihinde 100 dolar yatırsaydınız, endeks fonu (SPY) ile bugün ${fnum(end(spy), 0)} dolarınız olurdu (yaklaşık ${fnum(yrs, 1)} yıl).`],
+      [best.key === 'spy' ? 'info' : 'good', `En çok kazandıran: ${best.name}, ${fnum(end(best), 0)} dolar. Ama en kötü anında ${pctTxt(-best.stats.mdd)} değer kaybetti (SPY: ${pctTxt(-spy.stats.mdd)}).`],
+      ['info', `En az düşen: ${calm.name} (en kötü an ${pctTxt(-calm.stats.mdd)}), karşılığında ${fnum(end(calm), 0)} dolara ulaştı. Daha az risk genelde daha az getiri demek.`],
+      ['mid', 'Bu test bugünkü S&P 500 şirketleriyle yapıldı; arada batan ya da endeksten düşen şirketler yok. Bu yüzden sonuçlar gerçekte olacağından iyi görünür, özellikle momentum için.'],
+    ], 'Sharpe: risk başına getiri; 1 üstü çok iyi. Devir: her ay portföyün ne kadarı değişiyor (yüksekse işlem maliyeti artar).');
+  },
+  async options() {
+    const list = rows.filter(r => isNum(r.iv30)); if (!list.length) return null;
+    const md = k => { const v = list.map(r => r[k]).filter(isNum).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
+    const iv = md('iv30'), fear = list.filter(r => isNum(r.skew)).sort((a, b) => b.skew - a.skew)[0];
+    const big = list.filter(r => isNum(r.expMove)).sort((a, b) => b.expMove - a.expMove)[0];
+    const odd = list.filter(r => isNum(r.eventMove) && isNum(r.avgMove)).sort((a, b) => b.eventMove / b.avgMove - a.eventMove / a.avgMove)[0];
+    return plainBox('Kısaca', [
+      ['info', `Opsiyon piyasası, en büyük 100 şirket için önümüzdeki ay tipik olarak ±${pctTxt(iv / Math.sqrt(12))} civarı fiyat hareketi bekliyor (yıllık beklenen dalgalanma ortası ${pctTxt(iv)}).`],
+      md('ivRv') > 1.1 ? ['mid', `Opsiyonlar son bir ayda yaşanan harekete göre genel olarak pahalı (oran ${fnum(md('ivRv'), 2)}): piyasa önümüzde daha dalgalı bir dönem bekliyor.`] : ['info', `Opsiyon fiyatları son bir ayda yaşanan hareketle uyumlu (oran ${fnum(md('ivRv'), 2)}); olağandışı bir korku fiyatlanmıyor.`],
+      fear ? ['mid', `Düşüşe karşı en çok sigorta alınan hisse ${fear.s} (${fear.n}): %10 düşüşten koruyan opsiyonlar, %10 yükselişe oynayanlardan belirgin pahalı (beklenen dalgalanma farkı ${fnum(fear.skew * 100, 0)} puan).`] : null,
+      big ? ['info', `Bilançoda en büyük hareket beklenen: ${big.s}, ${fdate(big.ne)} için ±${pctTxt(big.expMove, 1)}.`] : null,
+      odd && odd.eventMove / odd.avgMove > 1.3 ? ['mid', `${odd.s} için piyasa bilanço gününde alışılmadık sert tepki bekliyor: yaklaşık ±${pctTxt(odd.eventMove, 1)}; geçmiş bilanço günlerinde ortalama ±${pctTxt(odd.avgMove, 1)}.`] : null,
+    ], 'Opsiyon: bir hisseyi belirli bir fiyattan alma (call) ya da satma (put) hakkı. Fiyatları, piyasanın ne kadar hareket beklediğini ele verir.');
+  },
+  async earnings() {
+    const E = await labGet('earnings.json'); const P = E && E.pooled; if (!P) return null;
+    const b5 = P.buckets[4], b1 = P.buckets[0];
+    return plainBox('Kısaca', [
+      ['info', `İncelenen ${fnum(P.n, 0)} bilançonun ${pctTxt(P.beat)}'ünde şirket analist kâr beklentisini aştı. Yani "beklentiyi aştı" haberi çoğu zaman sürpriz değildir.`],
+      ['mid', `Beklentiyi aşan hisse ertesi gün piyasaya göre ortalama ${signTxt(P.ab1Beat, 1)}, kaçıran ise ${signTxt(P.ab1Miss, 1)} hareket etti: piyasa kötü haberi iyi haberden yaklaşık ${fnum(Math.abs(P.ab1Miss / P.ab1Beat), 0)} kat sert cezalandırıyor.`],
+      ['good', `Etki ilk günle bitmiyor: en iyi %20'lik sürprizlerden sonraki 20 günde hisseler, en kötü %20'ye göre piyasayı ${fnum((b5.drift20 - b1.drift20) * 100, 1)} puan daha fazla geçti (${signTxt(b5.drift20, 1)} ile ${signTxt(b1.drift20, 1)}). Buna "bilanço sonrası kayma" denir.`],
+    ], 'Tablo ve grafikteki "SPY\'a göre" değerler, piyasanın aynı günkü hareketini düşer; böylece yalnızca şirkete özgü tepki kalır.');
+  },
+  async regime() {
+    const G = await labGet('regime.json'); if (!G) return null;
+    const pos = G.signals.filter(s => s.signal > 0).map(s => s.name.toLowerCase()), neg = G.signals.filter(s => s.signal < 0).map(s => s.name.toLowerCase());
+    const meaning = G.score >= 3 ? 'Göstergelerin çoğu olumlu; piyasa risk almaya istekli.' : G.score <= -2 ? 'Göstergelerin çoğu olumsuz; piyasa riskten kaçıyor.' : 'Göstergeler bölünmüş durumda; ne açık bir iyimserlik ne de panik var.';
+    return plainBox('Kısaca', [
+      ['info', `Bugünkü durum: "${G.label}". ${meaning}`],
+      pos.length ? ['good', 'Olumlu taraf: ' + pos.join(', ') + '.'] : null,
+      neg.length ? ['bad', 'Olumsuz taraf: ' + neg.join(', ') + '.'] : null,
+      ['info', `Getiri eğrisine göre önümüzdeki 12 ayda resesyon olasılığı %${fnum(G.now.recessionProb, 0)}. Bu oran %30'u geçince dikkat edilir.`],
+    ], 'Bu bir tahmin değil, bugünün fotoğrafıdır. Göstergeler her gün yenilenir.');
+  },
+  async pairs() {
+    const P = await labGet('pairs.json'); if (!P || !P.pairs.length) return null;
+    const t = P.pairs[0];
+    return plainBox('Kısaca', [
+      ['info', 'Bu araç normalde birlikte hareket eden iki hisseyi (ör. aynı işi yapan iki sigortacı) bulur ve aralarındaki fiyat farkı olağandışı açıldığında gösterir.'],
+      ['mid', `Bugün en büyük sapma: ${t.a} / ${t.b}. ${t.a}, ${t.b}'ye göre ${t.z > 0 ? 'alışılmadık derecede pahalı' : 'alışılmadık derecede ucuz'} (z = ${t.z > 0 ? '+' : ''}${fnum(t.z, 1)}). Geçmişte böyle sapmaların yarısı ortalama ${fnum(t.halfLife, 0)} günde kapandı.`],
+      ['info', `${fnum(P.tested, 0)} çift test edildi, ${P.pairs.length}'ı geçti. Bu kadar çok testte bazıları şans eseri geçer; bu yüzden bu liste bir fikir kaynağıdır, al-sat sinyali değildir.`],
+    ]);
+  },
+};
+
+/* ---------- glossary drawer ---------- */
+function openGlossary() {
+  const box = $('#file'), scrim = $('#scrim');
+  openSym = '?';
+  if (box.hidden) { lastFocus = document.activeElement; box.hidden = false; scrim.hidden = false; requestAnimationFrame(() => { box.classList.add('on'); scrim.classList.add('on'); }); document.body.style.overflow = 'hidden'; }
+  const q = h('input', { type: 'search', placeholder: 'Terim ara', 'aria-label': 'Sözlükte ara', style: 'width:100%;margin:6px 0 12px;background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:8px 10px' });
+  const list = h('div');
+  const draw = () => {
+    const t = q.value.trim().toLocaleLowerCase('tr');
+    list.replaceChildren(...Object.values(GLOSS).filter(g => !t || g.join(' ').toLocaleLowerCase('tr').includes(t)).sort((a, b) => a[0].localeCompare(b[0], 'tr'))
+      .map(g => h('div', { class: 'gl' }, h('b', { text: g[0] }), h('p', { text: g[1] }), g[2] ? h('p', { class: 'how', text: g[2] }) : null)));
+  };
+  q.addEventListener('input', draw);
+  box.replaceChildren(h('div', { class: 'dhead' }, h('button', { class: 'iconbtn close', type: 'button', onclick: closeFile, 'aria-label': 'Kapat' }, '✕'),
+    h('div', { class: 'tk', style: 'font-size:44px', text: 'Sözlük' }), h('div', { class: 'sub', text: 'Sitedeki terimlerin sade açıklamaları. Sayfalarda ⓘ simgesine dokunarak da görebilirsiniz.' })),
+    h('div', { class: 'dbody' }, q, list));
+  draw();
+  setTimeout(() => q.focus(), 50);
+}
+
 /* ================= QUANT LAB ================= */
 const LAB = {};
 const labGet = name => LAB[name] || (LAB[name] = fetch('lab/' + name).then(r => r.json()).catch(() => null));
@@ -1202,7 +1483,11 @@ function renderLab() {
   const nav = h('div', { class: 'seg', style: 'margin-bottom:14px' }, LAB_SECTIONS.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': k === labSec, onclick: () => { labSec = k; try { localStorage.setItem('abd-lab', k); } catch (e) {} renderLab(); } }, t)));
   const body = h('div');
   $('#t-lab').replaceChildren(h('div', { class: 'sect' }, h('div', null, h('h2', null, 'Quant Lab'), h('p', { text: LAB_INTRO[labSec] }))), nav, body);
-  LAB_RENDER[labSec](body);
+  const sec0 = labSec;
+  Promise.resolve(LAB_RENDER[labSec](body)).then(async () => {
+    const f = PLAIN_LAB[sec0]; if (!f) return;
+    const b = await f(); if (b && body.isConnected && labSec === sec0) body.prepend(b);
+  });
 }
 try { const t = localStorage.getItem('abd-lab'); if (t) labSec = t; } catch (e) {}
 const LAB_INTRO = {
@@ -1306,7 +1591,19 @@ async function renderPortfolio(el) {
         .map(([t, f]) => h('tr', { style: 'background:var(--raise)' }, h('td', { class: 'l' }, h('b', { text: t })), PF_METHODS.map(([k]) => h('td', { class: 'num', text: f(k) }))))))
   );
   const fbox = h('div', { class: 'chart' }), cbox = h('div'), hbox = h('div');
-  el.replaceChildren(editor,
+  const wSel = opt.methods[pfMethod], order = basket.map((s, i) => [s, wSel[i]]).sort((a, b) => b[1] - a[1]);
+  const st = methStats[pfMethod], eqs = methStats.equal;
+  const sd0 = basket.map((_, i) => Math.sqrt(S[i][i])), pairsC = [];
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) pairsC.push([basket[i], basket[j], S[i][j] / (sd0[i] * sd0[j])]);
+  pairsC.sort((a, b) => b[2] - a[2]);
+  const mname = PF_METHODS.find(m => m[0] === pfMethod)[1];
+  const pbox = plainBox('Kısaca', [
+    ['info', `"${mname}" yöntemi en çok ${order.slice(0, 3).filter(x => x[1] > 0.005).map(x => `${x[0]} (${pctTxt(x[1])})`).join(', ')} ağırlık veriyor${order.filter(x => x[1] < 0.005).length ? `; ${order.filter(x => x[1] < 0.005).map(x => x[0]).join(', ')} hisselerine hiç pay vermiyor` : ''}.`],
+    ['info', `Bu portföy geçmiş 3 yılda yıllık ~${pctTxt(st.vol)} dalgalandı ve en kötü anında ${pctTxt(-st.mdd)} değer kaybetti${pfMethod !== 'equal' ? `; eşit ağırlıkta bu değerler ${pctTxt(eqs.vol)} ve ${pctTxt(-eqs.mdd)} idi` : ''}.`],
+    pairsC.length ? [pairsC[0][2] > 0.7 ? 'mid' : 'info', `En çok birlikte hareket eden ikili ${pairsC[0][0]}–${pairsC[0][1]} (korelasyon ${fnum(pairsC[0][2], 2)})${pairsC[0][2] > 0.7 ? '; bunlar birbirinin riskini pek azaltmıyor' : ''}. En bağımsız ikili ${pairsC[pairsC.length - 1][0]}–${pairsC[pairsC.length - 1][1]} (${fnum(pairsC[pairsC.length - 1][2], 2)}).`] : null,
+    ['mid', 'Ağırlıklar geçmiş verilerle hesaplandı; gelecekte aynı sonucu vermeyebilir. Yöntem adlarının yanındaki ⓘ simgesine dokunarak ne yaptıklarını görebilirsiniz.'],
+  ]);
+  el.replaceChildren(pbox, editor,
     h('div', { class: 'grid2', style: 'margin-top:0' },
       h('div', { class: 'card' }, h('h3', null, 'Ağırlıklar'), h('p', { class: 'note', text: 'Sütun başlığına tıklayarak yöntemi seçin; grafikler seçili yönteme göre çizilir.' }), wt),
       h('div', { class: 'card' }, h('h3', null, 'Etkin sınır'), fbox)),
@@ -1395,21 +1692,31 @@ async function renderOptions(el) {
   const up = list.filter(r => isNum(r.expMove)).sort((a, b) => b.expMove - a.expMove);
   el.replaceChildren(
     h('div', { class: 'tiles', style: 'grid-template-columns:repeat(auto-fill,minmax(170px,1fr))' },
-      [['Medyan örtük oynaklık (30 gün)', fpct(med('iv30'))], ['Medyan IV / gerçekleşen', fnum(med('ivRv'), 2)], ['Medyan eğim', fpct(med('skew'))], ['Medyan put/call hacmi', fnum(med('pcVol'), 2)], ['Bilanço hareketi fiyatlanan', String(up.length) + ' şirket']]
+      [['Medyan beklenen dalgalanma', fpct(med('iv30'))], ['Medyan opsiyon pahalılığı', fnum(med('ivRv'), 2)], ['Medyan düşüş korkusu', fnum(med('skew') * 100, 1) + ' puan'], ['Medyan put/call', fnum(med('pcVol'), 2)], ['Bilanço hareketi fiyatlanan', String(up.length) + ' şirket']]
         .map(([k, v]) => h('div', { class: 'tile' }, h('div', { class: 'k', text: k }), h('div', { class: 'v', text: v })))),
     h('div', { class: 'grid2' },
-      card('Opsiyonu en pahalı (IV / gerçekleşen)', list.filter(r => isNum(r.ivRv)).sort((a, b) => b.ivRv - a.ivRv).slice(0, 10), r => fnum(r.ivRv, 2) + '×'),
-      card('Bilanço için en büyük beklenen hareket', up.slice(0, 10), r => '±' + fpct(r.expMove) + (isNum(r.avgMove) ? `  (geçmiş ort. ${fpct(r.avgMove)})` : ''))),
+      card('Opsiyonları en pahalı hisseler (piyasa yakında hareket bekliyor)', list.filter(r => isNum(r.ivRv)).sort((a, b) => b.ivRv - a.ivRv).slice(0, 10), r => fnum(r.ivRv, 2) + '×'),
+      card('Bilanço günü için beklenen hareket (önümüzdeki 21 gün)', up.slice(0, 10), r => (isNum(r.eventMove) ? 'bilanço günü ±' + fpct(r.eventMove) : 'vadeye kadar ±' + fpct(r.expMove)) + (isNum(r.avgMove) ? ` · geçmiş ±${fpct(r.avgMove)}` : ''))),
     h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Tüm şirketler'),
       sortTable(list, [
         { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s },
-        { k: 'iv30', t: 'IV 30g', f: r => fpct(r.iv30) }, { k: 'ivRv', t: 'IV / gerçekleşen', f: r => fnum(r.ivRv, 2) },
-        { k: 'skew', t: 'Eğim', f: r => fpct(r.skew) }, { k: 'pcVol', t: 'Put/call hacim', f: r => fnum(r.pcVol, 2) },
-        { k: 'ne', t: 'Bilanço', f: r => r.ne ? fdate(r.ne) : '–', sv: r => r.ne || '9' }, { k: 'expMove', t: 'Beklenen hareket', f: r => isNum(r.expMove) ? '±' + fpct(r.expMove) : '–' },
+        { k: 'iv30', t: 'Beklenen dalgalanma', f: r => fpct(r.iv30) }, { k: 'ivRv', t: 'Opsiyon pahalılığı', f: r => fnum(r.ivRv, 2) },
+        { k: 'skew', t: 'Düşüş korkusu', f: r => isNum(r.skew) ? fnum(r.skew * 100, 1) + ' puan' : '–' }, { k: 'pcVol', t: 'Put/call', f: r => fnum(r.pcVol, 2) },
+        { k: 'ne', t: 'Bilanço', f: r => r.ne ? fdate(r.ne) : '–', sv: r => r.ne || '9' }, { k: 'expMove', t: 'Bilanço için beklenen', f: r => isNum(r.expMove) ? '±' + fpct(r.expMove) : '–' },
         { k: 'avgMove', t: 'Geçmiş ort. hareket', f: r => fpct(r.avgMove) },
-        { k: 'mr', t: 'Beklenen / geçmiş', f: r => isNum(r.expMove) && isNum(r.avgMove) ? fnum(r.expMove / r.avgMove, 2) + '×' : '–', sv: r => isNum(r.expMove) && isNum(r.avgMove) ? r.expMove / r.avgMove : null },
+        { k: 'mr', t: 'Beklenen / geçmiş', f: r => isNum(r.eventMove) && isNum(r.avgMove) ? fnum(r.eventMove / r.avgMove, 2) + '×' : '–', sv: r => isNum(r.eventMove) && isNum(r.avgMove) ? r.eventMove / r.avgMove : null },
+        { k: 'yorum', t: 'Yorum', l: 1, f: r => h('span', { style: 'display:inline-flex;gap:4px;flex-wrap:wrap' }, optVerdicts(r)), sv: r => optVerdicts(r).length },
       ], 'iv30', -1, { onclick: r => openFile(r.s) })),
     h('p', { class: 'note', text: `IV 30g: ~30 günlük vadede başabaş kullanım fiyatındaki call ve put örtük oynaklığının ortalaması. Gerçekleşen: son 21 işlem gününün yıllık oynaklığı. Eğim: %90 kullanım fiyatlı put ile %110 call arasındaki IV farkı; yüksekse piyasa düşüşe karşı korunmaya daha çok ödüyor. Beklenen hareket: bilanço sonrasındaki ilk vadede başabaş straddle fiyatı / hisse fiyatı. Kaynak: Yahoo opsiyon zincirleri, gecikmeli; ${fdate(DATA.meta.optionsGenerated)}.` }));
+}
+
+function optVerdicts(r) {
+  const v = [];
+  if (r.ivRv > 1.25) v.push(badge('opsiyon pahalı', 'mid')); else if (r.ivRv < 0.85) v.push(badge('sakin bekleniyor', 'info'));
+  if (r.skew > 0.15) v.push(badge('düşüş korkusu', 'bad'));
+  if (isNum(r.eventMove) && isNum(r.avgMove) && r.eventMove / r.avgMove > 1.3) v.push(badge('olağandan büyük bilanço tepkisi bekleniyor', 'mid'));
+  if (r.pcVol > 1.5) v.push(badge('put ağırlıklı', 'bad'));
+  return v;
 }
 
 /* ---------- earnings ---------- */
@@ -1429,7 +1736,7 @@ async function renderEarnings(el) {
     h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('h3', null, 'Önümüzdeki 21 gün'), upcoming.length ? sortTable(upcoming, [
         { k: 'ne', t: 'Tarih', l: 1, f: r => fdate(r.ne), sv: r => r.ne }, { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s },
-        { k: 'expMove', t: 'Beklenen', f: r => isNum(r.expMove) ? '±' + fpct(r.expMove) : '–' }, { k: 'avgMove', t: 'Geçmiş ort.', f: r => fpct(r.avgMove) },
+        { k: 'expMove', t: 'Beklenen', f: r => isNum(r.eventMove) ? '±' + fpct(r.eventMove) : isNum(r.expMove) ? '±' + fpct(r.expMove) + ' (vadeye kadar)' : '–', sv: r => r.eventMove ?? r.expMove }, { k: 'avgMove', t: 'Geçmiş ort.', f: r => fpct(r.avgMove) },
         { k: 'beatRate', t: 'Aşma oranı', f: r => fpct(r.beatRate, 0) }], 'ne', 1, { onclick: r => openFile(r.s) }) : h('p', { class: 'mut', text: 'Bu dönemde açıklama yok.' })),
       h('div', { class: 'card' }, h('h3', null, 'Neredeyse her çeyrek beklentiyi aşanlar'), sortTable(steady, [
         { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s }, { k: 'beatRate', t: 'Aşma oranı', f: r => fpct(r.beatRate, 0) }, { k: 'avgMove', t: 'Ort. tepki (mutlak)', f: r => fpct(r.avgMove) }], 'beatRate', -1, { onclick: r => openFile(r.s) }))));
@@ -1501,6 +1808,10 @@ Object.assign(PANELS, {
     if (!k) { el.replaceChildren(h('p', { class: 'mut', text: 'Risk verisi yok.' })); return; }
     const ddBox = h('div'), bBox = h('div');
     el.replaceChildren(
+      plainBox('Ne kadar riskli?', [
+        isNum(k.var95) ? ['info', `1.000 dolarlık pozisyonda, ayda yaklaşık bir gün ${fnum(k.var95 * 1000, 0)} doların üstünde kayıp olağan; o kötü günlerde ortalama kayıp ${fnum((k.cvar95 || 0) * 1000, 0)} dolar.`] : null,
+        isNum(k.mdd3) ? [k.mdd3 < -0.4 ? 'bad' : k.mdd3 < -0.25 ? 'mid' : 'good', `Son 3 yılda zirveden dibe en fazla ${pctTxt(-k.mdd3)} değer kaybetti.`] : null,
+        isNum(k.corrSpy) ? ['info', k.corrSpy > 0.7 ? 'Piyasayla çok sıkı birlikte hareket ediyor; portföyü çeşitlendirmeye az katkı yapar.' : k.corrSpy < 0.4 ? 'Piyasadan büyük ölçüde bağımsız hareket ediyor; çeşitlendirmeye katkısı yüksek.' : 'Piyasayla orta düzeyde birlikte hareket ediyor.'] : null]),
       h('div', { class: 'kf' }, [['VaR 95 (1 gün)', fpct(k.var95)], ['CVaR 95 (1 gün)', fpct(k.cvar95)], ['3 yılın en büyük düşüşü', fpct(k.mdd3)], ['Zirveden uzaklık', fpct(k.ddNow)],
         ['Sortino (1 yıl)', fnum(k.sortino, 2)], ['SPY korelasyonu', fnum(k.corrSpy, 2)]].map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
       h('h3', null, 'Zirveden düşüş (haftalık, 5 yıl)'), ddBox, h('h3', null, '63 günlük kayan beta (SPY\'a göre)'), bBox,
@@ -1511,8 +1822,13 @@ Object.assign(PANELS, {
   opsiyon(d, el) {
     const o = d.options;
     el.replaceChildren(
-      h('div', { class: 'kf' }, [['IV 30 gün', fpct(o.iv30)], ['Gerçekleşen 30 gün', fpct(o.rv30)], ['IV / gerçekleşen', fnum(o.ivRv, 2)], ['Eğim (put90 − call110)', fpct(o.skew)],
-        ['Put/call hacim', fnum(o.pcVol, 2)], ['Put/call açık pozisyon', fnum(o.pcOi, 2)], ['Bilanço beklenen hareket', isNum(o.expMove) ? '±' + fpct(o.expMove) : '–'], ['Vade', `${fdate(o.exp30)} (${o.days30} gün)`]]
+      plainBox('Opsiyon piyasası ne diyor?', [
+        isNum(o.iv30) ? ['info', `Önümüzdeki ay için tipik hareket beklentisi ±${pctTxt(o.iv30 / Math.sqrt(12))} (yıllık beklenen dalgalanma ${pctTxt(o.iv30)}).`] : null,
+        isNum(o.ivRv) ? (o.ivRv > 1.25 ? ['mid', `Opsiyonlar son bir ayın hareketine göre pahalı (${fnum(o.ivRv, 2)} kat): piyasa yakında daha dalgalı bir dönem bekliyor.`] : o.ivRv < 0.85 ? ['info', `Opsiyonlar son bir ayın hareketine göre ucuz (${fnum(o.ivRv, 2)} kat): piyasa sakinleşme bekliyor.`] : ['info', 'Opsiyon fiyatları son bir ayın hareketiyle uyumlu.']) : null,
+        isNum(o.skew) ? (o.skew > 0.15 ? ['bad', 'Yatırımcılar düşüşe karşı belirgin şekilde sigorta alıyor.'] : o.skew < 0.03 ? ['good', 'Düşüşe karşı korunma talebi düşük; yükseliş tarafı da benzer fiyatlanıyor.'] : ['info', 'Düşüşe karşı korunma talebi olağan seviyede.']) : null,
+        isNum(o.expMove) ? ['info', `${fdate(o.earnExp)} vadesine kadar ±${pctTxt(o.expMove, 1)} hareket fiyatlanıyor` + (isNum(o.eventMove) ? `; bunun ${fdate(o.earnDate)} bilanço gününe düşen payı yaklaşık ±${pctTxt(o.eventMove, 1)}.` : ` (${fdate(o.earnDate)} bilançosu dahil).`) + ' Yönü bilinmez.'] : null]),
+      h('div', { class: 'kf' }, [['Beklenen dalgalanma', fpct(o.iv30)], ['Yaşanan dalgalanma', fpct(o.rv30)], ['Opsiyon pahalılığı', fnum(o.ivRv, 2)], ['Düşüş korkusu', isNum(o.skew) ? fnum(o.skew * 100, 1) + ' puan' : '–'],
+        ['Put/call', fnum(o.pcVol, 2)], ['Put/call açık pozisyon', fnum(o.pcOi, 2)], ['Bilanço beklenen hareket', isNum(o.expMove) ? '±' + fpct(o.expMove) : '–'], ['Vade', `${fdate(o.exp30)} (${o.days30} gün)`]]
         .map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
       isNum(o.expMove) ? h('p', null, `Opsiyon piyasası ${fdate(o.earnDate)} bilançosu için yaklaşık ±${fpct(o.expMove)} hareket fiyatlıyor (${fdate(o.earnExp)} vadeli başabaş straddle).`) : null,
       h('p', { class: 'note', text: `Kaynak: Yahoo opsiyon zincirleri, gecikmeli; ${fdate(o.date)}.` }));
@@ -1550,6 +1866,7 @@ $('#tabs').addEventListener('click', e => { const b = e.target.closest('button')
   try { DATA = await (await fetch('data.json')).json(); } catch (e) { $('#map').replaceChildren(h('div', { class: 'empty', text: 'Veri yüklenemedi.' })); return; }
   rows = DATA.rows;
   renderTape(); renderHero(); setupFinder();
+  $('#gloss').addEventListener('click', openGlossary);
   $('#mapMetric').replaceChildren(...MAP_METRICS.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': k === mapMetric, onclick: e => {
     mapMetric = k; $('#mapMetric').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); renderMap(); } }, t)));
   const secs = [...new Set(rows.map(r => r.sec))].sort((a, b) => sec(a).localeCompare(sec(b), 'tr'));
