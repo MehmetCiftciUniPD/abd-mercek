@@ -1,0 +1,814 @@
+<title>ABD Mercek</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: the BIST Mercek ledger desk, for the S&P 500. Left, the register as one dense
+   sortable table; right, the open company's file. Other tabs: macro (FRED), factors
+   (Fama-French), sectors and data health. */
+:root {
+  --bg: #f1f4f6; --surface: #ffffff; --sunk: #e8edf1;
+  --ink: #0f1f2a; --ink2: #44566a; --muted: #6d7d8b; --line: #d5dde4; --grid: #e6ebef;
+  --accent: #0b5c6e; --accent-ink: #ffffff; --accent-soft: #dcecef;
+  --pos: #2a78d6; --neg: #eb6834;
+  --warn-bg: #fff3d4; --warn-ink: #654500; --warn-line: #e6c56a;
+  --good: #12703f; --good-bg: #dff3e7; --bad: #b3261e; --bad-bg: #fbe4e1;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+  --bench: #8a99a6;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", Arial, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1418; --surface: #151d23; --sunk: #1c262d;
+    --ink: #e7eef2; --ink2: #b4c1cb; --muted: #8696a2; --line: #2a3740; --grid: #222e36;
+    --accent: #62c3d6; --accent-ink: #052028; --accent-soft: #173039;
+    --pos: #3987e5; --neg: #d95926;
+    --warn-bg: #33270a; --warn-ink: #f2d68d; --warn-line: #6b5415;
+    --good: #62d39a; --good-bg: #12301f; --bad: #f08a7d; --bad-bg: #3a1714;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+    --bench: #7d8c98;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1418; --surface: #151d23; --sunk: #1c262d;
+  --ink: #e7eef2; --ink2: #b4c1cb; --muted: #8696a2; --line: #2a3740; --grid: #222e36;
+  --accent: #62c3d6; --accent-ink: #052028; --accent-soft: #173039;
+  --pos: #3987e5; --neg: #d95926;
+  --warn-bg: #33270a; --warn-ink: #f2d68d; --warn-line: #6b5415;
+  --good: #62d39a; --good-bg: #12301f; --bad: #f08a7d; --bad-bg: #3a1714;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  --bench: #7d8c98;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--body); }
+.wrap { max-width: 1560px; margin: 0 auto; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { color: var(--accent); }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.pos { color: var(--pos); } .neg { color: var(--neg); } .mut { color: var(--muted); }
+
+.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; }
+.brand h1 { font: 700 30px/1 var(--display); letter-spacing: -0.01em; margin: 0; }
+.brand p { margin: 6px 0 0; color: var(--ink2); max-width: 70ch; }
+.theme { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 16px 0 0; padding: 12px 0; border-block: 1px solid var(--line); }
+.facts div { display: flex; gap: 8px; align-items: baseline; }
+.facts b { font: 500 16px var(--mono); }
+.facts span { color: var(--ink2); font-size: 13px; }
+
+.tabs { display: flex; gap: 2px; margin: 14px 0 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; cursor: pointer;
+  font: 600 15px var(--display); color: var(--ink2); white-space: nowrap; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0 10px; }
+.controls input[type=search], .controls select { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; min-width: 0; }
+.controls input[type=search] { flex: 1 1 200px; max-width: 300px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; cursor: pointer; font-size: 13px; color: var(--ink2); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.count { color: var(--muted); font-size: 13px; margin-left: auto; }
+
+.desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.desk.open { grid-template-columns: minmax(0, 1fr) minmax(0, 600px); }
+.reg { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: auto; max-height: calc(100vh - 120px); }
+table { border-collapse: collapse; width: 100%; }
+.reg table { font-size: 13px; }
+th, td { padding: 5px 9px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
+th:first-child, td:first-child, th.l, td.l { text-align: left; }
+.reg thead th { position: sticky; top: 0; background: var(--sunk); color: var(--ink2); font: 600 12px var(--body); cursor: pointer; user-select: none; z-index: 1; }
+.reg thead th[aria-sort="descending"]::after { content: " ↓"; } .reg thead th[aria-sort="ascending"]::after { content: " ↑"; }
+.desk.open .hide-s { display: none; }
+.reg tbody tr { cursor: pointer; } .reg tbody tr:hover { background: var(--accent-soft); }
+.reg tbody tr.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.sym { font: 600 13px var(--mono); }
+.cname { max-width: 220px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
+.sec { color: var(--muted); max-width: 150px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
+.meter { display: inline-flex; align-items: center; gap: 6px; }
+.meter i { display: inline-block; width: 44px; height: 6px; background: var(--grid); border-radius: 3px; overflow: hidden; }
+.meter i b { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 4px; background: var(--sunk); color: var(--ink2); }
+.tag.good { background: var(--good-bg); color: var(--good); } .tag.bad { background: var(--bad-bg); color: var(--bad); }
+.tag.warn { background: var(--warn-bg); color: var(--warn-ink); }
+
+.file { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; position: sticky; top: 12px;
+  max-height: calc(100vh - 24px); overflow: auto; }
+.file h2 { font: 700 24px/1.1 var(--display); margin: 0; }
+.file .sub { color: var(--ink2); margin: 4px 0 0; font-size: 13px; }
+.fhead { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.close { background: var(--sunk); border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.quote { display: flex; gap: 12px; align-items: baseline; margin: 10px 0 4px; flex-wrap: wrap; }
+.quote b { font: 500 26px var(--mono); }
+.kf { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 12px 0; }
+.kf div { background: var(--sunk); border-radius: 6px; padding: 6px 9px; }
+.kf span { display: block; font-size: 11px; color: var(--muted); }
+.kf b { font: 500 14px var(--mono); }
+.subtabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 14px 0 10px; }
+.subtabs button { background: var(--sunk); border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 13px; color: var(--ink2); }
+.subtabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+.panel h3, .card h3 { font: 600 16px var(--display); margin: 14px 0 6px; }
+.panel p { margin: 6px 0; }
+.ftable { font-size: 12.5px; overflow-x: auto; }
+.ftable th { color: var(--ink2); font-weight: 600; background: var(--sunk); }
+.note { font-size: 12px; color: var(--muted); margin: 8px 0; }
+.ai h4 { font: 600 15px var(--display); margin: 14px 0 4px; } .ai ul { margin: 0; padding-left: 18px; } .ai li { margin: 2px 0; }
+.sig { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; font-size: 13px; }
+.news li { margin: 6px 0; } .news small { color: var(--muted); }
+
+.chart { position: relative; margin: 6px 0; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart .axis text { fill: var(--muted); font: 11px var(--mono); }
+.chart .gridl { stroke: var(--grid); stroke-width: 1; }
+.chart .zero { stroke: var(--muted); stroke-width: 1; }
+.chart .hair { stroke: var(--ink2); stroke-width: 1; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.12); white-space: nowrap; z-index: 5; }
+.tip .d { color: var(--muted); font-family: var(--mono); margin-bottom: 2px; }
+.tip .r { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.tip .r b { font: 500 12px var(--mono); }
+.key { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink2); margin: 4px 0; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { background: var(--surface); border: 0; padding: 3px 9px; font-size: 12px; cursor: pointer; color: var(--ink2); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; margin-top: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+.card h3 { margin-top: 0; }
+.mgroup { margin-top: 18px; }
+.mgroup h3 { font: 600 17px var(--display); margin: 0 0 8px; }
+.mcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.mcard { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; text-align: left; }
+.mcard[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.mcard .l { font-size: 12.5px; color: var(--ink2); min-height: 2.4em; }
+.mcard .v { font: 500 20px var(--mono); }
+.mcard .c { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+.mcard svg { width: 100%; height: 30px; display: block; margin-top: 4px; }
+.checks li { margin: 6px 0; list-style: none; } .checks { padding: 0; }
+.bar-in { display: inline-block; height: 8px; border-radius: 2px; vertical-align: middle; }
+footer { margin-top: 26px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 12px; }
+.more { margin: 10px; background: var(--sunk); border: 0; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+.empty { color: var(--muted); padding: 30px; text-align: center; }
+
+@media (max-width: 1100px) {
+  .desk.open { grid-template-columns: minmax(0, 1fr); }
+  .file { position: fixed; inset: 0; z-index: 20; border-radius: 0; max-height: none; border: 0;
+    padding: max(14px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 30px max(16px, env(safe-area-inset-left, 0px)); }
+  .reg { max-height: none; }
+}
+@media (max-width: 640px) {
+  .brand h1 { font-size: 25px; }
+  .count { margin-left: 0; width: 100%; }
+  .cname { max-width: 130px; }
+  .hide-s { display: none; }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>ABD Mercek</h1>
+      <p>S&amp;P 500 şirketlerinin fiyatı, mali tabloları, skor kartı, Fama-French faktör maruziyeti ve FRED makro göstergeleri. Veriler ücretsiz kaynaklardan (yfinance, pandas-datareader) her gün yenilenir.</p>
+    </div>
+    <button class="theme" id="theme" type="button" aria-label="Temayı değiştir">◐ Tema</button>
+  </header>
+  <div class="facts" id="facts"></div>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-tab="co" aria-selected="true">Şirketler</button>
+    <button role="tab" data-tab="macro" aria-selected="false">Makro</button>
+    <button role="tab" data-tab="factors" aria-selected="false">Faktörler</button>
+    <button role="tab" data-tab="sectors" aria-selected="false">Sektörler</button>
+    <button role="tab" data-tab="health" aria-selected="false">Veri sağlığı</button>
+  </nav>
+
+  <section id="t-co">
+    <div class="controls">
+      <input type="search" id="q" placeholder="Sembol veya şirket ara" aria-label="Ara">
+      <select id="sector" aria-label="Sektör"><option value="">Tüm sektörler</option></select>
+      <select id="view" aria-label="Görünüm">
+        <option value="genel">Görünüm: Genel</option>
+        <option value="deger">Görünüm: Değerleme</option>
+        <option value="kalite">Görünüm: Kalite ve bilanço</option>
+        <option value="getiri">Görünüm: Getiri ve risk</option>
+      </select>
+      <div class="chips" id="chips"></div>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="desk" id="desk">
+      <div class="reg" id="register"><div class="empty">Yükleniyor…</div></div>
+      <aside class="file" id="file" hidden></aside>
+    </div>
+  </section>
+  <section id="t-macro" hidden></section>
+  <section id="t-factors" hidden></section>
+  <section id="t-sectors" hidden></section>
+  <section id="t-health" hidden></section>
+
+  <footer id="foot">
+    Kaynaklar: Yahoo Finance (yfinance), FRED ve Kenneth R. French Data Library (pandas-datareader), S&amp;P 500 üye listesi (Wikipedia).
+    İsteğe bağlı ikinci kaynaklar: Finnhub, Alpha Vantage, Tiingo, Twelve Data, Polygon/Massive, marketstack, Alpaca, Nasdaq Data Link.
+    Yapay zekâ analizleri yalnızca bu sayfadaki verilerden üretilir. Yatırım tavsiyesi değildir. <span id="stamp"></span>
+  </footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const NF = d => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const nf = [NF(0), NF(1), NF(2), NF(3)];
+const isNum = v => typeof v === 'number' && isFinite(v);
+const fnum = (v, d = 1) => isNum(v) ? nf[d].format(v) : '–';
+const fpct = (v, d = 1) => isNum(v) ? '%' + nf[d].format(v * 100) : '–';
+const fsign = (v, d = 1) => isNum(v) ? (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + nf[d].format(Math.abs(v * 100)) : '–';
+const fmoney = v => { // input in millions
+  if (!isNum(v)) return '–';
+  const a = Math.abs(v), s = v < 0 ? '−' : '';
+  if (a >= 1e6) return s + nf[2].format(a / 1e6) + ' Tn';
+  if (a >= 1e3) return s + nf[1].format(a / 1e3) + ' Mr';
+  return s + nf[0].format(a) + ' Mn';
+};
+const fmoneyAxis = v => { const a = Math.abs(v), s = v < 0 ? '−' : ''; return a >= 1e6 ? s + nf[1].format(a / 1e6) + ' Tn' : a >= 1e3 ? s + nf[0].format(a / 1e3) + ' Mr' : s + nf[0].format(a) + ' Mn'; };
+const fdate = iso => iso ? new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }) : '–';
+const cls = v => isNum(v) ? (v > 0 ? 'pos' : v < 0 ? 'neg' : '') : 'mut';
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+const SVGNS = 'http://www.w3.org/2000/svg';
+function s(tag, attrs) { const el = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v); return el; }
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/* ---------- theme ---------- */
+const root = document.documentElement;
+try { const t = localStorage.getItem('abd-theme'); if (t) root.dataset.theme = t; } catch (e) {}
+$('#theme').addEventListener('click', () => {
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+  try { localStorage.setItem('abd-theme', root.dataset.theme); } catch (e) {}
+  rerender.forEach(f => f());
+});
+const rerender = new Set();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => rerender.forEach(f => f()));
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => rerender.forEach(f => f()), 150); });
+
+/* ---------- line chart with crosshair ---------- */
+// series: [{name, color (css var), pts: [[Date, value]], dash}]; one y-axis only.
+function lineChart(box, series, opt = {}) {
+  const draw = () => {
+    if (!box.isConnected) { rerender.delete(draw); return; }
+    if (!box.clientWidth) return; // hidden tab: draw when shown
+    box.replaceChildren();
+    box.classList.add('chart');
+    const W = Math.max(box.clientWidth, 260), H = opt.height || 220, m = { t: 8, r: 10, b: 22, l: opt.left || 46 };
+    const all = series.flatMap(x => x.pts);
+    if (!all.length) { box.append(h('div', { class: 'note', text: 'Grafik için veri yok.' })); return; }
+    const x0 = Math.min(...series.map(x => +x.pts[0][0])), x1 = Math.max(...series.map(x => +x.pts[x.pts.length - 1][0]));
+    let y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1]));
+    if (opt.zero) { y0 = Math.min(y0, 0); y1 = Math.max(y1, 0); }
+    const pad = (y1 - y0) * 0.06 || Math.abs(y1) * 0.1 || 1; y0 -= pad; y1 += pad;
+    const X = t => m.l + (t - x0) / ((x1 - x0) || 1) * (W - m.l - m.r);
+    const Y = v => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': opt.label || 'Çizgi grafik' });
+    const ax = s('g', { class: 'axis' });
+    const step = niceStep((y1 - y0) / 4);
+    for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) {
+      if (Math.abs(v) < step / 1e6) v = 0;
+      ax.append(s('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: v === 0 && opt.zero ? 'zero' : 'gridl' }));
+      const t = s('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }); t.textContent = (opt.fy || fnum)(v); ax.append(t);
+    }
+    const years = (x1 - x0) / 3.15e10;
+    const ticks = timeTicks(x0, x1, W);
+    ticks.forEach(t => { const tx = s('text', { x: X(t), y: H - 6, 'text-anchor': 'middle' }); tx.textContent = years > 1.6 ? new Date(t).getFullYear() : new Date(t).toLocaleDateString('tr-TR', { month: 'short', year: '2-digit' }); ax.append(tx); });
+    svg.append(ax);
+    for (const se of series) {
+      const d = se.pts.map((p, i) => (i ? 'L' : 'M') + X(+p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+      svg.append(s('path', { d, fill: 'none', stroke: css(se.color), 'stroke-width': se.width || 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': se.dash || '' }));
+    }
+    const hair = s('line', { class: 'hair', y1: m.t, y2: H - m.b, visibility: 'hidden' });
+    const dots = series.map(se => { const c = s('circle', { r: 4, fill: css(se.color), stroke: css('--surface'), 'stroke-width': 2, visibility: 'hidden' }); return c; });
+    svg.append(hair, ...dots);
+    const tip = h('div', { class: 'tip', hidden: true });
+    const hit = s('rect', { x: m.l, y: 0, width: W - m.l - m.r, height: H, fill: 'transparent' });
+    svg.append(hit);
+    const base = series.reduce((a, b) => (b.pts.length > a.pts.length ? b : a));
+    const move = ev => {
+      const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+      const t = x0 + (px - m.l) / (W - m.l - m.r) * (x1 - x0);
+      const p = nearest(base.pts, t); if (!p) return;
+      const xx = X(+p[0]);
+      hair.setAttribute('x1', xx); hair.setAttribute('x2', xx); hair.setAttribute('visibility', 'visible');
+      tip.replaceChildren(h('div', { class: 'd', text: fdate(p[0].toISOString().slice(0, 10)) }));
+      series.forEach((se, i) => {
+        const q = nearest(se.pts, +p[0]);
+        if (!q || Math.abs(q[0] - p[0]) > 9e8) { dots[i].setAttribute('visibility', 'hidden'); return; }
+        dots[i].setAttribute('cx', X(+q[0])); dots[i].setAttribute('cy', Y(q[1])); dots[i].setAttribute('visibility', 'visible');
+        tip.append(h('div', { class: 'r' }, h('span', null, h('i', { class: 'key', style: `background:${css(se.color)}` }), ' ' + se.name), h('b', { text: (opt.ft || opt.fy || fnum)(q[1]) })));
+      });
+      tip.hidden = false;
+      const left = xx / W * r.width;
+      tip.style.left = Math.min(Math.max(left + 12, 0), r.width - tip.offsetWidth - 4) + 'px';
+      tip.style.top = '4px';
+      if (left + 12 + tip.offsetWidth > r.width) tip.style.left = Math.max(left - tip.offsetWidth - 12, 0) + 'px';
+    };
+    hit.addEventListener('pointermove', move);
+    hit.addEventListener('pointerdown', move);
+    hit.addEventListener('pointerleave', () => { tip.hidden = true; hair.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); });
+    box.append(svg, tip);
+    if (series.length > 1 && !opt.noLegend) box.append(h('div', { class: 'legend' }, series.map(se => h('span', null, h('i', { class: 'key', style: `background:${css(se.color)}` }), se.name))));
+  };
+  rerender.add(draw); draw();
+}
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); const f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+function timeTicks(x0, x1, W) {
+  const n = Math.max(2, Math.floor(W / 90)), span = x1 - x0, out = [];
+  const months = span / 2.63e9, stepM = [1, 2, 3, 6, 12, 24, 36, 60].filter(k => months < 19 || k >= 12).find(k => months / k <= n) || 120;
+  const d = new Date(x0); d.setDate(1); d.setHours(0, 0, 0, 0);
+  if (stepM >= 12) d.setMonth(0); else d.setMonth(Math.ceil(d.getMonth() / stepM) * stepM);
+  while (+d <= x1) { if (+d >= x0) out.push(+d); d.setMonth(d.getMonth() + stepM); }
+  return out;
+}
+function nearest(pts, t) {
+  let lo = 0, hi = pts.length - 1; if (hi < 0) return null;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (+pts[mid][0] < t) lo = mid + 1; else hi = mid; }
+  if (lo > 0 && Math.abs(pts[lo - 1][0] - t) < Math.abs(pts[lo][0] - t)) lo--;
+  return pts[lo];
+}
+
+/* ---------- grouped bar chart (per-mark tooltip) ---------- */
+function barChart(box, cats, series, opt = {}) {
+  const draw = () => {
+    if (!box.isConnected) { rerender.delete(draw); return; }
+    if (!box.clientWidth) return;
+    box.replaceChildren(); box.classList.add('chart');
+    const W = Math.max(box.clientWidth, 260), H = opt.height || 200, m = { t: 8, r: 6, b: 22, l: 52 };
+    const vals = series.flatMap(se => se.v.filter(isNum));
+    if (!vals.length) { box.append(h('div', { class: 'note', text: 'Grafik için veri yok.' })); return; }
+    let y0 = Math.min(0, ...vals), y1 = Math.max(0, ...vals); const pad = (y1 - y0) * 0.06; y1 += pad; if (y0 < 0) y0 -= pad;
+    const Y = v => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
+    const gw = (W - m.l - m.r) / cats.length, bw = Math.min(26, (gw - 10) / series.length - 2);
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': opt.label || 'Çubuk grafik' });
+    const ax = s('g', { class: 'axis' }), step = niceStep((y1 - y0) / 4);
+    for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) {
+      if (Math.abs(v) < step / 1e6) v = 0;
+      ax.append(s('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: v === 0 ? 'zero' : 'gridl' }));
+      const t = s('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }); t.textContent = (opt.fy || fnum)(v); ax.append(t);
+    }
+    cats.forEach((c, i) => { const t = s('text', { x: m.l + gw * (i + 0.5), y: H - 6, 'text-anchor': 'middle' }); t.textContent = c; ax.append(t); });
+    svg.append(ax);
+    const tip = h('div', { class: 'tip', hidden: true });
+    cats.forEach((c, i) => series.forEach((se, j) => {
+      const v = se.v[i]; if (!isNum(v)) return;
+      const x = m.l + gw * i + (gw - series.length * (bw + 2)) / 2 + j * (bw + 2);
+      const top = Y(Math.max(v, 0)), hgt = Math.max(Math.abs(Y(v) - Y(0)), 1);
+      const r = Math.min(4, bw / 2, hgt);
+      // rounded data end, square at the baseline
+      const d = v >= 0
+        ? `M${x} ${top + hgt}V${top + r}Q${x} ${top} ${x + r} ${top}H${x + bw - r}Q${x + bw} ${top} ${x + bw} ${top + r}V${top + hgt}Z`
+        : `M${x} ${top}V${top + hgt - r}Q${x} ${top + hgt} ${x + r} ${top + hgt}H${x + bw - r}Q${x + bw} ${top + hgt} ${x + bw} ${top + hgt - r}V${top}Z`;
+      const p = s('path', { d, fill: css(se.color), tabindex: 0 });
+      const show = () => {
+        p.setAttribute('opacity', '0.8');
+        tip.replaceChildren(h('div', { class: 'd', text: c }), h('div', { class: 'r' }, h('span', null, h('i', { class: 'key', style: `background:${css(se.color)}` }), ' ' + se.name), h('b', { text: (opt.ft || fnum)(v) })));
+        tip.hidden = false;
+        const rr = svg.getBoundingClientRect();
+        tip.style.left = Math.min(x / W * rr.width, rr.width - tip.offsetWidth - 4) + 'px'; tip.style.top = Math.max(top / H * rr.height - 50, 0) + 'px';
+      };
+      const hide = () => { p.removeAttribute('opacity'); tip.hidden = true; };
+      p.addEventListener('pointerenter', show); p.addEventListener('focus', show);
+      p.addEventListener('pointerleave', hide); p.addEventListener('blur', hide);
+      svg.append(p);
+    }));
+    box.append(svg, tip);
+    if (series.length > 1) box.append(h('div', { class: 'legend' }, series.map(se => h('span', null, h('i', { class: 'key', style: `background:${css(se.color)}` }), se.name))));
+  };
+  rerender.add(draw); draw();
+}
+function spark(pts, color) {
+  const W = 200, H = 30, v = pts.map(p => p[1]).filter(isNum); if (v.length < 2) return s('svg');
+  const lo = Math.min(...v), hi = Math.max(...v);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + (i / (pts.length - 1) * W).toFixed(1) + ' ' + (H - 2 - (p[1] - lo) / ((hi - lo) || 1) * (H - 4)).toFixed(1)).join('');
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+  svg.append(s('path', { d, fill: 'none', stroke: css(color), 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke' }));
+  return svg;
+}
+const toPts = (dates, vals) => dates.map((d, i) => [new Date(d + 'T12:00:00'), vals[i]]).filter(p => isNum(p[1]));
+
+/* ---------- state ---------- */
+let DATA, MACRO, FACTORS, rows = [], sortKey = 'mcap', sortDir = -1, chip = 'all', openSym = null;
+const SECTOR_TR = { 'Information Technology': 'Bilgi teknolojisi', 'Financials': 'Finans', 'Health Care': 'Sağlık', 'Consumer Discretionary': 'Tüketici (döngüsel)',
+  'Consumer Staples': 'Tüketici (temel)', 'Energy': 'Enerji', 'Industrials': 'Sanayi', 'Materials': 'Hammadde', 'Utilities': 'Kamu hizmetleri',
+  'Real Estate': 'Gayrimenkul', 'Communication Services': 'İletişim hizmetleri' };
+const sec = x => SECTOR_TR[x] || x;
+const REC_TR = { strong_buy: 'Güçlü al', buy: 'Al', hold: 'Tut', underperform: 'Endeks altı', sell: 'Sat', none: '–' };
+const meter = v => isNum(v) ? h('span', { class: 'meter' }, h('i', null, h('b', { style: `width:${v}%` })), h('span', { class: 'num', text: String(v) })) : h('span', { class: 'mut', text: '–' });
+
+const COLS = {
+  s: { t: 'Sembol', l: 1, f: r => h('span', { class: 'sym', text: r.s }) },
+  n: { t: 'Şirket', l: 1, f: r => h('span', { class: 'cname', title: r.n, text: r.n }) },
+  sec: { t: 'Sektör', l: 1, hide: 1, f: r => h('span', { class: 'sec', text: sec(r.sec) }) },
+  close: { t: 'Fiyat $', f: r => fnum(r.close, 2) },
+  d1: { t: 'Gün', c: 1, f: r => fsign(r.d1) }, w1: { t: '1 hafta', c: 1, f: r => fsign(r.w1) }, m1: { t: '1 ay', c: 1, f: r => fsign(r.m1) },
+  ytd: { t: 'Yılbaşı', c: 1, f: r => fsign(r.ytd) }, y1: { t: '1 yıl', c: 1, f: r => fsign(r.y1) },
+  relSpy: { t: 'S&P 500\'e göre', c: 1, f: r => fsign(r.relSpy) }, relSector: { t: 'Sektöre göre', c: 1, f: r => fsign(r.relSector) },
+  mcap: { t: 'Piy. değeri $', f: r => fmoney(r.mcap) },
+  pe: { t: 'F/K', f: r => fnum(r.pe) }, evEbitda: { t: 'FD/FAVÖK', f: r => fnum(r.evEbitda) }, pb: { t: 'PD/DD', f: r => fnum(r.pb) },
+  fcfYield: { t: 'FCF get.', f: r => fpct(r.fcfYield) }, divYield: { t: 'Temettü', f: r => fpct(r.divYield) },
+  shareholderYield: { t: 'Hissedar get.', f: r => fpct(r.shareholderYield) },
+  roic: { t: 'ROIC', f: r => fpct(r.roic) }, roe: { t: 'ROE', f: r => fpct(r.roe) }, opMargin: { t: 'Faal. marjı', f: r => fpct(r.opMargin) },
+  revCagr3: { t: '3y büyüme', c: 1, f: r => fsign(r.revCagr3) }, netDebtEbitda: { t: 'Net borç/FAVÖK', f: r => fnum(r.netDebtEbitda, 2) },
+  fScore: { t: 'F-Skor', f: r => isNum(r.fScore) ? h('span', { class: 'tag ' + (r.fScore >= 7 ? 'good' : r.fScore <= 3 ? 'bad' : ''), text: r.fScore + '/9' }) : '–' },
+  altmanZ: { t: 'Altman Z', f: r => isNum(r.altmanZ) ? h('span', { class: r.altmanZ < 1.81 ? 'neg' : '', text: fnum(r.altmanZ, 2) }) : '–' },
+  greenblatt: { t: 'Greenblatt sırası', asc: 1, f: r => isNum(r.greenblatt) ? String(r.greenblatt) : '–' },
+  value: { t: 'Değer', f: r => meter(r.value) }, quality: { t: 'Kalite', f: r => meter(r.quality) },
+  momentum: { t: 'Momentum', f: r => meter(r.momentum) }, lowVol: { t: 'Düşük oyn.', f: r => meter(r.lowVol) },
+  composite: { t: 'Bileşik', f: r => meter(r.composite) },
+  targetUpside: { t: 'Hedefe uzaklık', c: 1, f: r => fsign(r.targetUpside) },
+  vol: { t: 'Oynaklık', f: r => fpct(r.vol, 0) }, beta: { t: 'Beta', f: r => fnum(r.beta, 2) }, rsi: { t: 'RSI', f: r => fnum(r.rsi, 0) },
+  ma200: { t: '200g ort. farkı', c: 1, f: r => fsign(r.ma200) }, alpha: { t: 'FF alfa (yıllık)', c: 1, f: r => fsign(r.alpha) },
+  rec: { t: 'Analist', f: r => REC_TR[r.rec] || '–', sortv: r => ({ strong_buy: 1, buy: 2, hold: 3, underperform: 4, sell: 5 })[r.rec] },
+  ne: { t: 'Bilanço tarihi', asc: 1, f: r => r.ne ? fdate(r.ne) : '–', sortv: r => r.ne || '9' },
+};
+const VIEWS = {
+  genel: ['s', 'n', 'sec', 'close', 'd1', 'ytd', 'y1', 'mcap', 'pe', 'fScore', 'composite', 'rec'],
+  deger: ['s', 'n', 'mcap', 'pe', 'evEbitda', 'pb', 'fcfYield', 'divYield', 'shareholderYield', 'targetUpside', 'value'],
+  kalite: ['s', 'n', 'sec', 'roic', 'roe', 'opMargin', 'revCagr3', 'netDebtEbitda', 'fScore', 'altmanZ', 'greenblatt', 'quality'],
+  getiri: ['s', 'n', 'd1', 'w1', 'm1', 'ytd', 'y1', 'relSpy', 'relSector', 'vol', 'beta', 'rsi', 'ma200', 'alpha', 'momentum'],
+};
+const soon = (r, days) => r.ne && (new Date(r.ne) - Date.now()) / 864e5 <= days && (new Date(r.ne) - Date.now()) / 864e5 >= -1;
+const CHIPS = [
+  ['all', 'Tümü', () => true],
+  ['magic', 'Greenblatt ilk 30', r => r.greenblatt <= 30],
+  ['vq', 'Ucuz ve kaliteli', r => r.value >= 70 && r.quality >= 70],
+  ['f', 'F-Skor 8-9', r => r.fScore >= 8],
+  ['mom', 'Momentum lideri', r => r.momentum >= 90],
+  ['risk', 'Altman Z < 1,8', r => isNum(r.altmanZ) && r.altmanZ < 1.81],
+  ['earn', 'Bilançosu 14 gün içinde', r => soon(r, 14)],
+  ['ai', 'Yapay zekâ analizi var', r => r.ai],
+];
+
+function renderRegister() {
+  const q = $('#q').value.trim().toLocaleLowerCase('tr'), secv = $('#sector').value, view = VIEWS[$('#view').value];
+  const test = CHIPS.find(c => c[0] === chip)[2];
+  let list = rows.filter(r => (!secv || r.sec === secv) && test(r) && (!q || r.s.toLowerCase().includes(q) || r.n.toLocaleLowerCase('tr').includes(q)));
+  const col = COLS[sortKey], get = col && col.sortv ? col.sortv : r => r[sortKey];
+  list.sort((a, b) => {
+    const x = get(a), y = get(b);
+    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+    return (x < y ? -1 : x > y ? 1 : 0) * sortDir;
+  });
+  $('#count').textContent = `${list.length} / ${rows.length} şirket`;
+  const thead = h('thead', null, h('tr', null, view.map(k => h('th', {
+    class: (COLS[k].l ? 'l ' : '') + (COLS[k].hide ? 'hide-s' : ''), scope: 'col', tabindex: 0,
+    'aria-sort': k === sortKey ? (sortDir < 0 ? 'descending' : 'ascending') : null,
+    onclick: () => { if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = COLS[k].asc || COLS[k].l ? 1 : -1; } renderRegister(); },
+    onkeydown: e => { if (e.key === 'Enter') e.target.click(); },
+  }, COLS[k].t))));
+  const tbody = h('tbody');
+  for (const r of list) {
+    const tr = h('tr', { class: r.s === openSym ? 'sel' : '', tabindex: 0, onclick: () => openFile(r.s), onkeydown: e => { if (e.key === 'Enter') openFile(r.s); } },
+      view.map(k => { const c = COLS[k]; const v = c.f(r); return h('td', { class: [c.l ? 'l' : 'num', c.c ? cls(r[k]) : '', c.hide ? 'hide-s' : ''].join(' ') }, v); }));
+    tr.dataset.s = r.s;
+    tbody.append(tr);
+  }
+  const box = $('#register');
+  box.replaceChildren(list.length ? h('table', null, thead, tbody) : h('div', { class: 'empty', text: 'Bu süzgece uyan şirket yok.' }));
+}
+
+/* ---------- company file ---------- */
+const cache = {};
+async function openFile(sym, push = true) {
+  openSym = sym;
+  document.querySelectorAll('#register tr.sel').forEach(t => t.classList.remove('sel'));
+  const tr = document.querySelector(`#register tr[data-s="${CSS.escape(sym)}"]`); if (tr) tr.classList.add('sel');
+  const box = $('#file'); box.hidden = false; $('#desk').classList.add('open');
+  box.replaceChildren(h('div', { class: 'empty', text: 'Yükleniyor…' }));
+  if (push) history.replaceState(null, '', '#' + encodeURIComponent(sym));
+  try {
+    const d = cache[sym] || (cache[sym] = await (await fetch('co/' + encodeURIComponent(sym) + '.json')).json());
+    if (openSym === sym) renderFile(d);
+  } catch (e) { box.replaceChildren(h('div', { class: 'empty', text: 'Şirket dosyası yüklenemedi.' })); }
+}
+function closeFile() { openSym = null; $('#file').hidden = true; $('#desk').classList.remove('open'); history.replaceState(null, '', location.pathname); document.querySelectorAll('#register tr.sel').forEach(t => t.classList.remove('sel')); }
+addEventListener('keydown', e => { if (e.key === 'Escape' && openSym) closeFile(); });
+
+function renderFile(d) {
+  const box = $('#file'), p = d.price || {}, sc = d.score || {}, info = d.info || {};
+  const kf = (label, value, c) => h('div', null, h('span', { text: label }), h('b', { class: c || '', text: value }));
+  const tgt = info.targetMeanPrice;
+  box.replaceChildren(
+    h('div', { class: 'fhead' },
+      h('div', null, h('h2', null, d.s + ' · ', info.longName || d.m.name), h('p', { class: 'sub', text: `${sec(d.m.sector)} · ${d.m.industry} · ${d.m.hq}` })),
+      h('button', { class: 'close', type: 'button', onclick: closeFile, 'aria-label': 'Kapat' }, '✕')),
+    h('div', { class: 'quote' }, h('b', { text: fnum(p.close, 2) + ' $' }), h('span', { class: 'num ' + cls(p.d1), text: fsign(p.d1, 2) }),
+      h('span', { class: 'mut', text: `${fdate(p.date)} kapanışı · ` }), h('a', { href: `https://finance.yahoo.com/quote/${d.m.yahoo}`, target: '_blank', rel: 'noopener' }, 'Yahoo')),
+    h('div', { class: 'kf' },
+      kf('Piyasa değeri $', fmoney(sc.mcap)), kf('F/K', fnum(sc.pe)), kf('İleri F/K', fnum(info.forwardPE)), kf('FD/FAVÖK', fnum(sc.evEbitda)),
+      kf('FCF getirisi', fpct(sc.fcfYield)), kf('Temettü getirisi', fpct(sc.divYield)), kf('Beta (1 yıl)', fnum(p.beta, 2)),
+      kf('52 hafta', `${fnum(p.lo52, 0)}–${fnum(p.hi52, 0)}`), kf('Yılbaşından beri', fsign(p.ytd), cls(p.ytd)), kf('1 yıl', fsign(p.y1), cls(p.y1)),
+      kf('Analist hedefi', isNum(tgt) ? fnum(tgt, 0) + ' $ (' + fsign(sc.targetUpside, 0) + ')' : '–'),
+      kf('Sonraki bilanço', d.nextEarnings && d.nextEarnings[0] ? fdate(d.nextEarnings[0]) : '–')),
+    h('div', { id: 'pchart' }),
+    h('div', { class: 'subtabs', role: 'tablist' }),
+    h('div', { class: 'panel', id: 'fpanel' }),
+  );
+  priceChart(d);
+  const tabs = [['ozet', 'Özet'], ['tablo', 'Mali tablolar'], ['skor', 'Skor kartı'], ['faktor', 'Faktörler'], ['analist', 'Analistler'],
+    ['ai', 'Yapay zekâ analizi'], ...(d.news && d.news.length ? [['haber', 'Haberler']] : [])];
+  const st = box.querySelector('.subtabs');
+  let cur = 'ozet';
+  const show = k => { cur = k; st.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === k)); PANELS[k](d, $('#fpanel')); };
+  tabs.forEach(([k, t]) => st.append(h('button', { role: 'tab', 'data-k': k, onclick: () => show(k) }, t)));
+  show(cur);
+  box.scrollTop = 0;
+}
+
+function priceChart(d) {
+  const wrap = $('#pchart'); if (!d.weekly) return;
+  let range = 5;
+  const spy = DATA.benchHistory && DATA.benchHistory.SPY;
+  const draw = () => {
+    const cut = new Date(); cut.setFullYear(cut.getFullYear() - range);
+    const own = toPts(d.weekly.d, d.weekly.c).filter(p => p[0] >= cut);
+    if (!own.length) return;
+    const b0 = own[0][1], bench = spy ? toPts(spy.d, spy.c).filter(p => p[0] >= own[0][0]) : [];
+    const own100 = own.map(p => [p[0], p[1] / b0 * 100]);
+    const sp100 = bench.length ? bench.map(p => [p[0], p[1] / bench[0][1] * 100]) : [];
+    const head = h('div', { class: 'row' },
+      h('span', { class: 'note', text: `Haftalık, temettü dahil; başlangıç = 100` }),
+      h('span', { class: 'seg' }, [1, 3, 5].map(y => h('button', { type: 'button', 'aria-pressed': y === range, onclick: () => { range = y; draw(); } }, y + ' yıl'))));
+    const c = h('div');
+    wrap.replaceChildren(head, c);
+    lineChart(c, [{ name: d.s, color: '--s1', pts: own100 }, ...(sp100.length ? [{ name: 'S&P 500 (SPY)', color: '--bench', pts: sp100, dash: '4 3', width: 1.5 }] : [])],
+      { height: 200, label: `${d.s} ve S&P 500, ${range} yıl`, fy: v => fnum(v, 0), ft: v => fnum(v, 1) });
+  };
+  draw();
+}
+
+const ROWS_FIN = [['revenue', 'Hasılat'], ['grossProfit', 'Brüt kâr'], ['operating', 'Faaliyet kârı'], ['ebitda', 'FAVÖK'], ['netIncome', 'Net kâr'],
+  ['eps', 'Seyreltilmiş HBK', 2], ['assets', 'Toplam varlıklar'], ['equity', 'Özkaynak'], ['debt', 'Finansal borç'], ['cash', 'Nakit ve k.v. yatırımlar'],
+  ['ocf', 'İşletme nakit akışı'], ['capex', 'Yatırım harcaması'], ['fcf', 'Serbest nakit akışı'], ['dividends', 'Ödenen temettü'], ['buybacks', 'Hisse geri alımı'],
+  ['sbc', 'Hisse bazlı ödeme'], ['sharesOut', 'Hisse sayısı (milyon)', 1]];
+const PANELS = {
+  ozet(d, el) {
+    const sc = d.score || {};
+    el.replaceChildren(
+      d.summary ? h('p', { text: d.summary }) : h('p', { class: 'mut', text: 'Şirket tanıtımı yok.' }),
+      h('h3', null, 'S&P 500 içinde yüzdelik sıra'),
+      h('div', { class: 'kf' }, [['Değer', sc.value], ['Kalite', sc.quality], ['Momentum', sc.momentum], ['Düşük oynaklık', sc.lowVol], ['Bileşik', sc.composite]]
+        .map(([l, v]) => h('div', null, h('span', { text: l }), meter(v)))),
+      h('p', { class: 'note', text: 'Değer: kazanç, FCF ve defter getirisi. Kalite: ROIC (finansallarda ROE), brüt marj, F-Skor, düşük tahakkuk. Momentum: 12-1 ay getirisi. 0 en zayıf, 100 en güçlü.' }),
+      h('div', { class: 'kf' }, [['Çalışan', fnum(d.info.fullTimeEmployees, 0)], ['Kurumsal sahiplik', fpct(d.info.heldPercentInstitutions)],
+        ['Açığa satış / halka açık', fpct(d.info.shortPercentOfFloat)], ['Ödeme oranı', fpct(d.info.payoutRatio, 0)], ['Temettü tarihi', fdate(d.exDividendDate)],
+        ['S&P 500\'e eklenme', d.m.added || '–']].map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
+      d.info.website ? h('p', null, h('a', { href: d.info.website, target: '_blank', rel: 'noopener' }, d.info.website.replace(/^https?:\/\//, ''))) : null);
+  },
+  tablo(d, el) {
+    let mode = 'annual';
+    const draw = () => {
+      const block = d[mode] || {};
+      const periods = Object.keys(block).sort().reverse().slice(0, mode === 'annual' ? 4 : 5);
+      const cols = mode === 'annual' && d.ttm ? [['TTM', d.ttm]] : [];
+      periods.forEach(p => cols.push([mode === 'annual' ? 'MY ' + p.slice(0, 7) : p.slice(0, 7), block[p]]));
+      const chartBox = h('div');
+      const ordered = cols.slice().reverse().filter(c => c[0] !== 'TTM');
+      el.replaceChildren(
+        h('div', { class: 'row' }, h('span', { class: 'note', text: `Milyon ${d.currency || 'USD'}; HBK birim başına. MY = mali yıl sonu.` }),
+          h('span', { class: 'seg' }, [['annual', 'Yıllık'], ['quarterly', 'Çeyreklik']].map(([k, t]) => h('button', { type: 'button', 'aria-pressed': k === mode, onclick: () => { mode = k; draw(); } }, t)))),
+        chartBox,
+        h('div', { class: 'ftable' }, h('table', null,
+          h('thead', null, h('tr', null, h('th', { class: 'l' }, 'Kalem'), cols.map(c => h('th', null, c[0])))),
+          h('tbody', null, ROWS_FIN.map(([k, t, dg]) => h('tr', null, h('td', { class: 'l' }, t), cols.map(c => h('td', { class: 'num ' + (isNum(c[1][k]) && c[1][k] < 0 ? 'neg' : '') , text: fnum(c[1][k], dg ?? 0) })))))
+        )),
+        h('p', { class: 'note', text: `Kaynak: Yahoo Finance mali tabloları; ${fdate(d.fetched)} tarihinde alındı. TTM, son dört çeyrek eksiksizse hesaplanır.` }));
+      barChart(chartBox, ordered.map(c => c[0].replace('MY ', '')), [
+        { name: 'Hasılat', color: '--s1', v: ordered.map(c => c[1].revenue) },
+        { name: 'Net kâr', color: '--s2', v: ordered.map(c => c[1].netIncome) },
+        { name: 'Serbest nakit akışı', color: '--s3', v: ordered.map(c => c[1].fcf) }],
+        { height: 180, fy: fmoneyAxis, ft: v => fmoney(v) + ' ' + (d.currency || '$'), label: 'Hasılat, net kâr ve serbest nakit akışı' });
+    };
+    draw();
+  },
+  skor(d, el) {
+    const sc = d.score || {}, med = (DATA.sectorMedians || {})[d.m.sector] || {};
+    const line = (t, v, m, f) => h('tr', null, h('td', { class: 'l' }, t), h('td', { class: 'num', text: f(v) }), h('td', { class: 'num mut', text: m === undefined ? '' : f(m) }));
+    const SIG = { roa: 'Aktif kârlılığı > 0', ocf: 'İşletme nakit akışı > 0', droa: 'Aktif kârlılığı arttı', accrual: 'Nakit akışı > net kâr',
+      dlev: 'Uzun vadeli borç oranı artmadı', dcr: 'Cari oran arttı', nodil: 'Hisse sayısı artmadı', dgm: 'Brüt marj arttı', dat: 'Aktif devir hızı arttı' };
+    el.replaceChildren(
+      h('p', { class: 'note', text: `Dayanak: ${sc.basis || '–'}. Sağ sütun sektör medyanı (${sec(d.m.sector)}).` }),
+      h('div', { class: 'ftable' }, h('table', null, h('tbody', null,
+        line('F/K', sc.pe, med.pe, v => fnum(v)), line('FD/FAVÖK', sc.evEbitda, med.evEbitda, v => fnum(v)), line('PD/DD', sc.pb, med.pb, v => fnum(v, 2)),
+        line('FCF getirisi', sc.fcfYield, med.fcfYield, v => fpct(v)), line('ROIC', sc.roic, med.roic, v => fpct(v)), line('ROE', sc.roe, med.roe, v => fpct(v)),
+        line('Faaliyet marjı', sc.opMargin, med.opMargin, v => fpct(v)), line('3 yıllık hasılat büyümesi', sc.revCagr3, med.revCagr3, v => fsign(v)),
+        line('Brüt marj', sc.grossMargin, undefined, v => fpct(v)), line('Net marj', sc.netMargin, undefined, v => fpct(v)),
+        line('Net borç / FAVÖK', sc.netDebtEbitda, undefined, v => fnum(v, 2)), line('Faiz karşılama', sc.interestCover, undefined, v => fnum(v)),
+        line('Borç / özkaynak', sc.debtEquity, undefined, v => fnum(v, 2)), line('Cari oran', sc.currentRatio, undefined, v => fnum(v, 2)),
+        line('Tahakkuk oranı', sc.accruals, undefined, v => fpct(v)), line('Hissedar getirisi', sc.shareholderYield, undefined, v => fpct(v)),
+        line('Altman Z', sc.altmanZ, undefined, v => fnum(v, 2)), line('Greenblatt sırası', sc.greenblatt, undefined, v => isNum(v) ? String(v) : '–')))),
+      h('h3', null, 'Piotroski F-Skor: ' + (isNum(sc.fScore) ? sc.fScore + '/9' : `hesaplanmadı (${sc.fParts ?? 0}/9 sinyal mevcut)`)),
+      h('div', { class: 'sig' }, Object.entries(SIG).map(([k, t]) => { const v = (sc.fSignals || {})[k]; return h('span', null, h('span', { class: v === 1 ? 'pos' : v === 0 ? 'neg' : 'mut', text: v === 1 ? '✓ ' : v === 0 ? '✗ ' : '– ' }), t); })),
+      h('p', { class: 'note', text: 'Altman Z 1,81 altı sıkıntı, 2,99 üstü güvenli bölgedir; finans, gayrimenkul ve kamu hizmetlerinde hesaplanmaz. Eksik girdiden ölçüt üretilmez.' }));
+  },
+  faktor(d, el) {
+    const x = d.factors || {};
+    if (!isNum(x.alpha)) { el.replaceChildren(h('p', { class: 'mut', text: 'Faktör regresyonu için yeterli geçmiş yok.' })); return; }
+    const names = FACTORS ? FACTORS.names : { 'Mkt-RF': 'Piyasa', SMB: 'Küçük ölçek', HML: 'Değer', RMW: 'Kârlılık', CMA: 'Muhafazakâr yatırım', Mom: 'Momentum' };
+    const keys = Object.keys(names), maxAbs = Math.max(1.5, ...keys.map(k => Math.abs(x[k] || 0)));
+    el.replaceChildren(
+      h('p', { class: 'note', text: `Fama-French 5 faktör + momentum, ${x.n} işlem günü (pencere ${FACTORS ? fdate(FACTORS.window.start) + ' – ' + fdate(FACTORS.window.end) : ''}). |t| < 2 olan katsayılar istatistiksel olarak anlamlı değildir.` }),
+      h('div', { class: 'kf' }, h('div', null, h('span', { text: 'Yıllık alfa' }), h('b', { class: cls(x.alpha), text: fsign(x.alpha) + ' (t=' + fnum(x.alphaT, 1) + ')' })),
+        h('div', null, h('span', { text: 'R²' }), h('b', { text: fnum(x.r2, 2) })), h('div', null, h('span', { text: 'Kalıntı oynaklık' }), h('b', { text: fpct(x.resVol, 0) }))),
+      h('div', { class: 'ftable' }, h('table', null, h('thead', null, h('tr', null, h('th', { class: 'l' }, 'Faktör'), h('th', null, 'Beta'), h('th', { class: 'l' }, ''), h('th', null, 't'))),
+        h('tbody', null, keys.map(k => {
+          const v = x[k], t = x[k + 'T'], w = Math.abs(v) / maxAbs * 50, sig = Math.abs(t) >= 2;
+          const bar = h('span', { style: 'display:inline-block;width:120px;position:relative;height:10px;background:var(--grid);border-radius:2px' },
+            h('span', { class: 'bar-in', style: `position:absolute;top:1px;${v >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:var(${v >= 0 ? '--pos' : '--neg'});opacity:${sig ? 1 : 0.4}` }));
+          return h('tr', null, h('td', { class: 'l' }, names[k]), h('td', { class: 'num', text: fnum(v, 2) }), h('td', { class: 'l' }, bar), h('td', { class: 'num ' + (sig ? '' : 'mut'), text: fnum(t, 1) }));
+        })))),
+      h('p', { class: 'note', text: 'Pozitif değer: hisse o faktörle birlikte hareket ediyor (ör. HML > 0 değer hissesi gibi, RMW > 0 kârlı şirket gibi). Soluk çubuklar anlamlı değil.' }));
+  },
+  analist(d, el) {
+    const info = d.info || {}, r = d.ratings || [];
+    el.replaceChildren(
+      h('div', { class: 'kf' }, [['Öneri', REC_TR[info.recommendationKey] || '–'], ['Öneri ortalaması (1 güçlü al – 5 sat)', fnum(info.recommendationMean, 1)],
+        ['Analist sayısı', fnum(info.numberOfAnalystOpinions, 0)], ['Ortalama hedef', fnum(info.targetMeanPrice, 2)], ['En düşük – en yüksek', `${fnum(info.targetLowPrice, 0)} – ${fnum(info.targetHighPrice, 0)}`],
+        ['Bilanço HBK beklentisi', fnum(d.epsEstimate, 2)]].map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
+      d.trends ? h('div', null, h('h3', null, 'Öneri dağılımı (Finnhub)'), h('div', { class: 'ftable' }, h('table', null,
+        h('thead', null, h('tr', null, ['Dönem', 'Güçlü al', 'Al', 'Tut', 'Sat', 'Güçlü sat'].map((t, i) => h('th', { class: i ? '' : 'l' }, t)))),
+        h('tbody', null, d.trends.map(t => h('tr', null, h('td', { class: 'l' }, t.period), ['strongBuy', 'buy', 'hold', 'sell', 'strongSell'].map(k => h('td', { class: 'num', text: String(t[k] ?? '–') })))))))) : null,
+      h('h3', null, 'Son not değişiklikleri'),
+      r.length ? h('div', { class: 'ftable' }, h('table', null,
+        h('thead', null, h('tr', null, ['Tarih', 'Kurum', 'Not', 'Hedef $'].map((t, i) => h('th', { class: i < 3 ? 'l' : '' }, t)))),
+        h('tbody', null, r.map(x => h('tr', null, h('td', { class: 'l num', text: x.d }), h('td', { class: 'l', text: x.firm || '' }),
+          h('td', { class: 'l', text: (x.from && x.from !== x.to ? x.from + ' → ' : '') + (x.to || '') }),
+          h('td', { class: 'num', text: (isNum(x.ptPrev) && x.ptPrev !== x.pt ? fnum(x.ptPrev, 0) + ' → ' : '') + fnum(x.pt, 0) }))))))
+        : h('p', { class: 'mut', text: 'Kayıt yok.' }),
+      h('p', { class: 'note', text: 'Kaynak: Yahoo Finance (upgrades_downgrades, calendar). Analist görüşleri tek tek atfedilmiştir; ortalama bir konsensüs değildir.' }));
+  },
+  ai(d, el) {
+    const a = d.analysis;
+    if (!a) { el.replaceChildren(h('p', { class: 'mut', text: 'Bu şirket için henüz analiz üretilmedi. Analizler her gece en büyük şirketlerden başlayarak ücretsiz kotayla üretilir.' })); return; }
+    const out = h('div', { class: 'ai' }); let ul = null;
+    for (const raw of a.text.split('\n')) {
+      const line = raw.trim(); if (!line) continue;
+      if (/^#{1,4}\s/.test(line)) { ul = null; out.append(h('h4', { text: line.replace(/^#+\s*/, '') })); }
+      else if (/^[-*•]\s/.test(line)) { if (!ul) out.append(ul = h('ul')); ul.append(h('li', { text: line.replace(/^[-*•]\s*/, '').replace(/\*\*/g, '') })); }
+      else { ul = null; out.append(h('p', { text: line.replace(/\*\*/g, '') })); }
+    }
+    el.replaceChildren(out, h('p', { class: 'note', text: `Model: ${a.model} · ${fdate(a.generatedAt)}. Yalnızca bu sayfadaki verilerle üretildi; hata içerebilir, yatırım tavsiyesi değildir.` }));
+  },
+  haber(d, el) {
+    el.replaceChildren(h('ul', { class: 'news' }, (d.news || []).map(n => h('li', null, h('a', { href: n.u, target: '_blank', rel: 'noopener noreferrer' }, n.t), h('br'), h('small', { text: `${n.src} · ${fdate(n.d)}` })))),
+      h('p', { class: 'note', text: 'Kaynak: Finnhub şirket haberleri (son 7 gün).' }));
+  },
+};
+
+/* ---------- other tabs ---------- */
+async function renderMacro() {
+  const el = $('#t-macro');
+  if (!MACRO) { el.replaceChildren(h('div', { class: 'empty', text: 'Yükleniyor…' })); try { MACRO = await (await fetch('macro.json')).json(); } catch (e) { el.replaceChildren(h('div', { class: 'empty', text: 'Makro veri yüklenemedi.' })); return; } }
+  const S = MACRO.series;
+  let sel = 'DGS10', range = 5;
+  const rates = h('div'), detail = h('div'), title = h('h3'), segs = h('span', { class: 'seg' });
+  const drawDetail = () => {
+    const x = S[sel]; if (!x) return;
+    title.textContent = `${x.label} (${x.unit})`;
+    const cut = new Date(); cut.setFullYear(cut.getFullYear() - range);
+    segs.replaceChildren(...[2, 5, 10].map(y => h('button', { type: 'button', 'aria-pressed': y === range, onclick: () => { range = y; drawDetail(); drawRates(); } }, y + ' yıl')));
+    lineChart(detail, [{ name: x.label, color: '--s1', pts: toPts(x.h.d, x.h.v).filter(p => p[0] >= cut) }], { height: 230, label: x.label, zero: x.transform != null, fy: v => fnum(v, Math.abs(v) >= 100 ? 0 : 1), ft: v => fnum(v, 2) });
+    el.querySelectorAll('.mcard').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === sel));
+  };
+  const drawRates = () => {
+    const cut = new Date(); cut.setFullYear(cut.getFullYear() - range);
+    lineChart(rates, [['DFF', '--s1'], ['DGS2', '--s2'], ['DGS10', '--s3'], ['MORTGAGE30US', '--s4']].filter(([k]) => S[k]).map(([k, c]) => ({ name: S[k].label, color: c, pts: toPts(S[k].h.d, S[k].h.v).filter(p => p[0] >= cut) })),
+      { height: 230, label: 'ABD faizleri', fy: v => '%' + fnum(v, 1), ft: v => '%' + fnum(v, 2) });
+  };
+  const groups = {};
+  Object.entries(S).forEach(([id, x]) => (groups[x.group] = groups[x.group] || []).push([id, x]));
+  const delta = (x, base) => isNum(base) ? (x.value - base > 0 ? '+' : x.value - base < 0 ? '−' : '') + fnum(Math.abs(x.value - base), 2) : '–';
+  el.replaceChildren(
+    h('div', { class: 'grid2' },
+      h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', null, 'Faizler (%)'), segs), rates),
+      h('div', { class: 'card' }, title, detail, h('p', { class: 'note', text: 'Bir göstergeyi seçmek için aşağıdaki kartlara tıklayın.' }))),
+    ...Object.entries(groups).map(([g, list]) => h('div', { class: 'mgroup' }, h('h3', null, g), h('div', { class: 'mcards' }, list.map(([id, x]) => {
+      const pts = toPts(x.h.d, x.h.v).slice(-104);
+      return h('button', { class: 'mcard', type: 'button', 'data-id': id, onclick: () => { sel = id; drawDetail(); window.scrollTo({ top: el.offsetTop, behavior: 'smooth' }); } },
+        h('div', { class: 'l', text: x.label }), h('div', { class: 'v', text: fnum(x.value, Math.abs(x.value) >= 1000 ? 0 : 2) + (x.unit === '%' ? '%' : '') }),
+        h('div', { class: 'c', text: `${fdate(x.date)} · 1 ay ${delta(x, x.m1)} · 1 yıl ${delta(x, x.y1)}` }), spark(pts, '--s1'));
+    })))),
+    h('p', { class: 'note' }, 'Kaynak: FRED, St. Louis Fed (pandas-datareader). Her kart FRED sayfasındaki seriye karşılık gelir; yıllık değişimler endeksin 12 aylık yüzde değişimidir. Alındı: ', fdate(MACRO.retrieved), '.'));
+  drawRates(); drawDetail();
+}
+
+async function renderFactors() {
+  const el = $('#t-factors');
+  if (!FACTORS) { try { FACTORS = await (await fetch('factors.json')).json(); } catch (e) { el.replaceChildren(h('div', { class: 'empty', text: 'Faktör verisi yüklenemedi.' })); return; } }
+  const F = FACTORS, keys = Object.keys(F.names), colors = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s7'];
+  const chart = h('div');
+  const top = rows.filter(r => isNum(r.alpha)).sort((a, b) => b.alpha - a.alpha);
+  const list = (title, arr) => h('div', { class: 'card' }, h('h3', null, title), h('div', { class: 'ftable' }, h('table', null, h('tbody', null, arr.map(r =>
+    h('tr', { style: 'cursor:pointer', onclick: () => { selectTab('co'); openFile(r.s); } }, h('td', { class: 'l sym', text: r.s }), h('td', { class: 'l' }, h('span', { class: 'cname', text: r.n })), h('td', { class: 'num ' + cls(r.alpha), text: fsign(r.alpha) })))))));
+  el.replaceChildren(
+    h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', null, 'Faktör getirileri, kümülatif (5 yıl, başlangıç = 1)'), chart,
+      h('p', { class: 'note', text: `Kaynak: Kenneth R. French Data Library, günlük faktörler (pandas-datareader). Kütüphane 1-2 ay gecikmeli yayınlanır; son veri ${fdate(F.window.end)}.` })),
+    h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Faktör özeti'), h('div', { class: 'ftable' }, h('table', null,
+      h('thead', null, h('tr', null, h('th', { class: 'l' }, 'Faktör'), h('th', { class: 'l hide-s' }, 'Ne ölçer'), h('th', null, '1 ay'), h('th', null, '1 yıl'), h('th', null, '5 yıl'))),
+      h('tbody', null, keys.map(k => h('tr', null, h('td', { class: 'l' }, `${F.names[k]} (${k})`), h('td', { class: 'l hide-s mut', text: FDESC[k] }),
+        ...['m1', 'y1', 'y5'].map(p => h('td', { class: 'num ' + cls(F.factors[k][p]), text: fsign(F.factors[k][p]) })))))))),
+    h('div', { class: 'grid2' }, list('En yüksek yıllık alfa', top.slice(0, 12)), list('En düşük yıllık alfa', top.slice(-12).reverse())),
+    h('p', { class: 'note', text: 'Alfa, beş faktör ve momentumla açıklanamayan yıllık ortalama getiridir; çoğu şirkette istatistiksel olarak sıfırdan ayırt edilemez (t-istatistiği şirket dosyasında).' }));
+  const dates = F.dates.map(d => new Date(d + 'T12:00:00'));
+  lineChart(chart, keys.map((k, i) => ({ name: F.names[k], color: colors[i], pts: dates.map((d, j) => [d, F.factors[k].h[j]]) })), { height: 280, label: 'Faktör getirileri', fy: v => fnum(v, 2), ft: v => fnum(v, 3) });
+}
+const FDESC = { 'Mkt-RF': 'Piyasanın risksiz faiz üstü getirisi', SMB: 'Küçük şirketler eksi büyükler', HML: 'Düşük PD/DD eksi yüksek', RMW: 'Kârlı şirketler eksi zayıflar',
+  CMA: 'Az yatırım yapanlar eksi çok yapanlar', Mom: 'Son 12 ayın kazananları eksi kaybedenleri' };
+
+function renderSectors() {
+  const el = $('#t-sectors'), B = DATA.benchmarks || {}, med = DATA.sectorMedians || {}, etf = DATA.sectorEtf || {};
+  const secs = Object.keys(med).sort((a, b) => ((B[etf[b]] || {}).y1 ?? -9) - ((B[etf[a]] || {}).y1 ?? -9));
+  const by = s => rows.filter(r => r.sec === s);
+  const avg = (arr, k) => { const v = arr.map(r => r[k]).filter(isNum); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const maxY = Math.max(...secs.map(s => Math.abs((B[etf[s]] || {}).y1 || 0)), 0.01);
+  el.replaceChildren(
+    h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', null, 'Sektörler: ETF getirisi ve üye medyanları'), h('div', { class: 'ftable' }, h('table', null,
+      h('thead', null, h('tr', null, ['Sektör', 'ETF', 'Üye', '1 ay', 'Yılbaşı', '1 yıl', '', 'F/K', 'FD/FAVÖK', 'ROIC', 'Faal. marjı', '3y büyüme', 'Ort. bileşik'].map((t, i) => h('th', { class: i < 2 || i === 6 ? 'l' : '' }, t)))),
+      h('tbody', null, secs.map(s => {
+        const b = B[etf[s]] || {}, m = med[s], w = Math.abs(b.y1 || 0) / maxY * 60;
+        return h('tr', { style: 'cursor:pointer', onclick: () => { $('#sector').value = s; selectTab('co'); renderRegister(); } },
+          h('td', { class: 'l', text: sec(s) }), h('td', { class: 'l num', text: etf[s] || '' }), h('td', { class: 'num', text: String(by(s).length) }),
+          ...['m1', 'ytd', 'y1'].map(k => h('td', { class: 'num ' + cls(b[k]), text: fsign(b[k]) })),
+          h('td', { class: 'l' }, h('span', { class: 'bar-in', style: `width:${w}px;background:var(${(b.y1 || 0) >= 0 ? '--pos' : '--neg'})` })),
+          h('td', { class: 'num', text: fnum(m.pe) }), h('td', { class: 'num', text: fnum(m.evEbitda) }), h('td', { class: 'num', text: fpct(m.roic) }),
+          h('td', { class: 'num', text: fpct(m.opMargin) }), h('td', { class: 'num', text: fsign(m.revCagr3) }), h('td', { class: 'num', text: fnum(avg(by(s), 'composite'), 0) }));
+      })))),
+      h('p', { class: 'note', text: 'Getiriler SPDR sektör ETF\'lerinin (temettü dahil) getirisidir; oranlar sektördeki S&P 500 üyelerinin medyanıdır (en az 5 değer). Satıra tıklamak şirket listesini o sektöre süzer.' })),
+    h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Diğer varlıklar'), h('div', { class: 'ftable' }, h('table', null,
+      h('thead', null, h('tr', null, ['Varlık', 'Kapanış', 'Gün', '1 ay', 'Yılbaşı', '1 yıl', 'Oynaklık'].map((t, i) => h('th', { class: i ? '' : 'l' }, t)))),
+      h('tbody', null, ['SPY', 'QQQ', 'IWM', 'TLT', 'GLD', 'UUP'].filter(k => B[k]).map(k => h('tr', null, h('td', { class: 'l', text: `${B[k].label}` }),
+        h('td', { class: 'num', text: fnum(B[k].close, 2) }), ...['d1', 'm1', 'ytd', 'y1'].map(p => h('td', { class: 'num ' + cls(B[k][p]), text: fsign(B[k][p]) })),
+        h('td', { class: 'num', text: fpct(B[k].vol, 0) }))))))));
+}
+
+function renderHealth() {
+  const el = $('#t-health'), H = DATA.health, M = DATA.meta;
+  const icon = st => st === 'ok' ? h('span', { class: 'tag good', text: 'tamam' }) : st === 'uyarı' ? h('span', { class: 'tag warn', text: 'uyarı' }) : h('span', { class: 'tag bad', text: 'hata' });
+  el.replaceChildren(h('div', { class: 'grid2' },
+    h('div', { class: 'card' }, h('h3', null, 'Kontroller'), H ? h('ul', { class: 'checks' }, H.checks.map(c => h('li', null, icon(c.status), ' ', h('b', { text: c.name }), ': ', c.detail))) : h('p', { class: 'mut', text: 'Sağlık raporu yok.' }),
+      H ? h('p', { class: 'note', text: 'Denetim: ' + fdate(H.generated) }) : null),
+    h('div', { class: 'card' }, h('h3', null, 'Veri tarihleri'), h('div', { class: 'ftable' }, h('table', null, h('tbody', null,
+      [['Son kapanış', fdate(M.asOf)], ['Fiyatlar alındı', fdate(M.pricesRetrieved)], ['Mali tablolar alındı', fdate(M.fundRetrieved)], ['Skor kartı', fdate(M.scoreGenerated)],
+       ['Faktör penceresi', M.factorWindow ? `${fdate(M.factorWindow.start)} – ${fdate(M.factorWindow.end)}` : '–'], ['Üye listesi', fdate(M.universeRetrieved)],
+       ['Yapay zekâ analizi', `${M.aiCount} şirket`]].map(([k, v]) => h('tr', null, h('td', { class: 'l', text: k }), h('td', { class: 'num', text: v })))))),
+      h('h3', null, 'İsteğe bağlı sağlayıcılar'),
+      Object.keys(M.providers || {}).length ? h('ul', { class: 'checks' }, Object.entries(M.providers).map(([k, v]) => h('li', null, icon(v.ok ? 'ok' : 'hata'), ' ', k, ': ', v.ok ? `${v.count} kayıt` : v.error)))
+        : h('p', { class: 'mut', text: 'Anahtar tanımlı değil; yalnızca ücretsiz kaynaklar kullanılıyor.' }))));
+}
+
+const RENDER = { co: () => {}, macro: renderMacro, factors: renderFactors, sectors: renderSectors, health: renderHealth };
+const done = {};
+function selectTab(k) {
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === k));
+  ['co', 'macro', 'factors', 'sectors', 'health'].forEach(t => $('#t-' + t).hidden = t !== k);
+  if (!done[k]) { done[k] = 1; RENDER[k](); } else rerender.forEach(f => f());
+  try { localStorage.setItem('abd-tab', k); } catch (e) {}
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) selectTab(b.dataset.tab); });
+
+/* ---------- boot ---------- */
+(async () => {
+  try { DATA = await (await fetch('data.json')).json(); } catch (e) { $('#register').replaceChildren(h('div', { class: 'empty', text: 'Veri yüklenemedi.' })); return; }
+  rows = DATA.rows;
+  const B = DATA.benchmarks || {}, spy = B.SPY || {};
+  const fact = (b, s, c) => h('div', null, h('b', { class: c || '', text: b }), h('span', { text: s }));
+  $('#facts').replaceChildren(
+    fact(fdate(DATA.meta.asOf), 'son kapanış'), fact(String(DATA.meta.count), 'S&P 500 üyesi'),
+    fact(fsign(spy.d1), 'S&P 500 gün', cls(spy.d1)), fact(fsign(spy.ytd), 'yılbaşından beri', cls(spy.ytd)), fact(fsign(spy.y1), '1 yıl', cls(spy.y1)),
+    fact(String(rows.filter(r => (r.d1 || 0) > 0).length) + ' / ' + String(rows.filter(r => (r.d1 || 0) < 0).length), 'yükselen / düşen'),
+    fact(String(rows.filter(r => soon(r, 7)).length), 'şirket 7 gün içinde bilanço açıklıyor'));
+  const secs = [...new Set(rows.map(r => r.sec))].sort((a, b) => sec(a).localeCompare(sec(b), 'tr'));
+  secs.forEach(x => $('#sector').append(h('option', { value: x }, sec(x))));
+  CHIPS.forEach(([k, t]) => $('#chips').append(h('button', { class: 'chip', type: 'button', 'aria-pressed': k === chip, onclick: e => { chip = k; document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === e.currentTarget)); renderRegister(); } }, t)));
+  ['q', 'sector', 'view'].forEach(id => $('#' + id).addEventListener('input', renderRegister));
+  $('#stamp').textContent = `Son güncelleme: ${fdate(DATA.meta.pricesRetrieved)}.`;
+  renderRegister();
+  const hash = decodeURIComponent(location.hash.slice(1));
+  if (hash && rows.some(r => r.s === hash)) openFile(hash, false);
+  else { try { const t = localStorage.getItem('abd-tab'); if (t && t !== 'co' && RENDER[t]) selectTab(t); } catch (e) {} }
+})();
+})();
+</script>

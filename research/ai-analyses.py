@@ -1,0 +1,166 @@
+"""Pre-generate Turkish company analyses with a free OpenRouter model.
+
+The key is read from OPENROUTER_API_KEY and never written anywhere. Results go
+to data/ai-analyses.json and ship with the static site, so visitors need no
+key. The prompt is built only from the repository's data files. An analysis
+is regenerated when its fiscal year or TTM quarter changes, or after
+--max-age days. Largest companies first; the free tier allows a limited
+number of requests per day and the script resumes where it stopped.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+
+from common import DATA, load, num
+
+OUT = DATA / 'ai-analyses.json'
+API = 'https://openrouter.ai/api/v1/chat/completions'
+MODELS = ['nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia/nemotron-3.5-super-vl:free']
+FIELDS = [('revenue', 'Hasılat'), ('grossProfit', 'Brüt kâr'), ('operating', 'Faaliyet kârı'), ('ebitda', 'FAVÖK'),
+          ('netIncome', 'Net kâr'), ('eps', 'Seyreltilmiş HBK'), ('assets', 'Toplam varlıklar'), ('equity', 'Özkaynak'),
+          ('debt', 'Toplam finansal borç'), ('cash', 'Nakit ve kısa vadeli yatırımlar'), ('ocf', 'İşletme nakit akışı'),
+          ('capex', 'Yatırım harcaması'), ('fcf', 'Serbest nakit akışı'), ('dividends', 'Ödenen temettü'),
+          ('buybacks', 'Hisse geri alımı'), ('sbc', 'Hisse bazlı ödeme')]
+RULES = [
+    'Titiz bir hisse senedi araştırma asistanısın. Türkçe yaz.',
+    'YALNIZCA aşağıdaki sayıları kullan; dışarıdan rakam, haber veya olay ekleme. "eksik" kalemleri eksik olarak an, tahmin etme.',
+    'Tutarlar milyon (raporlama para birimi) cinsindendir; HBK birim başınadır. Ödenen temettü, geri alım ve yatırım harcaması nakit çıkışı olduğu için eksi işaretlidir.',
+    'Mali yıl sonu şirkete göre değişir; dönem başlığındaki tarihi kullan. TTM son dört çeyreğin toplamıdır.',
+    'Biçim: "## Başlık" satırları ve "- " ile maddeler. Başlıklar: Özet, Büyüme, Kârlılık, Bilanço ve borç, Nakit üretimi ve hissedar getirisi, Değerleme ve fiyat, Riskler, Sırada neye bakmalı. 300-450 kelime. Tablo kullanma.',
+    'Faktör maruziyetlerini (beta) yorumlarken t-istatistiği mutlak değeri 2\'nin altındaysa anlamlı olmadığını söyle.',
+    'Gelecek dönem tahmini yapma. Al, sat, tut önerisi ve hedef fiyat verme; analist hedefini yalnızca verilmiş bir bilgi olarak an.',
+]
+
+
+def fmt(v, d=1):
+    return f'{v:,.{d}f}'.replace(',', ' ') if num(v) else 'eksik'
+
+
+def pct(v):
+    return f'%{v * 100:.1f}' if num(v) else 'eksik'
+
+
+def prompt(sym, m, f, p, sc, fx):
+    info = f.get('info', {})
+    cur = f.get('currency') or 'USD'
+    lines = [f"Şirket: {sym} · {m['name']}", f"Sektör: {m['sector']} / {m['industry']}", f'Raporlama para birimi: {cur}']
+    if p:
+        lines.append(f"Fiyat ({p['date']}): {fmt(p['close'], 2)} USD; getiri 1 ay {pct(p.get('m1'))}, yılbaşından beri {pct(p.get('ytd'))}, "
+                     f"1 yıl {pct(p.get('y1'))}, S&P 500'e göre 1 yıl {pct(p.get('relSpy'))}; yıllık oynaklık {pct(p.get('vol'))}, beta {fmt(p.get('beta'), 2)}, "
+                     f"52 hafta aralığı {fmt(p.get('lo52'), 2)}-{fmt(p.get('hi52'), 2)}")
+    lines.append(f"Piyasa değeri: {fmt((info.get('marketCap') or 0) / 1e6 if info.get('marketCap') else None, 0)} milyon USD")
+    if sc:
+        lines.append('Oranlar (' + sc['basis'] + '): ' + ', '.join(f'{n}={v}' for n, v in [
+            ('F/K', fmt(sc.get('pe'))), ('FD/FAVÖK', fmt(sc.get('evEbitda'))), ('PD/DD', fmt(sc.get('pb'), 2)),
+            ('FCF getirisi', pct(sc.get('fcfYield'))), ('Temettü getirisi', pct(sc.get('divYield'))),
+            ('Hissedar getirisi', pct(sc.get('shareholderYield'))), ('Brüt marj', pct(sc.get('grossMargin'))),
+            ('Faaliyet marjı', pct(sc.get('opMargin'))), ('ROE', pct(sc.get('roe'))), ('ROIC', pct(sc.get('roic'))),
+            ('Net borç/FAVÖK', fmt(sc.get('netDebtEbitda'), 2)), ('Faiz karşılama', fmt(sc.get('interestCover'))),
+            ('Piotroski F', sc.get('fScore') if sc.get('fScore') is not None else 'eksik'), ('Altman Z', fmt(sc.get('altmanZ'), 2)),
+            ('3 yıllık hasılat büyümesi (yıllık)', pct(sc.get('revCagr3'))),
+            ('Sektör medyanına göre F/K', pct(sc.get('peVsSector')))]))
+        lines.append(f"S&P 500 içinde yüzdelik sıra (0-100): değer {sc.get('value')}, kalite {sc.get('quality')}, momentum {sc.get('momentum')}, düşük oynaklık {sc.get('lowVol')}")
+    if num(info.get('targetMeanPrice')):
+        lines.append(f"Analist ortalama hedefi {fmt(info['targetMeanPrice'], 2)} USD ({info.get('numberOfAnalystOpinions')} analist, öneri ortalaması {info.get('recommendationMean')})")
+    if fx:
+        lines.append(f"Fama-French 5 faktör + momentum ({fx['n']} gün): yıllık alfa {pct(fx.get('alpha'))} (t={fx.get('alphaT')}), R²={fx.get('r2')}; "
+                     + ', '.join(f"{k}={fx.get(k)} (t={fx.get(k + 'T')})" for k in ('Mkt-RF', 'SMB', 'HML', 'RMW', 'CMA', 'Mom')))
+    lines += ['', 'Mali tablolar (milyon ' + cur + '):']
+    blocks = [(f'Mali yıl sonu {p_}', f['annual'][p_]) for p_ in sorted(f['annual'], reverse=True)[:4]]
+    if f.get('ttm'):
+        blocks.insert(0, (f"TTM, son çeyrek sonu {f['ttm']['end']}", f['ttm']))
+    for title, row in blocks:
+        parts = [f'{n}={fmt(row.get(k), 2 if k == "eps" else 1)}' for k, n in FIELDS if row.get(k) is not None]
+        lines += ['', f'[{title}]', '; '.join(parts)]
+    return '\n'.join(RULES + ['', '--- VERİ ---'] + lines)
+
+
+def usable(answer, finish):
+    return finish == 'stop' and len(answer) > 900 and 'Sırada' in answer
+
+
+def ask(key, model, text):
+    body = {'model': model, 'temperature': 0.2, 'max_tokens': 8000, 'reasoning': {'effort': 'low', 'exclude': True},
+            'messages': [{'role': 'user', 'content': text}]}
+    req = urllib.request.Request(API, json.dumps(body).encode(), {'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=180) as resp:
+        reply = json.load(resp)
+    if reply.get('usage', {}).get('cost'):
+        raise SystemExit('Ücretli yanıt döndü; durduruldu.')
+    choice = reply['choices'][0]
+    return (choice['message'].get('content') or '').strip(), reply.get('model') or model, choice.get('finish_reason')
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--limit', type=int, default=40)
+    ap.add_argument('--pause', type=float, default=4)
+    ap.add_argument('--max-age', type=float, default=45, help='regenerate analyses older than this many days')
+    ap.add_argument('--print', dest='show', help='print the prompt for one symbol and exit')
+    args = ap.parse_args()
+    uni = {m['symbol']: m for m in load('universe.json')['members']}
+    fund = load('fundamentals.json')['companies']
+    prices = load('prices.json')['companies']
+    sc = (load('scorecard.json') or {}).get('companies', {})
+    fx = (load('factors.json') or {}).get('companies', {})
+    if args.show:
+        s = args.show
+        print(prompt(s, uni[s], fund[s], prices.get(s), sc.get(s), fx.get(s)))
+        return
+    key = os.environ.get('OPENROUTER_API_KEY', '').strip()
+    if not key:
+        sys.exit('OPENROUTER_API_KEY tanımlı değil.')
+    done = json.loads(OUT.read_text()) if OUT.exists() else {}
+
+    def stamp(s):
+        f = fund[s]
+        return [max(f['annual']) if f['annual'] else None, (f.get('ttm') or {}).get('end')]
+
+    def stale(s):
+        d = done.get(s)
+        if not d:
+            return True
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(d['generatedAt'])).days
+        return d.get('periods') != stamp(s) or age > args.max_age
+    todo = sorted((s for s in fund if s in uni and fund[s].get('annual') and stale(s)),
+                  key=lambda s: (s in done, -((fund[s].get('info') or {}).get('marketCap') or 0)))
+    made = 0
+    for s in todo:
+        if made >= args.limit:
+            break
+        text, answer, used, finish = prompt(s, uni[s], fund[s], prices.get(s), sc.get(s), fx.get(s)), '', None, None
+        for model in MODELS:
+            try:
+                answer, used, finish = ask(key, model, text)
+            except urllib.error.HTTPError as e:
+                detail = e.read().decode('utf-8', 'replace')[:160]
+                print(f'{s} · {model} · HTTP {e.code} {detail}', flush=True)
+                if e.code == 429 and 'free-models-per-day' in detail:
+                    print('Günlük ücretsiz istek sınırı doldu.', flush=True)
+                    return
+                continue
+            except OSError as e:
+                print(f'{s} · {model} · {e}', flush=True)
+                continue
+            if usable(answer, finish):
+                break
+            print(f'{s} · {model} · reddedildi (bitiş: {finish}, {len(answer)} karakter)', flush=True)
+        if not usable(answer, finish):
+            print(f'{s} · kullanılabilir yanıt yok, atlandı', flush=True)
+            continue
+        answer = re.sub(r' ?\[(?:TTM|Mali yıl sonu)[^\]\n]*\]', '', answer)
+        done[s] = {'text': answer, 'model': used, 'generatedAt': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'periods': stamp(s)}
+        OUT.write_text(json.dumps(dict(sorted(done.items())), ensure_ascii=False, indent=1) + '\n')
+        made += 1
+        print(f'{made}/{args.limit} · {s} · {len(answer)} karakter · {used}', flush=True)
+        time.sleep(args.pause)
+
+
+if __name__ == '__main__':
+    main()

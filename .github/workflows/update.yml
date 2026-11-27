@@ -1,0 +1,95 @@
+name: Günlük veri ve site yayını
+
+# Runs on GitHub's servers. Free sources (yfinance, pandas-datareader) need no key.
+# Optional keys come from repository secrets and never appear in the code.
+on:
+  schedule:
+    # Weekdays after the New York close (16:00 ET = 21:00 UTC in winter, 20:00 in summer).
+    - cron: '17 22 * * 1-5'
+    # Saturday morning: a larger fundamentals batch and the AI analyses.
+    - cron: '41 6 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - name: Önbelleği geri yükle
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: mercek-${{ github.run_id }}
+          restore-keys: mercek-
+      - name: S&P 500 üye listesi
+        continue-on-error: true
+        run: python research/universe.py
+      - name: Fiyatlar (yfinance)
+        run: python research/prices.py
+      - name: Mali tablolar (yfinance, en eski kayıtlardan başlayarak)
+        continue-on-error: true
+        run: python research/fundamentals.py --workers 2 --limit ${{ github.event.schedule == '41 6 * * 6' && 400 || 120 }}
+      - name: Makro göstergeler (FRED / pandas-datareader)
+        continue-on-error: true
+        run: python research/macro.py
+      - name: Fama-French faktörleri (pandas-datareader)
+        continue-on-error: true
+        run: python research/factors.py
+      - name: İsteğe bağlı sağlayıcılar
+        continue-on-error: true
+        env:
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          POLYGON_API_KEY: ${{ secrets.POLYGON_API_KEY }}
+          MARKETSTACK_API_KEY: ${{ secrets.MARKETSTACK_API_KEY }}
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+          NASDAQ_DATA_LINK_API_KEY: ${{ secrets.NASDAQ_DATA_LINK_API_KEY }}
+          NASDAQ_DATASETS: ${{ vars.NASDAQ_DATASETS }}
+        run: python research/providers.py
+      - name: Skor kartı
+        run: python research/scorecard.py
+      - name: Yapay zekâ analizleri (ücretsiz OpenRouter kotası)
+        continue-on-error: true
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "::warning::OPENROUTER_API_KEY tanımlı değil; yeni analiz üretilmedi."
+          else
+            python research/ai-analyses.py --limit ${{ github.event.schedule == '41 6 * * 6' && 45 || 20 }}
+          fi
+      - name: Veri sağlığını denetle
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python research/health.py --issue
+      - name: Değişiklikleri kaydet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if ! git diff --cached --quiet; then
+            git commit -m "Update market data"
+            git push origin HEAD:main
+          fi
+      - name: Siteyi yayınla
+        run: bash research/publish-site.sh

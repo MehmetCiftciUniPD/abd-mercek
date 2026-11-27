@@ -1,0 +1,133 @@
+"""Daily prices from Yahoo Finance via yfinance (no key).
+
+Writes:
+- data/prices.json: latest close and derived price measures per member
+  (returns, 52-week range, volatility, beta against SPY, RSI, 200-day gap).
+- data/price-history.json: five years of weekly closes per member and for the
+  benchmark ETFs, for the charts. Dates are ISO strings.
+
+Prices are split- and dividend-adjusted (auto_adjust=True), so returns are
+total returns. Members with too little history keep null measures.
+"""
+import argparse
+
+import numpy as np
+import pandas as pd
+import yfinance as yf
+
+from common import CACHE, clean, load, now_iso, save
+
+BENCH = {'SPY': 'S&P 500 (SPY)', 'QQQ': 'Nasdaq 100 (QQQ)', 'IWM': 'Russell 2000 (IWM)',
+         'XLK': 'Teknoloji', 'XLF': 'Finans', 'XLV': 'Sağlık', 'XLY': 'Tüketici (döngüsel)', 'XLP': 'Tüketici (temel)',
+         'XLE': 'Enerji', 'XLI': 'Sanayi', 'XLB': 'Hammadde', 'XLU': 'Kamu hizmetleri', 'XLRE': 'Gayrimenkul',
+         'XLC': 'İletişim', 'TLT': 'ABD 20+ yıl tahvil', 'GLD': 'Altın', 'UUP': 'Dolar endeksi (UUP)'}
+SECTOR_ETF = {'Information Technology': 'XLK', 'Financials': 'XLF', 'Health Care': 'XLV',
+              'Consumer Discretionary': 'XLY', 'Consumer Staples': 'XLP', 'Energy': 'XLE', 'Industrials': 'XLI',
+              'Materials': 'XLB', 'Utilities': 'XLU', 'Real Estate': 'XLRE', 'Communication Services': 'XLC'}
+
+
+def download(tickers, period):
+    frames = []
+    for i in range(0, len(tickers), 100):
+        chunk = tickers[i:i + 100]
+        df = yf.download(chunk, period=period, interval='1d', auto_adjust=True, progress=False, threads=True, group_by='column')
+        frames.append(df)
+    df = pd.concat(frames, axis=1)
+    return df['Close'], df['Volume']
+
+
+def ret(s, days):
+    s = s.dropna()
+    if len(s) < 2:
+        return None
+    end = s.index[-1]
+    past = s[s.index <= end - pd.Timedelta(days=days)]
+    if past.empty or (end - past.index[-1]).days > days + 7:
+        return None
+    return clean(s.iloc[-1] / past.iloc[-1] - 1, 4)
+
+
+def rsi(s, n=14):
+    d = s.diff().dropna()
+    if len(d) < n * 3:
+        return None
+    up = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean()
+    dn = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
+    return clean(100 - 100 / (1 + up.iloc[-1] / dn.iloc[-1]), 1) if dn.iloc[-1] else None
+
+
+def measures(s, vol, spy):
+    s = s.dropna()
+    if len(s) < 30:
+        return None
+    last = s.index[-1]
+    year = s[s.index > last - pd.Timedelta(days=365)]
+    r = year.pct_change().dropna()
+    m = {'date': last.date().isoformat(), 'close': clean(s.iloc[-1], 2),
+         'd1': clean(s.iloc[-1] / s.iloc[-2] - 1, 4), 'w1': ret(s, 7), 'm1': ret(s, 30), 'm3': ret(s, 91),
+         'm6': ret(s, 182), 'y1': ret(s, 365), 'y3': ret(s, 365 * 3), 'y5': ret(s, 365 * 5 - 5)}
+    ytd = s[s.index.year < last.year]
+    m['ytd'] = clean(s.iloc[-1] / ytd.iloc[-1] - 1, 4) if len(ytd) else None
+    m['hi52'], m['lo52'] = clean(year.max(), 2), clean(year.min(), 2)
+    m['vol'] = clean(r.std() * np.sqrt(252), 4) if len(r) > 120 else None
+    if len(r) > 120:
+        joined = pd.concat([r, spy.pct_change()], axis=1, join='inner').dropna()
+        joined.columns = ['a', 'b']
+        m['beta'] = clean(joined['a'].cov(joined['b']) / joined['b'].var(), 2)
+        dd = year / year.cummax() - 1
+        m['mdd'] = clean(dd.min(), 4)
+    m['rsi'] = rsi(s)
+    m['ma200'] = clean(s.iloc[-1] / s.iloc[-200:].mean() - 1, 4) if len(s) >= 200 else None
+    v = vol.dropna()
+    m['adv'] = clean((v.iloc[-63:] * s.reindex(v.index).iloc[-63:]).mean(), 0) if len(v) > 20 else None
+    return m
+
+
+def weekly(s):
+    w = s.dropna().resample('W-FRI').last().dropna()
+    return {'d': [d.date().isoformat() for d in w.index], 'c': [round(float(x), 2) for x in w.values]}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--period', default='6y')
+    args = ap.parse_args()
+    members = load('universe.json')['members']
+    syms = [m['yahoo'] for m in members]
+    close, volume = download(syms + list(BENCH), args.period)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    close.to_pickle(CACHE / 'close.pkl')  # daily closes for factors.py
+    spy = close['SPY'].dropna()
+    out, hist, gaps = {}, {}, []
+    for m in members:
+        y = m['yahoo']
+        if y not in close or close[y].dropna().empty:
+            gaps.append({'symbol': m['symbol'], 'reason': 'Yahoo fiyat döndürmedi'})
+            continue
+        meas = measures(close[y], volume[y], spy)
+        if not meas:
+            gaps.append({'symbol': m['symbol'], 'reason': 'yetersiz geçmiş'})
+            continue
+        etf = SECTOR_ETF.get(m['sector'])
+        if etf and meas.get('y1') is not None:
+            e = ret(close[etf], 365)
+            meas['relSector'] = clean((1 + meas['y1']) / (1 + e) - 1, 4) if e is not None else None
+        s1 = ret(spy, 365)
+        if meas.get('y1') is not None and s1 is not None:
+            meas['relSpy'] = clean((1 + meas['y1']) / (1 + s1) - 1, 4)
+        out[m['symbol']] = meas
+        hist[m['symbol']] = weekly(close[y].iloc[-260 * 5:])
+    bench = {}
+    for b, label in BENCH.items():
+        if b in close and not close[b].dropna().empty:
+            bench[b] = {'label': label, **(measures(close[b], volume[b], spy) or {}), 'weekly': weekly(close[b].iloc[-260 * 5:])}
+    meta = {'source': 'Yahoo Finance (yfinance), düzeltilmiş kapanış', 'retrieved': now_iso(),
+            'asOf': max(v['date'] for v in out.values()) if out else None}
+    save('prices.json', {**meta, 'companies': out, 'benchmarks': {k: {x: y for x, y in v.items() if x != 'weekly'} for k, v in bench.items()},
+                         'sectorEtf': SECTOR_ETF, 'gaps': gaps})
+    save('price-history.json', {**meta, 'companies': hist, 'benchmarks': {k: {'label': v['label'], **v['weekly']} for k, v in bench.items()}})
+    print(f"{len(out)} priced, {len(gaps)} gaps, as of {meta['asOf']}")
+
+
+if __name__ == '__main__':
+    main()

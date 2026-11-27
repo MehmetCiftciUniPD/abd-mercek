@@ -1,0 +1,24 @@
+# ABD Mercek | S&P 500 araştırma
+
+Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklardan veri toplar,
+`data/` altına JSON kesitleri yazar; `research/site.py` bunları `site/dist` içine yerleştirir ve
+`research/publish-site.sh` `gh-pages` dalına gönderir. Sunucu yok.
+
+- Python 3.12, `pip install -r requirements.txt`. Sözdizimi denetimi: `python -m py_compile research/*.py`.
+- Betik sırası: `universe.py` → `prices.py` → `fundamentals.py` → `macro.py` → `factors.py` →
+  `providers.py` → `scorecard.py` → `ai-analyses.py` → `health.py` → `site.py`.
+- `fundamentals.py --offline` önbellekten yeniden işler; `--limit N` en eski N kaydı yeniler.
+  Boş Yahoo yanıtı hata sayılır ve önceki kaydı ezmez.
+- Eksik değerler `null` kalır. Eksik girdiden oran veya skor üretme. Finans sektöründe ROIC,
+  Altman Z, Greenblatt ve net borç/FAVÖK hesaplanmaz.
+- Tutarlar milyon, raporlama para birimi (`currency`); hisse başı değerler birim. TTM yalnızca dört
+  ardışık çeyrek varsa hesaplanır.
+- Anahtarlar yalnızca ortam değişkeninden okunur (GitHub secrets). Hiçbir dosyaya yazma.
+- `site/page.html` tek dosya: stil + betik. Dış metinleri `textContent` ile ekle. İlk yük
+  `data.json`; şirket ayrıntısı `co/<SEMBOL>.json`.
+- `.cache/` ve `site/dist/` commit edilmez.
+- Claude Code ajanları `.claude/agents/` altında: `veri-toplayici`, `dogrulayici`,
+  `donem-guncelleyici`, `kaynak-uzlastirici`, `temel-analiz-karti`, `arayuz-gelistirici`,
+  `kod-temizleyici`, `ozetleyici` ve genel analist ajanları `earnings-analyst`,
+  `financial-statement-analyst`, `macro-economist`, `sector-analyst`, `valuation-expert`.
+- Yayından önce `dogrulayici` ajanını çalıştır.

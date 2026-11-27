@@ -1,0 +1,191 @@
+"""Fundamental scorecard (data/scorecard.json) from fundamentals.json and prices.json.
+
+Rules, as in the BIST project:
+- A measure is computed only when every input exists; otherwise it is null.
+- Piotroski F-Score compares the last two fiscal years. If any of its nine
+  signals lacks inputs the score is null and `fParts` says how many were available.
+- Altman Z (original, 1968) is for non-financial, non-real-estate members.
+  Greenblatt's rank, ROIC and net debt / EBITDA skip Financials too.
+- Flows use the trailing twelve months (TTM) when all four quarters exist,
+  otherwise the latest fiscal year (`basis`).
+- Factor scores are percentile ranks (0-100) inside the S&P 500:
+  value (earnings yield, FCF yield, book/price), quality (ROIC or ROE,
+  gross margin, F-Score, low accruals), momentum (12-1 month return),
+  low volatility. The composite is their average when all four exist.
+"""
+import statistics
+
+from common import load, now_iso, num, ratio, save
+
+FIN = {'Financials'}
+NO_ALTMAN = {'Financials', 'Real Estate', 'Utilities'}
+
+
+def piotroski(a0, a1):
+    def roa(a):
+        return ratio(a.get('netIncome'), a.get('assets'))
+
+    def lev(a):
+        return ratio(a.get('longDebt') or 0 if a.get('longDebt') is None and a.get('debt') == 0 else a.get('longDebt'), a.get('assets'))
+
+    def cr(a):
+        return ratio(a.get('currentAssets'), a.get('currentLiabilities'))
+
+    def gm(a):
+        return ratio(a.get('grossProfit'), a.get('revenue'))
+
+    def at(a):
+        return ratio(a.get('revenue'), a.get('assets'))
+    sig = {
+        'roa': roa(a0) > 0 if roa(a0) is not None else None,
+        'ocf': a0['ocf'] > 0 if num(a0.get('ocf')) else None,
+        'droa': roa(a0) > roa(a1) if None not in (roa(a0), roa(a1)) else None,
+        'accrual': a0['ocf'] > a0['netIncome'] if num(a0.get('ocf')) and num(a0.get('netIncome')) else None,
+        'dlev': lev(a0) <= lev(a1) if None not in (lev(a0), lev(a1)) else None,
+        'dcr': cr(a0) > cr(a1) if None not in (cr(a0), cr(a1)) else None,
+        'nodil': a0['sharesOut'] <= a1['sharesOut'] * 1.005 if num(a0.get('sharesOut')) and num(a1.get('sharesOut')) else None,
+        'dgm': gm(a0) > gm(a1) if None not in (gm(a0), gm(a1)) else None,
+        'dat': at(a0) > at(a1) if None not in (at(a0), at(a1)) else None,
+    }
+    have = [v for v in sig.values() if v is not None]
+    return (sum(have) if len(have) == 9 else None), len(have), {k: (None if v is None else int(v)) for k, v in sig.items()}
+
+
+def altman(a, mcap):
+    need = [a.get(k) for k in ('currentAssets', 'currentLiabilities', 'retained', 'ebit', 'liabilities', 'revenue', 'assets')]
+    if not all(num(x) for x in need) or not num(mcap) or a['assets'] <= 0 or a['liabilities'] <= 0:
+        return None
+    ta = a['assets']
+    return round(1.2 * (a['currentAssets'] - a['currentLiabilities']) / ta + 1.4 * a['retained'] / ta + 3.3 * a['ebit'] / ta
+                 + 0.6 * mcap / a['liabilities'] + 1.0 * a['revenue'] / ta, 2)
+
+
+def cagr(annual, key, years=3):
+    ps = sorted(annual, reverse=True)
+    if len(ps) <= years:
+        return None
+    a, b = annual[ps[0]].get(key), annual[ps[years]].get(key)
+    if not num(a) or not num(b) or a <= 0 or b <= 0:
+        return None
+    return round((a / b) ** (1 / years) - 1, 4)
+
+
+def pct_ranks(values, higher_better=True):
+    items = [(k, v) for k, v in values.items() if num(v)]
+    items.sort(key=lambda x: x[1], reverse=not higher_better)
+    n = len(items)
+    return {k: round(100 * i / (n - 1)) if n > 1 else 50 for i, (k, _) in enumerate(items)}
+
+
+def r(v, d=4):
+    return round(v, d) if num(v) else None
+
+
+def main():
+    uni = {m['symbol']: m for m in load('universe.json')['members']}
+    fund = load('fundamentals.json')['companies']
+    prices = load('prices.json')['companies']
+    out = {}
+    for sym, m in uni.items():
+        f, p = fund.get(sym), prices.get(sym, {})
+        if not f or not f.get('annual'):
+            continue
+        info = f.get('info', {})
+        ps = sorted(f['annual'], reverse=True)
+        a0 = f['annual'][ps[0]]
+        a1 = f['annual'][ps[1]] if len(ps) > 1 else None
+        t = f.get('ttm') or {}
+        flows = t if all(num(t.get(k)) for k in ('revenue', 'netIncome')) else a0
+        bal = t if num(t.get('assets')) else a0
+        basis = 'TTM ' + t['end'] if flows is t else 'FY ' + ps[0]
+        fx_ok = (f.get('currency') or 'USD') == 'USD'
+        mcap = info.get('marketCap') / 1e6 if num(info.get('marketCap')) and fx_ok else None
+        sector = m['sector']
+        fin = sector in FIN
+        ev = mcap + bal['debt'] - bal['cash'] if num(mcap) and num(bal.get('debt')) and num(bal.get('cash')) else None
+        ebit, ebitda = flows.get('ebit') or flows.get('operating'), flows.get('ebitda')
+        tax_rate = ratio(flows.get('tax'), flows.get('pretax'))
+        tax_rate = min(max(tax_rate, 0), 0.35) if tax_rate is not None else 0.21
+        invested = bal['debt'] + bal['equity'] - bal['cash'] if all(num(bal.get(k)) for k in ('debt', 'equity', 'cash')) else None
+        rec = {'basis': basis, 'currency': f.get('currency'),
+               'grossMargin': r(ratio(flows.get('grossProfit'), flows.get('revenue'))),
+               'opMargin': r(ratio(flows.get('operating'), flows.get('revenue'))),
+               'netMargin': r(ratio(flows.get('netIncome'), flows.get('revenue'))),
+               'roe': r(ratio(flows.get('netIncome'), bal.get('equity'))),
+               'roa': r(ratio(flows.get('netIncome'), bal.get('assets'))),
+               'roic': None if fin or not num(ebit) or not num(invested) or invested <= 0 else r(ebit * (1 - tax_rate) / invested),
+               'debtEquity': r(ratio(bal.get('debt'), bal.get('equity')), 2),
+               'netDebtEbitda': None if fin or not num(ebitda) or ebitda <= 0 or not num(bal.get('debt')) or not num(bal.get('cash')) else r((bal['debt'] - bal['cash']) / ebitda, 2),
+               'interestCover': None if fin or not num(ebit) or not num(flows.get('interest')) or flows['interest'] <= 0 else r(ebit / flows['interest'], 1),
+               'currentRatio': None if fin else r(ratio(bal.get('currentAssets'), bal.get('currentLiabilities')), 2),
+               'accruals': r(ratio((flows['netIncome'] - flows['ocf']) if num(flows.get('netIncome')) and num(flows.get('ocf')) else None, bal.get('assets'))),
+               'fcfMargin': r(ratio(flows.get('fcf'), flows.get('revenue'))),
+               'pe': r(ratio(mcap, flows.get('netIncome')), 1) if num(flows.get('netIncome')) and flows['netIncome'] > 0 else None,
+               'pb': r(ratio(mcap, bal.get('equity')), 2),
+               'ps': r(ratio(mcap, flows.get('revenue')), 2),
+               'evEbitda': None if fin or not num(ev) or not num(ebitda) or ebitda <= 0 else r(ev / ebitda, 1),
+               'earningsYield': None if fin or not num(ev) or ev <= 0 or not num(ebit) else r(ebit / ev),
+               'fcfYield': r(ratio(flows.get('fcf'), mcap)) if not fin else None,
+               'divYield': r(ratio(-flows['dividends'] if num(flows.get('dividends')) else None, mcap)),
+               'shareholderYield': r(ratio(-(flows.get('dividends') or 0) - (flows.get('buybacks') or 0), mcap)) if num(flows.get('dividends')) or num(flows.get('buybacks')) else None,
+               'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': cagr(f['annual'], 'eps'),
+               'mcap': r(mcap, 0), 'ev': r(ev, 0)}
+        if a1:
+            score, parts, sig = piotroski(a0, a1)
+            rec.update({'fScore': score, 'fParts': parts, 'fSignals': sig})
+        rec['altmanZ'] = None if sector in NO_ALTMAN else altman(a0, mcap)
+        if num(p.get('y1')) and num(p.get('m1')):
+            rec['mom12_1'] = r((1 + p['y1']) / (1 + p['m1']) - 1)
+        tgt, close = info.get('targetMeanPrice'), p.get('close')
+        rec['targetUpside'] = r(tgt / close - 1) if num(tgt) and num(close) and close > 0 and fx_ok else None
+        out[sym] = rec
+    # Sector medians and relative multiples.
+    by_sector = {}
+    for sym, rec in out.items():
+        by_sector.setdefault(uni[sym]['sector'], []).append(rec)
+    medians = {}
+    for sec, recs in by_sector.items():
+        medians[sec] = {}
+        for k in ('pe', 'evEbitda', 'pb', 'fcfYield', 'roic', 'roe', 'opMargin', 'revCagr3'):
+            vals = [x[k] for x in recs if num(x.get(k))]
+            medians[sec][k] = round(statistics.median(vals), 4) if len(vals) >= 5 else None
+    for sym, rec in out.items():
+        med = medians[uni[sym]['sector']]
+        rec['peVsSector'] = r(rec['pe'] / med['pe'] - 1) if num(rec.get('pe')) and num(med.get('pe')) else None
+        rec['evEbitdaVsSector'] = r(rec['evEbitda'] / med['evEbitda'] - 1) if num(rec.get('evEbitda')) and num(med.get('evEbitda')) else None
+    # Greenblatt magic formula among non-financials with positive EBIT.
+    eligible = {s: x for s, x in out.items() if uni[s]['sector'] not in FIN and num(x.get('earningsYield')) and num(x.get('roic'))
+                and x['earningsYield'] > 0}
+    ey = pct_ranks({s: x['earningsYield'] for s, x in eligible.items()})
+    rc = pct_ranks({s: x['roic'] for s, x in eligible.items()})
+    order = sorted(eligible, key=lambda s: -(ey[s] + rc[s]))
+    for i, s in enumerate(order, 1):
+        out[s]['greenblatt'] = i
+    # Factor percentiles.
+    def avg(vals):
+        vals = [v for v in vals if v is not None]
+        return round(sum(vals) / len(vals)) if vals else None
+    bp = {s: (1 / x['pb'] if num(x.get('pb')) and x['pb'] > 0 else None) for s, x in out.items()}
+    ey_all = {s: (x.get('earningsYield') if num(x.get('earningsYield')) else (1 / x['pe'] if num(x.get('pe')) else None)) for s, x in out.items()}
+    ranks = {'ey': pct_ranks(ey_all), 'fcf': pct_ranks({s: x.get('fcfYield') for s, x in out.items()}), 'bp': pct_ranks(bp),
+             'roic': pct_ranks({s: x.get('roic') if num(x.get('roic')) else x.get('roe') for s, x in out.items()}),
+             'gm': pct_ranks({s: x.get('grossMargin') for s, x in out.items()}),
+             'f': pct_ranks({s: x.get('fScore') for s, x in out.items()}),
+             'acc': pct_ranks({s: x.get('accruals') for s, x in out.items()}, higher_better=False),
+             'mom': pct_ranks({s: x.get('mom12_1') for s, x in out.items()}),
+             'vol': pct_ranks({s: prices.get(s, {}).get('vol') for s in out}, higher_better=False)}
+    for s, x in out.items():
+        g = lambda k: ranks[k].get(s)
+        x['value'] = avg([g('ey'), g('fcf'), g('bp')]) if sum(v is not None for v in (g('ey'), g('fcf'), g('bp'))) >= 2 else None
+        x['quality'] = avg([g('roic'), g('gm'), g('f'), g('acc')]) if sum(v is not None for v in (g('roic'), g('gm'), g('f'), g('acc'))) >= 3 else None
+        x['momentum'] = g('mom')
+        x['lowVol'] = g('vol')
+        parts = [x['value'], x['quality'], x['momentum'], x['lowVol']]
+        x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
+    save('scorecard.json', {'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
+                            'greenblattCount': len(order)})
+    print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')
+
+
+if __name__ == '__main__':
+    main()
