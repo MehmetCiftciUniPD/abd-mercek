@@ -50,6 +50,39 @@ alfa yıllıklandırılır (×252). En az 250 gözlem gerekir. Kütüphane 1-2 a
 FRED serileri son 11 yıl alınır; günlük seriler grafik için haftalığa indirgenir. `yoy` dönüşümü
 endeksin 12 aylık yüzde değişimidir, `diff` aylık farktır.
 
+## Risk ve rejim (`risk.py`)
+
+VaR ve CVaR %95, son 252 günlük getirilerle tarihsel simülasyondur. Kayan beta 63 işlem günlük
+pencereyle SPY'a göre hesaplanır. Resesyon olasılığı New York Fed'in getiri eğrisi modelidir:
+P = Φ(−0,5333 − 0,6330 × aylık ortalama 10 yıl − 3 ay farkı). Rejim etiketi altı göstergenin
+(+1 / 0 / −1) toplamıdır; eşikler `regime.json` içinde metin olarak yazılıdır. FRED, ICE BofA kredi
+farkı serilerini son üç yılla sınırladığından o yüzdelik üç yıla göredir.
+
+## Backtest (`backtest.py`)
+
+Ay sonu kapanışlarla kurulan, bir sonraki ay tutulan eşit ağırlıklı 50 hisselik sepetler. Momentum:
+t−12'den t−1'e getiri; düşük oynaklık: 252 günlük günlük oynaklık; dönüş: son ay getirisi. Maliyet
+tek yönlü devir başına 10 baz puan. Nakit 3 aylık hazine bonosu getirir. Evren bugünkü üyelerdir
+(hayatta kalanlar yanlılığı); temel veriye dayalı skorlar geçmişe dönük olmadığından test edilmez.
+
+## Opsiyonlar (`options.py`)
+
+~30 günlük vadede başabaş call ve put IV ortalaması; eğim %90 put IV − %110 call IV; beklenen
+bilanço hareketi, açıklamadan sonraki ilk vadede başabaş straddle orta fiyatı / spot. Alış-satış
+fiyatı olmayan veya IV'si %1'in altındaki kullanım fiyatları atlanır.
+
+## Bilançolar (`earnings.py`)
+
+Saat 12:00'den (New York) önceki açıklamalar aynı gün, sonrakiler ertesi işlem günü fiyatlanır.
+Kayma, tepki gününün kapanışından itibaren ölçülür ve SPY'a göre farktır. Havuz istatistikleri
+tüm şirketlerin son sekiz çeyreğinin sürpriz büyüklüğüne göre beşe bölünmesiyle hesaplanır.
+
+## Çiftler (`pairs.py`)
+
+Aynı GICS alt sektöründeki her çift için 504 günlük log fiyatlar, en küçük kareler hedge oranı ve
+bir gecikmeli ADF; t < −3,37 (%5, iki değişken). Getiri korelasyonu ≥ 0,5 ve yarı ömür 2-120 gün
+şartı vardır. Çoklu test nedeniyle bazı çiftler tesadüfen geçer.
+
 ## Sağlık ve ikinci kaynaklar
 
 `health.py` kapsamı, tazeliği, boş Yahoo yanıtlarını ve (anahtar varsa) aynı tarihli ikinci kaynak

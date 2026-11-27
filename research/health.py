@@ -55,6 +55,17 @@ def main():
     fx = load('factors.json') or {}
     flag = (date.today() - date.fromisoformat(fx['window']['end'])).days if fx.get('window') else 999
     check('Fama-French', flag <= 75, f"pencere sonu {fx.get('window', {}).get('end')} ({flag} gün; kütüphane 1-2 ay gecikmeli)", warn_only=True)
+    for name, label, min_n, key in (('risk.json', 'Risk ölçüleri', 480, 'companies'), ('earnings.json', 'Bilanço geçmişi', 450, 'companies'),
+                                    ('options.json', 'Opsiyon verisi', 80, 'companies')):
+        d = load(name) or {}
+        n = len(d.get(key, {}))
+        check(label, n >= min_n, f'{n} şirket' + (f"; {len(d.get('gaps', []))} eksik" if d.get('gaps') else ''), warn_only=True)
+    bt = load('backtest.json') or {}
+    check('Backtest', len(bt.get('strategies', [])) >= 7, f"{len(bt.get('strategies', []))} strateji, son ay {(bt.get('dates') or ['–'])[-1]}", warn_only=True)
+    rg = load('regime.json') or {}
+    check('Piyasa rejimi', bool(rg.get('label')), f"{rg.get('label')} (puan {rg.get('score')})", warn_only=True)
+    pr = load('pairs.json') or {}
+    check('Çift taraması', 'pairs' in pr, f"{pr.get('tested', 0)} çift test edildi, {len(pr.get('pairs', []))} geçti", warn_only=True)
     # Cross-source closes: compare on the same date only.
     extras = load('extras.json') or {}
     mism, compared = [], 0

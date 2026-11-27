@@ -6,6 +6,19 @@ Fama-French 5 faktör + momentum maruziyeti, FRED makro göstergeleri ve yapay z
 şirket analizleri. [bist-mercek](https://github.com/MehmetCiftciUniPD/bist-mercek) projesinin ABD
 sürümüdür; aynı düzeni (Python toplayıcılar → `data/` → GitHub Pages) ve aynı ajanları kullanır.
 
+## Quant Lab
+
+Sitenin **Lab** sekmesi altı araç içerir:
+
+| Araç | Ne yapar | Betik |
+|---|---|---|
+| Portföy | Seçilen hisseler için eşit ağırlık, en düşük varyans, en yüksek Sharpe ve risk paritesi; etkin sınır, korelasyon ısı haritası, geçmiş getiri. Hesap tarayıcıda yapılır. | `risk.py` (haftalık getiriler) |
+| Backtest | Momentum, düşük oynaklık, kısa vadeli dönüş, eşit ağırlık ve trend takibi stratejilerinin aylık yeniden dengelemeli testi | `backtest.py` |
+| Opsiyonlar | En büyük 100 şirkette örtük oynaklık, IV/gerçekleşen oranı, eğim, put/call oranı, bilanço için fiyatlanan hareket | `options.py` |
+| Bilanço etkisi | HBK sürprizi, açıklama günü tepkisi ve 20 günlük kayma (PEAD), yaklaşan bilanço takvimi | `earnings.py` |
+| Rejim ve risk | Getiri eğrisiyle resesyon olasılığı, piyasa genişliği, trend, VIX ve kredi farkı; VaR/CVaR ve düşüşler | `risk.py` |
+| Çiftler | Aynı alt sektörde Engle-Granger eşbütünleşme taraması, yarı ömür ve güncel z-skoru | `pairs.py` |
+
 ## Veri kaynakları
 
 Quant Science'ın "ücretsiz piyasa verisi için Python kütüphaneleri" listesindeki kaynakların bu projedeki yeri:
@@ -48,6 +61,7 @@ başlıklı bir issue açar), `data/` değişikliklerini commit eder ve siteyi `
 pip install -r requirements.txt
 cd research
 python universe.py && python prices.py && python fundamentals.py && python macro.py && python factors.py
+python risk.py && python backtest.py && python pairs.py && python earnings.py && python options.py
 python providers.py && python scorecard.py && python health.py && python site.py
 cd ../site/dist && python3 -m http.server 8000
 ```

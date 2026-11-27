@@ -37,6 +37,9 @@ def main():
     fx = load('factors.json') or {'companies': {}}
     extras = load('extras.json') or {}
     ai = load('ai-analyses.json') or {}
+    risk = (load('risk.json') or {}).get('companies', {})
+    opts = (load('options.json') or {}).get('companies', {})
+    earn = (load('earnings.json') or {}).get('companies', {})
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
@@ -49,6 +52,10 @@ def main():
         row.update({k: p.get(k) for k in ROW_PRICE})
         row.update({k: c.get(k) for k in ROW_SCORE})
         row['alpha'] = x.get('alpha')
+        rk, op, ea = risk.get(s, {}), opts.get(s, {}), earn.get(s, {})
+        row.update({'var95': rk.get('var95'), 'mdd3': rk.get('mdd3'), 'ddNow': rk.get('ddNow'), 'sortino': rk.get('sortino'),
+                    'iv30': op.get('iv30'), 'ivRv': op.get('ivRv'), 'skew': op.get('skew'), 'pcVol': op.get('pcVol'), 'expMove': op.get('expMove'),
+                    'avgMove': ea.get('avgMove'), 'beatRate': ea.get('beatRate')})
         row['rec'] = info.get('recommendationKey')
         row['ne'] = (f.get('nextEarnings') or [None])[0]
         row['ai'] = s in ai
@@ -59,7 +66,7 @@ def main():
                   'ratings': f.get('ratings'), 'exDividendDate': f.get('exDividendDate'), 'fetched': f.get('fetched'),
                   'price': p, 'weekly': hist['companies'].get(s), 'score': c, 'factors': x,
                   'news': (extras.get('news') or {}).get(s), 'trends': (extras.get('trends') or {}).get(s),
-                  'analysis': ai.get(s)}
+                  'analysis': ai.get(s), 'risk': risk.get(s), 'options': opts.get(s), 'earnings': ea.get('events')}
         write(OUT / 'co' / f'{s}.json', detail)
     meta = {'asOf': prices.get('asOf'), 'priceSource': prices.get('source'), 'pricesRetrieved': prices.get('retrieved'),
             'fundRetrieved': (load('fundamentals.json') or {}).get('retrieved'), 'scoreGenerated': sc.get('generated'),
@@ -72,6 +79,16 @@ def main():
         write(OUT / 'macro.json', load('macro.json'))
     if fx.get('factors'):
         write(OUT / 'factors.json', {k: fx[k] for k in ('source', 'retrieved', 'window', 'names', 'factors', 'dates')})
+    for name in ('returns.json', 'backtest.json', 'regime.json', 'pairs.json'):
+        if load(name):
+            write(OUT / 'lab' / name, load(name))
+    e = load('earnings.json')
+    if e:
+        write(OUT / 'lab' / 'earnings.json', {'generated': e['generated'], 'pooled': e.get('pooled')})
+    o = load('options.json')
+    if o:
+        meta['optionsGenerated'] = o.get('generated')
+        write(OUT / 'data.json', {**json.loads((OUT / 'data.json').read_text()), 'meta': meta})
     body = (ROOT / 'site' / 'page.html').read_text()
     (OUT / 'index.html').write_text(HEAD + body + '</body></html>')
     for f in (ROOT / 'site' / 'static').iterdir():

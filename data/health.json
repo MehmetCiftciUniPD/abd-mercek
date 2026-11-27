@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-27T14:57:25+00:00",
+ "generated": "2026-11-27T15:55:05+00:00",
  "ok": true,
  "checks": [
   {
@@ -41,6 +41,36 @@
    "name": "Fama-French",
    "status": "ok",
    "detail": "pencere sonu 2026-09-30 (58 gün; kütüphane 1-2 ay gecikmeli)"
+  },
+  {
+   "name": "Risk ölçüleri",
+   "status": "ok",
+   "detail": "500 şirket"
+  },
+  {
+   "name": "Bilanço geçmişi",
+   "status": "ok",
+   "detail": "503 şirket"
+  },
+  {
+   "name": "Opsiyon verisi",
+   "status": "ok",
+   "detail": "100 şirket"
+  },
+  {
+   "name": "Backtest",
+   "status": "ok",
+   "detail": "7 strateji, son ay 2026-10-31"
+  },
+  {
+   "name": "Piyasa rejimi",
+   "status": "ok",
+   "detail": "Karışık, temkinli (puan 1)"
+  },
+  {
+   "name": "Çift taraması",
+   "status": "ok",
+   "detail": "1453 çift test edildi, 46 geçti"
   },
   {
    "name": "İkinci kaynak fiyat karşılaştırması",

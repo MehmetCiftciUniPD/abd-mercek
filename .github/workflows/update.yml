@@ -51,6 +51,21 @@ jobs:
       - name: Fama-French faktörleri (pandas-datareader)
         continue-on-error: true
         run: python research/factors.py
+      - name: Risk, getiriler ve piyasa rejimi
+        continue-on-error: true
+        run: python research/risk.py
+      - name: Faktör stratejisi backtest'i
+        continue-on-error: true
+        run: python research/backtest.py
+      - name: İstatistiksel arbitraj çiftleri
+        continue-on-error: true
+        run: python research/pairs.py
+      - name: Bilanço sürprizleri ve fiyat tepkisi (yfinance)
+        continue-on-error: true
+        run: python research/earnings.py --workers 2 --limit ${{ github.event.schedule == '41 6 * * 6' && 503 || 150 }}
+      - name: Opsiyon zincirleri, en büyük 100 şirket (yfinance)
+        continue-on-error: true
+        run: python research/options.py --top 100 --workers 2
       - name: İsteğe bağlı sağlayıcılar
         continue-on-error: true
         env:

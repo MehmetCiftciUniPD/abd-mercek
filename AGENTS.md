@@ -6,7 +6,12 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
 
 - Python 3.12, `pip install -r requirements.txt`. Sözdizimi denetimi: `python -m py_compile research/*.py`.
 - Betik sırası: `universe.py` → `prices.py` → `fundamentals.py` → `macro.py` → `factors.py` →
-  `providers.py` → `scorecard.py` → `ai-analyses.py` → `health.py` → `site.py`.
+  `risk.py` → `backtest.py` → `pairs.py` → `earnings.py` → `options.py` → `providers.py` →
+  `scorecard.py` → `ai-analyses.py` → `health.py` → `site.py`. `risk.py`, `backtest.py`, `pairs.py`
+  ve `earnings.py` günlük kapanışları `.cache/close.pkl` dosyasından okur (`prices.py` yazar).
+- Quant Lab (sitede **Lab** sekmesi): portföy optimizasyonu tarayıcıda `lab/returns.json` ile yapılır
+  (Ledoit-Wolf kovaryans, izdüşümlü gradyan). Backtest yalnızca fiyata dayalı kurallar içerir ve
+  hayatta kalanlar yanlılığı uyarısı sitede gösterilir; bu uyarıları kaldırma.
 - `fundamentals.py --offline` önbellekten yeniden işler; `--limit N` en eski N kaydı yeniler.
   Boş Yahoo yanıtı hata sayılır ve önceki kaydı ezmez.
 - Eksik değerler `null` kalır. Eksik girdiden oran veya skor üretme. Finans sektöründe ROIC,
@@ -19,6 +24,6 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
 - `.cache/` ve `site/dist/` commit edilmez.
 - Claude Code ajanları `.claude/agents/` altında: `veri-toplayici`, `dogrulayici`,
   `donem-guncelleyici`, `kaynak-uzlastirici`, `temel-analiz-karti`, `arayuz-gelistirici`,
-  `kod-temizleyici`, `ozetleyici` ve genel analist ajanları `earnings-analyst`,
+  `kod-temizleyici`, `ozetleyici`, `quant-arastirmaci` ve genel analist ajanları `earnings-analyst`,
   `financial-statement-analyst`, `macro-economist`, `sector-analyst`, `valuation-expert`.
 - Yayından önce `dogrulayici` ajanını çalıştır.

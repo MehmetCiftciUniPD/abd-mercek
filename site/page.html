@@ -269,6 +269,7 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
     <nav class="nav" role="tablist" id="tabs">
       <button role="tab" data-tab="map" aria-selected="true">Harita</button>
       <button role="tab" data-tab="explore" aria-selected="false">Keşfet</button>
+      <button role="tab" data-tab="lab" aria-selected="false">Lab</button>
       <button role="tab" data-tab="list" aria-selected="false">Liste</button>
       <button role="tab" data-tab="macro" aria-selected="false">Makro</button>
       <button role="tab" data-tab="factors" aria-selected="false">Faktörler</button>
@@ -324,6 +325,7 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
     <div class="reg" id="register"><div class="empty">Yükleniyor…</div></div>
   </section>
 
+  <section id="t-lab" hidden></section>
   <section id="t-macro" hidden></section>
   <section id="t-factors" hidden></section>
   <section id="t-health" hidden></section>
@@ -345,7 +347,7 @@ const NF = d => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maxim
 const nf = [NF(0), NF(1), NF(2), NF(3)];
 const isNum = v => typeof v === 'number' && isFinite(v);
 const fnum = (v, d = 1) => isNum(v) ? nf[d].format(v) : '–';
-const fpct = (v, d = 1) => isNum(v) ? '%' + nf[d].format(v * 100) : '–';
+const fpct = (v, d = 1) => isNum(v) ? (v < 0 && Math.abs(v * 100) >= 0.5 * Math.pow(10, -d) ? '−' : '') + '%' + nf[d].format(Math.abs(v * 100)) : '–';
 const fsign = (v, d = 1) => isNum(v) ? (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + nf[d].format(Math.abs(v * 100)) : '–';
 const fmoney = v => { // input in millions
   if (!isNum(v)) return '–';
@@ -402,6 +404,7 @@ function lineChart(box, series, opt = {}) {
     const x0 = Math.min(...series.map(x => +x.pts[0][0])), x1 = Math.max(...series.map(x => +x.pts[x.pts.length - 1][0]));
     let y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1]));
     if (opt.zero) { y0 = Math.min(y0, 0); y1 = Math.max(y1, 0); }
+    for (const ref of opt.refs || []) { y0 = Math.min(y0, ref.v); y1 = Math.max(y1, ref.v); }
     const pad = (y1 - y0) * 0.06 || Math.abs(y1) * 0.1 || 1; y0 -= pad; y1 += pad;
     const X = t => m.l + (t - x0) / ((x1 - x0) || 1) * (W - m.l - m.r);
     const Y = v => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
@@ -416,6 +419,10 @@ function lineChart(box, series, opt = {}) {
     const years = (x1 - x0) / 3.15e10;
     const ticks = timeTicks(x0, x1, W);
     ticks.forEach(t => { const tx = s('text', { x: X(t), y: H - 6, 'text-anchor': 'middle' }); tx.textContent = years > 1.6 ? new Date(t).getFullYear() : new Date(t).toLocaleDateString('tr-TR', { month: 'short', year: '2-digit' }); ax.append(tx); });
+    for (const ref of opt.refs || []) {
+      if (ref.v < y0 || ref.v > y1) continue;
+      ax.append(s('line', { x1: m.l, x2: W - m.r, y1: Y(ref.v), y2: Y(ref.v), stroke: css('--ink2'), 'stroke-dasharray': '4 4', 'stroke-width': 1 }));
+    }
     svg.append(ax);
     for (const se of series) {
       const d = se.pts.map((p, i) => (i ? 'L' : 'M') + X(+p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
@@ -676,11 +683,13 @@ function renderFile(d) {
       h('h2', { text: info.longName || d.m.name }),
       h('div', { class: 'sub', text: `${sec(d.m.sector)} · ${d.m.industry} · ${d.m.hq}` }),
       h('div', { class: 'px' }, h('b', { text: fnum(p.close, 2) + ' $' }), h('span', { class: 'num ' + cls(p.d1), text: fsign(p.d1, 2) }),
-        h('span', { class: 'mut', text: `${fdate(p.date)} kapanışı` }), h('a', { href: `https://finance.yahoo.com/quote/${d.m.yahoo}`, target: '_blank', rel: 'noopener' }, 'Yahoo ↗')),
+        h('span', { class: 'mut', text: `${fdate(p.date)} kapanışı` }), h('a', { href: `https://finance.yahoo.com/quote/${d.m.yahoo}`, target: '_blank', rel: 'noopener' }, 'Yahoo ↗'),
+        h('button', { class: 'chip', type: 'button', 'aria-pressed': basket.includes(d.s), onclick: e => { toggleBasket(d.s); e.currentTarget.setAttribute('aria-pressed', basket.includes(d.s)); e.currentTarget.textContent = basket.includes(d.s) ? '✓ Portföyde' : '＋ Portföye ekle'; } }, basket.includes(d.s) ? '✓ Portföyde' : '＋ Portföye ekle')),
       h('div', { class: 'rings' }, ring('Değer', sc.value), ring('Kalite', sc.quality), ring('Momentum', sc.momentum), ring('Düşük oyn.', sc.lowVol), ring('Bileşik', sc.composite))),
     body);
   priceChart(d);
-  const tabs = [['ozet', 'Özet'], ['tablo', 'Mali tablolar'], ['skor', 'Skor kartı'], ['faktor', 'Faktörler'], ['analist', 'Analistler'],
+  const tabs = [['ozet', 'Özet'], ['tablo', 'Mali tablolar'], ['skor', 'Skor kartı'], ['risk', 'Risk'], ['faktor', 'Faktörler'],
+    ...(d.earnings && d.earnings.length ? [['bilanco', 'Bilançolar']] : []), ...(d.options ? [['opsiyon', 'Opsiyon']] : []), ['analist', 'Analistler'],
     ['ai', 'Yapay zekâ'], ...(d.news && d.news.length ? [['haber', 'Haberler']] : [])];
   const st = box.querySelector('.subtabs');
   const show = k => { st.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === k)); PANELS[k](d, $('#fpanel')); };
@@ -1164,15 +1173,372 @@ function setupFinder() {
   inp.addEventListener('blur', () => setTimeout(() => (box.hidden = true), 120));
 }
 
+/* ================= QUANT LAB ================= */
+const LAB = {};
+const labGet = name => LAB[name] || (LAB[name] = fetch('lab/' + name).then(r => r.json()).catch(() => null));
+
+// Generic sortable table: cols = [{k, t, f(row), l (left), c (colour by sign), sv(row) sort value}]
+function sortTable(rowsIn, cols, key, dir = -1, opt = {}) {
+  const wrap = h('div', { class: 'ftable' + (opt.reg ? ' reg' : '') });
+  let sk = key, sd = dir;
+  const draw = () => {
+    const col = cols.find(c => c.k === sk), get = col && col.sv ? col.sv : r => r[sk];
+    const list = rowsIn.slice().sort((a, b) => { const x = get(a), y = get(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * sd; });
+    wrap.replaceChildren(h('table', null,
+      h('thead', null, h('tr', null, cols.map(c => h('th', { class: c.l ? 'l' : '', style: 'cursor:pointer', 'aria-sort': c.k === sk ? (sd < 0 ? 'descending' : 'ascending') : null,
+        onclick: () => { if (sk === c.k) sd = -sd; else { sk = c.k; sd = c.l ? 1 : -1; } draw(); } }, c.t + (c.k === sk ? (sd < 0 ? ' ↓' : ' ↑') : ''))))),
+      h('tbody', null, list.slice(0, opt.limit || 1e9).map(r => h('tr', { style: opt.onclick ? 'cursor:pointer' : '', onclick: opt.onclick ? () => opt.onclick(r) : null },
+        cols.map(c => { const v = c.f(r); return h('td', { class: (c.l ? 'l ' : 'num ') + (c.c ? cls(r[c.k]) : '') }, v); }))))));
+  };
+  draw();
+  return wrap;
+}
+const symCell = r => h('span', null, h('b', { class: 'sym', text: r.s + ' ' }), h('span', { class: 'cname mut', text: r.n }));
+const rowOf = s => rows.find(r => r.s === s);
+
+const LAB_SECTIONS = [['portfolio', 'Portföy'], ['backtest', 'Backtest'], ['options', 'Opsiyonlar'], ['earnings', 'Bilanço etkisi'], ['regime', 'Rejim ve risk'], ['pairs', 'Çiftler']];
+let labSec = 'portfolio';
+function renderLab() {
+  const nav = h('div', { class: 'seg', style: 'margin-bottom:14px' }, LAB_SECTIONS.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': k === labSec, onclick: () => { labSec = k; try { localStorage.setItem('abd-lab', k); } catch (e) {} renderLab(); } }, t)));
+  const body = h('div');
+  $('#t-lab').replaceChildren(h('div', { class: 'sect' }, h('div', null, h('h2', null, 'Quant Lab'), h('p', { text: LAB_INTRO[labSec] }))), nav, body);
+  LAB_RENDER[labSec](body);
+}
+try { const t = localStorage.getItem('abd-lab'); if (t) labSec = t; } catch (e) {}
+const LAB_INTRO = {
+  portfolio: 'Hisseleri sepete ekleyin; dört yöntemle ağırlıkları hesaplayın. Hesap tarayıcınızda, 3 yıllık haftalık getirilerle yapılır.',
+  backtest: 'Yalnızca fiyata dayalı, her ay sonunda o gün bilinen veriyle kurulan stratejiler. Bugünkü S&P 500 üyeleriyle sınandığı için sonuçlar iyimserdir.',
+  options: 'En büyük 100 şirketin opsiyon zincirlerinden örtük oynaklık, eğim, put/call oranı ve bilanço için fiyatlanan hareket.',
+  earnings: 'Son sekiz çeyrekte HBK sürprizi ve fiyat tepkisi; sürpriz sonrası fiyat kayması (PEAD).',
+  regime: 'Piyasanın risk rejimi: getiri eğrisiyle resesyon olasılığı, trend, piyasa genişliği, VIX ve kredi farkları.',
+  pairs: 'Aynı alt sektörde birlikte hareket eden (eşbütünleşik) hisse çiftleri ve makasın bugünkü sapması.',
+};
+
+/* ---------- portfolio lab ---------- */
+let basket = ['AAPL', 'MSFT', 'NVDA', 'JPM', 'XOM', 'JNJ', 'PG', 'COST'];
+try { const b = JSON.parse(localStorage.getItem('abd-basket') || 'null'); if (Array.isArray(b) && b.length) basket = b; } catch (e) {}
+let pfMethod = 'maxsharpe', pfCap = 0.35;
+const saveBasket = () => { try { localStorage.setItem('abd-basket', JSON.stringify(basket)); } catch (e) {} };
+function toggleBasket(sym) {
+  basket = basket.includes(sym) ? basket.filter(x => x !== sym) : [...basket, sym].slice(0, 25);
+  saveBasket();
+  if (done.lab && labSec === 'portfolio') renderLab();
+}
+const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+const mv = (M, w) => M.map(row => dot(row, w));
+function project(v, cap) {
+  // Euclidean projection onto {0 <= w <= cap, sum w = 1} by bisection on the shift.
+  const n = v.length; cap = Math.max(cap, 1 / n);
+  let lo = Math.min(...v) - 1, hi = Math.max(...v);
+  for (let it = 0; it < 80; it++) {
+    const t = (lo + hi) / 2, s = v.reduce((a, x) => a + Math.min(Math.max(x - t, 0), cap), 0);
+    if (s > 1) lo = t; else hi = t;
+  }
+  const t = (lo + hi) / 2; return v.map(x => Math.min(Math.max(x - t, 0), cap));
+}
+function ledoitWolf(X) {
+  // X: T x N demeaned. Shrink the sample covariance toward mu*I (Ledoit and Wolf 2004).
+  const T = X.length, N = X[0].length;
+  const S = Array.from({ length: N }, (_, i) => Array.from({ length: N }, (_, j) => X.reduce((a, r) => a + r[i] * r[j], 0) / T));
+  const mu = S.reduce((a, r, i) => a + r[i], 0) / N;
+  let d2 = 0; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) d2 += (S[i][j] - (i === j ? mu : 0)) ** 2;
+  d2 /= N;
+  let b2 = 0;
+  for (const r of X) { let s = 0; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) s += (r[i] * r[j] - S[i][j]) ** 2; b2 += s / N; }
+  b2 = Math.min(b2 / (T * T), d2);
+  const k = d2 ? b2 / d2 : 0;
+  return { S: S.map((r, i) => r.map((v, j) => (1 - k) * v + (i === j ? k * mu : 0))), shrink: k };
+}
+function optimise(mu, C, cap, rf) {
+  const n = mu.length, eq = Array(n).fill(1 / n);
+  let L = 0; { let v = Array(n).fill(1); for (let i = 0; i < 50; i++) { const u = mv(C, v), nn = Math.hypot(...u); v = u.map(x => x / nn); L = nn; } }
+  const pstats = w => { const r = dot(w, mu), vol = Math.sqrt(Math.max(dot(w, mv(C, w)), 1e-12)); return { r, vol, sharpe: (r - rf) / vol }; };
+  const solve = lam => { let w = eq.slice(); const lr = 1 / (2 * lam * L + 1e-9); for (let it = 0; it < 1500; it++) { const g = mv(C, w); w = project(w.map((x, i) => x + lr * (mu[i] - 2 * lam * g[i])), cap); } return w; };
+  let wmv = eq.slice(); { const lr = 1 / (2 * L); for (let it = 0; it < 3000; it++) { const g = mv(C, wmv); wmv = project(wmv.map((x, i) => x - lr * 2 * g[i]), cap); } }
+  const frontier = [];
+  for (let e = -1; e <= 3; e += 0.1) { const w = solve(Math.pow(10, e)); frontier.push({ w, ...pstats(w) }); }
+  frontier.push({ w: wmv, ...pstats(wmv) });
+  frontier.sort((a, b) => a.vol - b.vol);
+  const best = frontier.reduce((a, b) => (b.sharpe > a.sharpe ? b : a));
+  let wrp = eq.slice();
+  for (let it = 0; it < 600; it++) { const g = mv(C, wrp), tot = dot(wrp, g); wrp = wrp.map((x, i) => x * Math.sqrt((tot / n) / Math.max(x * g[i], 1e-12))); const s = wrp.reduce((a, b) => a + b, 0); wrp = wrp.map(x => x / s); }
+  return { methods: { equal: eq, minvar: wmv, maxsharpe: best.w, riskparity: wrp }, frontier, pstats };
+}
+const PF_METHODS = [['equal', 'Eşit ağırlık', '--s1', 'Eşit'], ['minvar', 'En düşük varyans', '--s2', 'Min varyans'], ['maxsharpe', 'En yüksek Sharpe', '--s3', 'Maks Sharpe'], ['riskparity', 'Risk paritesi', '--s4', 'Risk paritesi']];
+async function renderPortfolio(el) {
+  el.replaceChildren(h('div', { class: 'empty', text: 'Getiriler yükleniyor…' }));
+  const [R, M] = await Promise.all([labGet('returns.json'), loadMacro()]);
+  if (!R) { el.replaceChildren(h('div', { class: 'empty', text: 'Getiri verisi yok.' })); return; }
+  basket = basket.filter(s => R.r[s]);
+  const rf = M && M.series.DGS3MO ? M.series.DGS3MO.value / 100 : 0.04;
+  // basket editor
+  const inp = h('input', { type: 'search', placeholder: 'Hisse ekle (sembol)', 'aria-label': 'Hisse ekle', list: 'pfsyms', style: 'width:180px' });
+  const dl = h('datalist', { id: 'pfsyms' }, rows.filter(r => R.r[r.s]).map(r => h('option', { value: r.s }, r.n)));
+  inp.addEventListener('change', () => { const v = inp.value.trim().toUpperCase(); if (R.r[v] && !basket.includes(v)) { basket.push(v); saveBasket(); renderLab(); } else inp.value = ''; });
+  const preset = (t, list) => h('button', { class: 'chip', type: 'button', onclick: () => { basket = list.filter(s => R.r[s]).slice(0, 15); saveBasket(); renderLab(); } }, t);
+  const by = (f, k, asc) => rows.filter(f).sort((a, b) => (asc ? 1 : -1) * ((a[k] ?? 0) - (b[k] ?? 0))).map(r => r.s);
+  const editor = h('div', { class: 'panel', style: 'margin-bottom:14px' },
+    h('div', { class: 'row' }, h('div', { class: 'ctl' }, inp, dl,
+      h('label', null, 'En fazla ağırlık', h('select', { onchange: e => { pfCap = +e.target.value; renderLab(); } }, [[0.2, '%20'], [0.35, '%35'], [0.5, '%50'], [1, 'sınırsız']].map(([v, t]) => h('option', { value: v, selected: v === pfCap }, t))))),
+      h('div', { class: 'chips' }, preset('En büyük 10', by(() => true, 'mcap').slice(0, 10)), preset('Ucuz ve kaliteli', by(r => r.value >= 70 && r.quality >= 70, 'composite')),
+        preset('Düşük oynaklık 12', by(r => isNum(r.vol), 'vol', true).slice(0, 12)), preset('Temettü 12', by(r => r.divYield > 0, 'divYield').slice(0, 12)), preset('Her sektörden lider', Object.values(rows.reduce((a, r) => { if (!a[r.sec] || (r.mcap || 0) > (a[r.sec].mcap || 0)) a[r.sec] = r; return a; }, {})).map(r => r.s)))),
+    h('div', { class: 'chips', style: 'margin-top:10px' }, basket.map(s => h('button', { class: 'chip', type: 'button', 'aria-pressed': 'true', title: 'Sepetten çıkar', onclick: () => toggleBasket(s) }, s + ' ×'))));
+  if (basket.length < 2) { el.replaceChildren(editor, h('div', { class: 'empty', text: 'En az iki hisse seçin.' })); return; }
+  // common window
+  const idx = R.dates.map((_, t) => t).filter(t => basket.every(s => R.r[s][t] != null));
+  const Xraw = idx.map(t => basket.map(s => R.r[s][t]));
+  const T = Xraw.length, N = basket.length;
+  const means = basket.map((_, i) => Xraw.reduce((a, r) => a + r[i], 0) / T);
+  const X = Xraw.map(r => r.map((v, i) => v - means[i]));
+  const { S, shrink } = ledoitWolf(X);
+  const C = S.map(r => r.map(v => v * 52));
+  const muRaw = means.map(m => m * 52), grand = muRaw.reduce((a, b) => a + b, 0) / N;
+  const mu = muRaw.map(m => 0.5 * m + 0.5 * grand);
+  const opt = optimise(mu, C, pfCap, rf);
+  const hist = w => { let v = 100, peak = 100, mdd = 0; const pts = idx.map((t, k) => { v *= 1 + dot(w, Xraw[k]); peak = Math.max(peak, v); mdd = Math.min(mdd, v / peak - 1); return [new Date(R.dates[t] + 'T12:00:00'), v]; }); return { pts, mdd }; };
+  const methStats = Object.fromEntries(PF_METHODS.map(([k]) => { const w = opt.methods[k]; return [k, { ...opt.pstats(w), ...hist(w) }]; }));
+  // weights table
+  const wt = h('div', { class: 'ftable' }, h('table', null,
+    h('thead', null, h('tr', null, h('th', { class: 'l' }, 'Hisse'), PF_METHODS.map(([k, t, c, sh]) => h('th', { style: 'cursor:pointer' + (k === pfMethod ? ';color:var(--ink)' : ''), title: t, onclick: () => { pfMethod = k; renderLab(); } }, h('i', { class: 'key', style: `background:var(${c})` }), ' ' + sh + (k === pfMethod ? ' ●' : ''))))),
+    h('tbody', null,
+      basket.map((s, i) => h('tr', null, h('td', { class: 'l' }, h('b', { class: 'sym', text: s })), PF_METHODS.map(([k]) => { const w = opt.methods[k][i]; return h('td', { class: 'num' }, h('span', { class: 'bar-in', style: `width:${Math.round(w * 60)}px;background:var(--brand);opacity:${k === pfMethod ? 1 : 0.35};margin-right:6px` }), fpct(w, 1)); }))),
+      [['Beklenen yıllık getiri*', k => fpct(methStats[k].r)], ['Yıllık oynaklık', k => fpct(methStats[k].vol)], ['Sharpe', k => fnum(methStats[k].sharpe, 2)], ['En büyük düşüş (geçmiş)', k => fpct(methStats[k].mdd)]]
+        .map(([t, f]) => h('tr', { style: 'background:var(--raise)' }, h('td', { class: 'l' }, h('b', { text: t })), PF_METHODS.map(([k]) => h('td', { class: 'num', text: f(k) }))))))
+  );
+  const fbox = h('div', { class: 'chart' }), cbox = h('div'), hbox = h('div');
+  el.replaceChildren(editor,
+    h('div', { class: 'grid2', style: 'margin-top:0' },
+      h('div', { class: 'card' }, h('h3', null, 'Ağırlıklar'), h('p', { class: 'note', text: 'Sütun başlığına tıklayarak yöntemi seçin; grafikler seçili yönteme göre çizilir.' }), wt),
+      h('div', { class: 'card' }, h('h3', null, 'Etkin sınır'), fbox)),
+    h('div', { class: 'grid2' },
+      h('div', { class: 'card' }, h('h3', null, `${PF_METHODS.find(m => m[0] === pfMethod)[1]}: geçmiş getiri (başlangıç = 100)`), hbox),
+      h('div', { class: 'card' }, h('h3', null, 'Korelasyon'), cbox)),
+    h('p', { class: 'note', text: `${T} haftalık getiri (${fdate(R.dates[idx[0]])} – ${fdate(R.dates[idx[idx.length - 1]])}), ${N} hisse. Kovaryans Ledoit-Wolf ile %${fnum(shrink * 100, 0)} oranında daraltıldı. *Beklenen getiri, tarihsel ortalamanın yarısı ile sepet ortalamasının yarısıdır (tahmin hatasını azaltmak için); gelecek getiri tahmini değildir. Risksiz faiz %${fnum(rf * 100, 2)} (3 aylık hazine). Geçmiş getiri grafiği, ağırlıklar aynı dönemle bulunduğu için iyimserdir (örneklem içi). Yatırım tavsiyesi değildir.` }));
+  // frontier chart (scatter in SVG)
+  const drawF = () => {
+    if (!fbox.isConnected) { rerender.delete(drawF); return; }
+    if (!fbox.clientWidth) return;
+    const W = fbox.clientWidth, H = 300, m = { t: 10, r: 12, b: 34, l: 48 };
+    const rnd = []; for (let k = 0; k < 1500; k++) { let w = basket.map(() => -Math.log(Math.random())); const s = w.reduce((a, b) => a + b, 0); w = w.map(x => x / s); rnd.push(opt.pstats(w)); }
+    const assets = basket.map((s, i) => ({ s, r: mu[i], vol: Math.sqrt(C[i][i]) }));
+    const all = [...rnd, ...opt.frontier, ...assets];
+    const x0 = 0, x1 = Math.max(...all.map(p => p.vol)) * 1.05, y0 = Math.min(0, ...all.map(p => p.r)) * 1.1, y1 = Math.max(...all.map(p => p.r)) * 1.1;
+    const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': 'Etkin sınır' });
+    const ax = s('g', { class: 'axis' });
+    for (const v of [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6].filter(v => v <= x1)) { ax.append(s('line', { x1: X(v), x2: X(v), y1: m.t, y2: H - m.b, class: 'gridl' })); const t = s('text', { x: X(v), y: H - m.b + 14, 'text-anchor': 'middle' }); t.textContent = '%' + Math.round(v * 100); ax.append(t); }
+    const st = niceStep((y1 - y0) / 4); for (let v = Math.ceil(y0 / st) * st; v <= y1; v += st) { if (Math.abs(v) < st / 1e6) v = 0; ax.append(s('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: v === 0 ? 'zero' : 'gridl' })); const t = s('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }); t.textContent = '%' + Math.round(v * 100); ax.append(t); }
+    const lx = s('text', { x: W - m.r, y: H - 4, 'text-anchor': 'end' }); lx.textContent = 'Yıllık oynaklık →'; ax.append(lx);
+    svg.append(ax);
+    const mute = css('--muted');
+    rnd.forEach(p => svg.append(s('circle', { cx: X(p.vol), cy: Y(p.r), r: 1.6, fill: mute, 'fill-opacity': 0.35 })));
+    svg.append(s('path', { d: opt.frontier.map((p, i) => (i ? 'L' : 'M') + X(p.vol).toFixed(1) + ' ' + Y(p.r).toFixed(1)).join(''), fill: 'none', stroke: css('--brand'), 'stroke-width': 2 }));
+    assets.forEach(a => { svg.append(s('circle', { cx: X(a.vol), cy: Y(a.r), r: 3, fill: css('--ink2') })); const t = s('text', { x: X(a.vol) + 5, y: Y(a.r) + 4, fill: css('--ink2'), 'font-size': 10.5, 'font-family': css('--mono') }); t.textContent = a.s; svg.append(t); });
+    PF_METHODS.forEach(([k, t, c]) => { const p = methStats[k]; svg.append(s('circle', { cx: X(p.vol), cy: Y(p.r), r: k === pfMethod ? 7 : 5.5, fill: css(c), stroke: css('--surface'), 'stroke-width': 2 })); });
+    fbox.replaceChildren(svg, h('div', { class: 'legend' }, PF_METHODS.map(([k, t, c]) => h('span', null, h('i', { class: 'key', style: `background:var(${c});height:8px;width:8px;border-radius:50%` }), t)),
+      h('span', null, h('i', { class: 'key', style: 'background:var(--brand)' }), 'Etkin sınır'), h('span', null, h('i', { class: 'key', style: 'background:var(--muted);height:6px;width:6px;border-radius:50%' }), 'Rastgele portföyler')));
+  };
+  rerender.add(drawF); drawF();
+  const spyPts = (() => { let v = 100; return idx.map(t => { v *= 1 + R.r.SPY[t]; return [new Date(R.dates[t] + 'T12:00:00'), v]; }); })();
+  lineChart(hbox, [{ name: PF_METHODS.find(m => m[0] === pfMethod)[1], color: '--brand', pts: methStats[pfMethod].pts }, { name: 'S&P 500 (SPY)', color: '--bench', pts: spyPts, dash: '4 3', width: 1.5 }],
+    { height: 240, fy: v => fnum(v, 0), ft: v => fnum(v, 1) });
+  // correlation heatmap
+  const sd = basket.map((_, i) => Math.sqrt(S[i][i]));
+  const corr = S.map((r, i) => r.map((v, j) => v / (sd[i] * sd[j])));
+  const cell = Math.max(16, Math.min(40, Math.floor((Math.min(cbox.clientWidth || 420, 520) - 60) / N)));
+  const grid = h('div', { style: `display:grid;grid-template-columns:52px repeat(${N}, ${cell}px);gap:2px;font:500 10.5px var(--mono);overflow-x:auto` },
+    h('span'), ...basket.map(s => h('span', { style: `writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;color:var(--muted);height:44px`, text: s })),
+    ...basket.flatMap((s, i) => [h('span', { style: 'color:var(--muted);align-self:center', text: s }), ...basket.map((t, j) => { const c = tint(corr[i][j], 1); return h('span', { title: `${s} – ${t}: ${fnum(corr[i][j], 2)}`, style: `height:${cell}px;background:${c.bg};color:${c.fg};display:grid;place-items:center;border-radius:3px`, text: cell >= 30 ? fnum(corr[i][j], 1) : '' }); })]));
+  cbox.replaceChildren(grid, h('p', { class: 'note', text: 'Haftalık getiri korelasyonu (daraltılmış kovaryanstan). Mavi pozitif, kırmızı negatif.' }));
+}
+
+/* ---------- backtest ---------- */
+let btShow = ['spy', 'ew', 'mom', 'lowvol'], btFocus = 'mom';
+async function renderBacktest(el) {
+  const B = await labGet('backtest.json');
+  if (!B) { el.replaceChildren(h('div', { class: 'empty', text: 'Backtest verisi yok.' })); return; }
+  const colors = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s7', '--s8'];
+  const col = k => colors[B.strategies.findIndex(x => x.key === k)];
+  const dates = B.dates.map(d => new Date(d + 'T12:00:00'));
+  const eq = h('div'), dd = h('div');
+  const st = B.strategies;
+  const table = h('div', { class: 'ftable' }, h('table', null,
+    h('thead', null, h('tr', null, ['', 'Strateji', 'Yıllık getiri', 'Oynaklık', 'Sharpe', 'En büyük düşüş', 'Beta', 'SPY\'dan iyi ay*', 'Aylık devir', 'Toplam'].map((t, i) => h('th', { class: i < 2 ? 'l' : '' }, t)))),
+    h('tbody', null, st.map(x => h('tr', { style: 'cursor:pointer;' + (x.key === btFocus ? 'background:var(--raise)' : ''), onclick: () => { btFocus = x.key; renderLab(); } },
+      h('td', { class: 'l' }, h('input', { type: 'checkbox', checked: btShow.includes(x.key), 'aria-label': x.name + ' grafikte', onclick: e => { e.stopPropagation(); btShow = e.target.checked ? [...btShow, x.key] : btShow.filter(k => k !== x.key); renderLab(); } })),
+      h('td', { class: 'l' }, h('i', { class: 'key', style: `background:var(${col(x.key)})` }), ' ', h('b', { text: x.name })),
+      h('td', { class: 'num ' + cls(x.stats.cagr), text: fsign(x.stats.cagr) }), h('td', { class: 'num', text: fpct(x.stats.vol) }), h('td', { class: 'num', text: fnum(x.stats.sharpe, 2) }),
+      h('td', { class: 'num neg', text: fpct(x.stats.mdd) }), h('td', { class: 'num', text: fnum(x.stats.beta, 2) }), h('td', { class: 'num', text: x.key === 'spy' ? '–' : fpct(x.stats.beatSpy, 0) }),
+      h('td', { class: 'num', text: fpct(x.turnover, 0) }), h('td', { class: 'num ' + cls(x.stats.total), text: fsign(x.stats.total, 0) }))))));
+  const f = st.find(x => x.key === btFocus) || st[0];
+  el.replaceChildren(
+    h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', null, `Büyüme: 100 dolar (${fdate(B.start)} – ${fdate(B.dates[B.dates.length - 1])}, aylık)`)), eq),
+    h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Stratejiler'), h('p', { class: 'note', text: 'Kutucukla grafiğe ekleyin, satıra tıklayarak ayrıntısını görün.' }), table,
+      h('p', { class: 'note', text: '*SPY\'dan iyi ay: SPY\'dan farklı getiri verdiği aylar içinde SPY\'ı geçtiği ayların oranı (trend stratejisinin SPY\'da olduğu aylar sayılmaz).' })),
+    h('div', { class: 'grid2' },
+      h('div', { class: 'card' }, h('h3', null, 'Düşüşler (zirveden)'), dd),
+      h('div', { class: 'card' }, h('h3', null, f.name), h('p', { text: f.desc }),
+        f.holdings ? h('div', null, h('p', { class: 'note', text: `Bu ayın ${f.holdings.length} hissesi (son yeniden dengeleme):` }), h('div', { class: 'chips' }, f.holdings.map(s => h('button', { class: 'pill', type: 'button', style: 'cursor:pointer', onclick: () => openFile(s) }, s)))) : null,
+        f.key === 'trend' ? h('p', null, 'Şu anki konum: ', h('b', { text: f.inMarket ? 'SPY (piyasada)' : 'Nakit (hazine bonosu)' })) : null)),
+    h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Bu sonuçları okurken'), h('ul', null, B.caveats.map(c => h('li', { text: c })))));
+  const ser = st.filter(x => btShow.includes(x.key));
+  lineChart(eq, ser.map(x => ({ name: x.name, color: col(x.key), pts: dates.map((d, i) => [d, x.equity[i]]), width: x.key === 'spy' ? 2.5 : 2 })), { height: 300, fy: v => fnum(v, 0), ft: v => fnum(v, 1) + ' $' });
+  lineChart(dd, ser.map(x => ({ name: x.name, color: col(x.key), pts: dates.map((d, i) => [d, x.drawdown[i]]) })), { height: 200, fy: v => fpct(v, 0), ft: v => fpct(v, 1), zero: true });
+}
+
+/* ---------- options ---------- */
+async function renderOptions(el) {
+  const list = rows.filter(r => isNum(r.iv30));
+  if (!list.length) { el.replaceChildren(h('div', { class: 'empty', text: 'Opsiyon verisi yok.' })); return; }
+  const med = k => { const v = list.map(r => r[k]).filter(isNum).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
+  const card = (t, arr, f) => h('div', { class: 'card' }, h('h3', null, t), h('div', { class: 'ftable' }, h('table', null, h('tbody', null, arr.map(r => h('tr', { style: 'cursor:pointer', onclick: () => openFile(r.s) }, h('td', { class: 'l' }, symCell(r)), h('td', { class: 'num', text: f(r) })))))));
+  const up = list.filter(r => isNum(r.expMove)).sort((a, b) => b.expMove - a.expMove);
+  el.replaceChildren(
+    h('div', { class: 'tiles', style: 'grid-template-columns:repeat(auto-fill,minmax(170px,1fr))' },
+      [['Medyan örtük oynaklık (30 gün)', fpct(med('iv30'))], ['Medyan IV / gerçekleşen', fnum(med('ivRv'), 2)], ['Medyan eğim', fpct(med('skew'))], ['Medyan put/call hacmi', fnum(med('pcVol'), 2)], ['Bilanço hareketi fiyatlanan', String(up.length) + ' şirket']]
+        .map(([k, v]) => h('div', { class: 'tile' }, h('div', { class: 'k', text: k }), h('div', { class: 'v', text: v })))),
+    h('div', { class: 'grid2' },
+      card('Opsiyonu en pahalı (IV / gerçekleşen)', list.filter(r => isNum(r.ivRv)).sort((a, b) => b.ivRv - a.ivRv).slice(0, 10), r => fnum(r.ivRv, 2) + '×'),
+      card('Bilanço için en büyük beklenen hareket', up.slice(0, 10), r => '±' + fpct(r.expMove) + (isNum(r.avgMove) ? `  (geçmiş ort. ${fpct(r.avgMove)})` : ''))),
+    h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Tüm şirketler'),
+      sortTable(list, [
+        { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s },
+        { k: 'iv30', t: 'IV 30g', f: r => fpct(r.iv30) }, { k: 'ivRv', t: 'IV / gerçekleşen', f: r => fnum(r.ivRv, 2) },
+        { k: 'skew', t: 'Eğim', f: r => fpct(r.skew) }, { k: 'pcVol', t: 'Put/call hacim', f: r => fnum(r.pcVol, 2) },
+        { k: 'ne', t: 'Bilanço', f: r => r.ne ? fdate(r.ne) : '–', sv: r => r.ne || '9' }, { k: 'expMove', t: 'Beklenen hareket', f: r => isNum(r.expMove) ? '±' + fpct(r.expMove) : '–' },
+        { k: 'avgMove', t: 'Geçmiş ort. hareket', f: r => fpct(r.avgMove) },
+        { k: 'mr', t: 'Beklenen / geçmiş', f: r => isNum(r.expMove) && isNum(r.avgMove) ? fnum(r.expMove / r.avgMove, 2) + '×' : '–', sv: r => isNum(r.expMove) && isNum(r.avgMove) ? r.expMove / r.avgMove : null },
+      ], 'iv30', -1, { onclick: r => openFile(r.s) })),
+    h('p', { class: 'note', text: `IV 30g: ~30 günlük vadede başabaş kullanım fiyatındaki call ve put örtük oynaklığının ortalaması. Gerçekleşen: son 21 işlem gününün yıllık oynaklığı. Eğim: %90 kullanım fiyatlı put ile %110 call arasındaki IV farkı; yüksekse piyasa düşüşe karşı korunmaya daha çok ödüyor. Beklenen hareket: bilanço sonrasındaki ilk vadede başabaş straddle fiyatı / hisse fiyatı. Kaynak: Yahoo opsiyon zincirleri, gecikmeli; ${fdate(DATA.meta.optionsGenerated)}.` }));
+}
+
+/* ---------- earnings ---------- */
+async function renderEarnings(el) {
+  const E = await labGet('earnings.json');
+  const P = E && E.pooled;
+  const chart = h('div');
+  const today = new Date(); const lim = new Date(); lim.setDate(lim.getDate() + 21);
+  const upcoming = rows.filter(r => r.ne && new Date(r.ne) >= new Date(today.toDateString()) && new Date(r.ne) <= lim).sort((a, b) => a.ne.localeCompare(b.ne));
+  const steady = rows.filter(r => r.beatRate >= 0.875).sort((a, b) => (b.mcap || 0) - (a.mcap || 0)).slice(0, 12);
+  el.replaceChildren(
+    P ? h('div', { class: 'tiles', style: 'grid-template-columns:repeat(auto-fill,minmax(180px,1fr))' },
+      [['İncelenen bilanço', fnum(P.n, 0)], ['Beklentiyi aşan', fpct(P.beat, 0)], ['Aşınca ertesi gün (SPY\'a göre)', fsign(P.ab1Beat)], ['Kaçırınca ertesi gün (SPY\'a göre)', fsign(P.ab1Miss)]]
+        .map(([k, v]) => h('div', { class: 'tile' }, h('div', { class: 'k', text: k }), h('div', { class: 'v', text: v })))) : null,
+    P ? h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Sürpriz dilimine göre tepki ve kayma (SPY\'a göre)'), chart,
+      h('p', { class: 'note', text: 'Tüm şirketlerin son sekiz çeyreği sürpriz büyüklüğüne göre beş eşit dilime ayrıldı (1: en kötü, 5: en iyi). Tepki: açıklamanın fiyatlandığı gün. Kayma: o günün kapanışından 20 işlem günü sonrasına kadar (PEAD). Getiriler SPY\'a göre farktır.' })) : h('div', { class: 'empty', text: 'Bilanço verisi yok.' }),
+    h('div', { class: 'grid2' },
+      h('div', { class: 'card' }, h('h3', null, 'Önümüzdeki 21 gün'), upcoming.length ? sortTable(upcoming, [
+        { k: 'ne', t: 'Tarih', l: 1, f: r => fdate(r.ne), sv: r => r.ne }, { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s },
+        { k: 'expMove', t: 'Beklenen', f: r => isNum(r.expMove) ? '±' + fpct(r.expMove) : '–' }, { k: 'avgMove', t: 'Geçmiş ort.', f: r => fpct(r.avgMove) },
+        { k: 'beatRate', t: 'Aşma oranı', f: r => fpct(r.beatRate, 0) }], 'ne', 1, { onclick: r => openFile(r.s) }) : h('p', { class: 'mut', text: 'Bu dönemde açıklama yok.' })),
+      h('div', { class: 'card' }, h('h3', null, 'Neredeyse her çeyrek beklentiyi aşanlar'), sortTable(steady, [
+        { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s }, { k: 'beatRate', t: 'Aşma oranı', f: r => fpct(r.beatRate, 0) }, { k: 'avgMove', t: 'Ort. tepki (mutlak)', f: r => fpct(r.avgMove) }], 'beatRate', -1, { onclick: r => openFile(r.s) }))));
+  if (P) barChart(chart, P.buckets.map(b => `${b.q} (${fsign(b.surpriseMed, 0)})`), [
+    { name: 'Tepki günü', color: '--s1', v: P.buckets.map(b => b.ab1) }, { name: '20 günlük kayma', color: '--s2', v: P.buckets.map(b => b.drift20) }],
+    { height: 230, fy: v => fpct(v, 1), ft: v => fsign(v, 2) });
+}
+
+/* ---------- regime & risk ---------- */
+async function renderRegime(el) {
+  const G = await labGet('regime.json');
+  if (!G) { el.replaceChildren(h('div', { class: 'empty', text: 'Rejim verisi yok.' })); return; }
+  const sig = x => x.signal > 0 ? h('span', { class: 'tag good', text: '▲ olumlu' }) : x.signal < 0 ? h('span', { class: 'tag bad', text: '▼ olumsuz' }) : h('span', { class: 'tag warn', text: '● nötr' });
+  const rc = h('div'), br = h('div');
+  const tone = G.score >= 3 ? 'good' : G.score <= -2 ? 'bad' : 'warn';
+  el.replaceChildren(
+    h('div', { class: 'grid2', style: 'margin-top:0' },
+      h('div', { class: 'card' },
+        h('div', { class: 'k mut', style: 'font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase', text: 'Piyasa rejimi' }),
+        h('div', { style: 'font:700 34px/1.1 var(--display);margin:6px 0' }, G.label),
+        h('span', { class: 'tag ' + tone, text: `Puan ${G.score > 0 ? '+' : ''}${G.score} / ±6` }),
+        h('ul', { class: 'checks', style: 'margin-top:12px' }, G.signals.map(x => h('li', null, sig(x), ' ', h('b', { text: x.name }), h('div', { class: 'mut', style: 'font-size:12.5px;margin-left:4px', text: x.detail })))),
+        h('p', { class: 'note', text: 'Kural tabanlı özet: her gösterge +1, 0 veya −1. +3 ve üstü risk iştahı, −2 ve altı riskten kaçış. Tahmin değil, durum tespiti.' })),
+      h('div', { class: 'card' }, h('h3', null, `12 ay içinde resesyon olasılığı: %${fnum(G.now.recessionProb, 0)}`), rc,
+        h('p', { class: 'note', text: `P = Φ(${String(G.probit.a).replace('.', ',')} ${String(G.probit.b).replace('.', ',').replace('-', '− ')} × (10 yıl − 3 ay faiz farkı)). ${G.probit.source}. Aylık ortalama fark; kesikli çizgi %30.` }))),
+    h('div', { class: 'grid2' },
+      h('div', { class: 'card' }, h('h3', null, `200 günlük ortalamasının üstündeki hisseler: %${fnum(G.now.breadth, 0)}`), br),
+      h('div', { class: 'card' }, h('h3', null, 'En riskli hisseler (1 günlük VaR %95)'), sortTable(rows.filter(r => isNum(r.var95)), [
+        { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s }, { k: 'var95', t: 'VaR 95', f: r => fpct(r.var95) },
+        { k: 'mdd3', t: '3 yıl en büyük düşüş', f: r => fpct(r.mdd3, 0) }, { k: 'ddNow', t: 'Zirveden uzaklık', f: r => fpct(r.ddNow, 0) }], 'var95', -1, { limit: 12, onclick: r => openFile(r.s) }),
+        h('p', { class: 'note', text: 'VaR 95: son bir yılın günlük getirilerinde en kötü %5\'lik eşik (tarihsel simülasyon). Başlığa tıklayarak sıralayın.' }))));
+  lineChart(rc, [{ name: 'Resesyon olasılığı', color: '--down', pts: toPts(G.recession.d, G.recession.v) }], { height: 220, fy: v => '%' + fnum(v, 0), ft: v => '%' + fnum(v, 1), refs: [{ v: 30 }], zero: true });
+  lineChart(br, [{ name: 'Genişlik', color: '--brand', pts: toPts(G.breadth.d, G.breadth.v) }], { height: 220, fy: v => '%' + fnum(v, 0), ft: v => '%' + fnum(v, 1), refs: [{ v: 40 }, { v: 60 }] });
+}
+
+/* ---------- pairs ---------- */
+let pairSel = 0;
+async function renderPairs(el) {
+  const P = await labGet('pairs.json');
+  if (!P || !P.pairs.length) { el.replaceChildren(h('div', { class: 'empty', text: 'Çift bulunamadı.' })); return; }
+  const list = P.pairs.map((p, i) => ({ ...p, i, az: Math.abs(p.z) }));
+  const chart = h('div'), title = h('h3');
+  const show = p => {
+    pairSel = p.i; title.textContent = `${p.a} / ${p.b}: makasın z-skoru (son 1 yıl, haftalık)`;
+    if (!p.zh) { chart.replaceChildren(h('p', { class: 'mut', text: 'Bu çift için geçmiş saklanmadı (yalnızca |z| en büyük 80 çift).' })); return; }
+    lineChart(chart, [{ name: 'z-skoru', color: '--brand', pts: toPts(p.zh.d, p.zh.v) }], { height: 220, fy: v => fnum(v, 1), ft: v => fnum(v, 2), refs: [{ v: 2 }, { v: -2 }], zero: true });
+  };
+  el.replaceChildren(
+    h('div', { class: 'card' }, title, chart,
+      h('p', { class: 'note', text: 'z > +2: A, B\'ye göre tarihsel olarak pahalı; z < −2: ucuz. Makas = log(A) − β × log(B). Bir satıra tıklayınca grafik değişir.' })),
+    h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, `${list.length} eşbütünleşik çift (${fnum(P.tested, 0)} çift test edildi)`),
+      sortTable(list, [
+        { k: 'a', t: 'Çift', l: 1, f: p => h('span', null, h('b', { class: 'sym', text: `${p.a} / ${p.b}` })), sv: p => p.a },
+        { k: 'industry', t: 'Alt sektör', l: 1, f: p => h('span', { class: 'secn', style: 'max-width:220px', text: p.industry }) },
+        { k: 'az', t: '|z| bugün', f: p => h('span', { class: Math.abs(p.z) >= 2 ? (p.z > 0 ? 'neg' : 'pos') : '', text: (p.z > 0 ? '+' : '') + fnum(p.z, 2) }) },
+        { k: 'halfLife', t: 'Yarı ömür (gün)', f: p => fnum(p.halfLife, 0) }, { k: 'corr', t: 'Korelasyon', f: p => fnum(p.corr, 2) },
+        { k: 'beta', t: 'Hedge oranı β', f: p => fnum(p.beta, 2) }, { k: 'adf', t: 'ADF t', f: p => fnum(p.adf, 2), sv: p => -p.adf },
+      ], 'az', -1, { onclick: show })),
+    h('p', { class: 'note', text: `Yöntem: ${fdate(P.window.start)} – ${fdate(P.window.end)} günlük log fiyatlar; aynı GICS alt sektöründeki her çift için en küçük kareler hedge oranı ve Engle-Granger testi (ADF t < ${String(P.critical).replace('.', ',')}, %5). Getiri korelasyonu ≥ 0,5, yarı ömür 2-120 gün. Bu kadar çok çift test edildiğinde %5 düzeyinde bir kısmı tesadüfen geçer; eşbütünleşme ileride bozulabilir. Bu bir tarama aracıdır, işlem sinyali değildir.` }));
+  show(list[Math.min(pairSel, list.length - 1)]);
+}
+
+const LAB_RENDER = { portfolio: renderPortfolio, backtest: renderBacktest, options: renderOptions, earnings: renderEarnings, regime: renderRegime, pairs: renderPairs };
+
+/* ---------- dossier extras: risk, options, earnings ---------- */
+Object.assign(PANELS, {
+  risk(d, el) {
+    const k = d.risk;
+    if (!k) { el.replaceChildren(h('p', { class: 'mut', text: 'Risk verisi yok.' })); return; }
+    const ddBox = h('div'), bBox = h('div');
+    el.replaceChildren(
+      h('div', { class: 'kf' }, [['VaR 95 (1 gün)', fpct(k.var95)], ['CVaR 95 (1 gün)', fpct(k.cvar95)], ['3 yılın en büyük düşüşü', fpct(k.mdd3)], ['Zirveden uzaklık', fpct(k.ddNow)],
+        ['Sortino (1 yıl)', fnum(k.sortino, 2)], ['SPY korelasyonu', fnum(k.corrSpy, 2)]].map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
+      h('h3', null, 'Zirveden düşüş (haftalık, 5 yıl)'), ddBox, h('h3', null, '63 günlük kayan beta (SPY\'a göre)'), bBox,
+      h('p', { class: 'note', text: 'VaR 95: son bir yılın günlük getirilerinde en kötü %5\'lik eşik; CVaR o kötü günlerin ortalaması. Kaynak: düzeltilmiş kapanışlar.' }));
+    if (d.weekly) { let peak = 0; lineChart(ddBox, [{ name: 'Düşüş', color: '--down', pts: toPts(d.weekly.d, d.weekly.c).map(p => { peak = Math.max(peak, p[1]); return [p[0], p[1] / peak - 1]; }) }], { height: 160, fy: v => fpct(v, 0), ft: v => fpct(v, 1), zero: true }); }
+    if (k.betaRoll) lineChart(bBox, [{ name: 'Beta', color: '--brand', pts: toPts(k.betaRoll.d, k.betaRoll.v) }], { height: 160, fy: v => fnum(v, 1), ft: v => fnum(v, 2), refs: [{ v: 1 }] });
+  },
+  opsiyon(d, el) {
+    const o = d.options;
+    el.replaceChildren(
+      h('div', { class: 'kf' }, [['IV 30 gün', fpct(o.iv30)], ['Gerçekleşen 30 gün', fpct(o.rv30)], ['IV / gerçekleşen', fnum(o.ivRv, 2)], ['Eğim (put90 − call110)', fpct(o.skew)],
+        ['Put/call hacim', fnum(o.pcVol, 2)], ['Put/call açık pozisyon', fnum(o.pcOi, 2)], ['Bilanço beklenen hareket', isNum(o.expMove) ? '±' + fpct(o.expMove) : '–'], ['Vade', `${fdate(o.exp30)} (${o.days30} gün)`]]
+        .map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
+      isNum(o.expMove) ? h('p', null, `Opsiyon piyasası ${fdate(o.earnDate)} bilançosu için yaklaşık ±${fpct(o.expMove)} hareket fiyatlıyor (${fdate(o.earnExp)} vadeli başabaş straddle).`) : null,
+      h('p', { class: 'note', text: `Kaynak: Yahoo opsiyon zincirleri, gecikmeli; ${fdate(o.date)}.` }));
+  },
+  bilanco(d, el) {
+    const ev = d.earnings || [];
+    const c = h('div');
+    el.replaceChildren(c, h('div', { class: 'ftable' }, h('table', null,
+      h('thead', null, h('tr', null, ['Tarih', 'Zaman', 'Beklenti', 'Gerçekleşen', 'Sürpriz', 'Tepki', 'SPY\'a göre', '20 gün kayma'].map((t, i) => h('th', { class: i < 2 ? 'l' : '' }, t)))),
+      h('tbody', null, ev.map(e => h('tr', null, h('td', { class: 'l num', text: e.d }), h('td', { class: 'l mut', text: e.time }), h('td', { class: 'num', text: fnum(e.est, 2) }), h('td', { class: 'num', text: fnum(e.eps, 2) }),
+        h('td', { class: 'num ' + cls(e.surprise), text: fsign(e.surprise) }), h('td', { class: 'num ' + cls(e.r1), text: fsign(e.r1) }), h('td', { class: 'num ' + cls(e.ab1), text: fsign(e.ab1) }), h('td', { class: 'num ' + cls(e.drift20), text: fsign(e.drift20) })))))),
+      h('p', { class: 'note', text: 'Tepki: açıklamanın fiyatlandığı günün getirisi (kapanış sonrası açıklamalarda ertesi gün). Kayma: tepki gününden 20 işlem günü sonrasına SPY\'a göre fark.' }));
+    const evr = ev.slice().reverse();
+    barChart(c, evr.map(e => e.d.slice(2, 7)), [{ name: 'HBK sürprizi', color: '--s1', v: evr.map(e => e.surprise) }, { name: 'Tepki (SPY\'a göre)', color: '--s2', v: evr.map(e => e.ab1) }], { height: 180, fy: v => fpct(v, 0), ft: v => fsign(v, 1) });
+  },
+});
+
 const RENDER = {
   map: () => { renderMap(); rerender.add(renderMap); },
   explore: () => { renderScreens(); drawScatter(); rerender.add(drawScatter); },
-  list: renderRegister, macro: renderMacro, factors: renderFactors, health: renderHealth,
+  lab: renderLab, list: renderRegister, macro: renderMacro, factors: renderFactors, health: renderHealth,
 };
 const done = {};
 function selectTab(k) {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === k));
-  ['map', 'explore', 'list', 'macro', 'factors', 'health'].forEach(t => $('#t-' + t).hidden = t !== k);
+  ['map', 'explore', 'lab', 'list', 'macro', 'factors', 'health'].forEach(t => $('#t-' + t).hidden = t !== k);
   $('#hero').hidden = k !== 'map';
   if (!done[k]) { done[k] = 1; RENDER[k](); } else rerender.forEach(f => f());
   try { localStorage.setItem('abd-tab', k); } catch (e) {}
