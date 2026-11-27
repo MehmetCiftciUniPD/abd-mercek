@@ -21,7 +21,14 @@ from common import DATA, load, num
 
 OUT = DATA / 'ai-analyses.json'
 API = 'https://openrouter.ai/api/v1/chat/completions'
-MODELS = ['nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia/nemotron-3.5-super-vl:free']
+MODELS = ['nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia/nemotron-3.5-super-vl:free', 'google/gemma-4-31b-it:free']
+
+
+class ProviderError(Exception):
+    """OpenRouter answered without choices (an error object inside a 200 response)."""
+    def __init__(self, code, message):
+        super().__init__(f'{code} {message}')
+        self.code, self.message = code, message
 FIELDS = [('revenue', 'Hasılat'), ('grossProfit', 'Brüt kâr'), ('operating', 'Faaliyet kârı'), ('ebitda', 'FAVÖK'),
           ('netIncome', 'Net kâr'), ('eps', 'Seyreltilmiş HBK'), ('assets', 'Toplam varlıklar'), ('equity', 'Özkaynak'),
           ('debt', 'Toplam finansal borç'), ('cash', 'Nakit ve kısa vadeli yatırımlar'), ('ocf', 'İşletme nakit akışı'),
@@ -89,10 +96,13 @@ def ask(key, model, text):
     body = {'model': model, 'temperature': 0.2, 'max_tokens': 8000, 'reasoning': {'effort': 'low', 'exclude': True},
             'messages': [{'role': 'user', 'content': text}]}
     req = urllib.request.Request(API, json.dumps(body).encode(), {'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=180) as resp:
+    with urllib.request.urlopen(req, timeout=150) as resp:
         reply = json.load(resp)
     if reply.get('usage', {}).get('cost'):
         raise SystemExit('Ücretli yanıt döndü; durduruldu.')
+    if not reply.get('choices'):
+        err = reply.get('error') or {}
+        raise ProviderError(err.get('code', '?'), str(err.get('message') or reply)[:200])
     choice = reply['choices'][0]
     return (choice['message'].get('content') or '').strip(), reply.get('model') or model, choice.get('finish_reason')
 
@@ -145,8 +155,14 @@ def main():
                     print('Günlük ücretsiz istek sınırı doldu.', flush=True)
                     return
                 continue
-            except OSError as e:
-                print(f'{s} · {model} · {e}', flush=True)
+            except ProviderError as e:
+                print(f'{s} · {model} · sağlayıcı hatası {e.code}: {e.message}', flush=True)
+                if str(e.code) == '429' and 'per-day' in e.message:
+                    print('Günlük ücretsiz istek sınırı doldu.', flush=True)
+                    return
+                continue
+            except (OSError, ValueError, KeyError) as e:
+                print(f'{s} · {model} · {type(e).__name__}: {str(e)[:160]}', flush=True)
                 continue
             if usable(answer, finish):
                 break
