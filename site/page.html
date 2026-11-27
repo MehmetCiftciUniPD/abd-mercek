@@ -1,221 +1,341 @@
 <title>ABD Mercek</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
-/* Layout: the BIST Mercek ledger desk, for the S&P 500. Left, the register as one dense
-   sortable table; right, the open company's file. Other tabs: macro (FRED), factors
-   (Fama-French), sectors and data health. */
+/* "Night session": a dark-first market terminal. Home is a market map (treemap) of the S&P 500;
+   Explore is a value/quality scatter with ready-made screens; each company opens as a dossier
+   that slides in from the right. Light theme is a selected variant, not an automatic flip. */
 :root {
-  --bg: #f1f4f6; --surface: #ffffff; --sunk: #e8edf1;
-  --ink: #0f1f2a; --ink2: #44566a; --muted: #6d7d8b; --line: #d5dde4; --grid: #e6ebef;
-  --accent: #0b5c6e; --accent-ink: #ffffff; --accent-soft: #dcecef;
-  --pos: #2a78d6; --neg: #eb6834;
-  --warn-bg: #fff3d4; --warn-ink: #654500; --warn-line: #e6c56a;
-  --good: #12703f; --good-bg: #dff3e7; --bad: #b3261e; --bad-bg: #fbe4e1;
+  --bg: #f4f2ee; --bg2: #ebe8e1; --surface: #ffffff; --raise: #faf9f6;
+  --ink: #16181d; --ink2: #4a4f5a; --muted: #7a7f89; --line: #dcd8cf; --grid: #ebe8e1;
+  --brand: #b7791f; --brand-ink: #ffffff; --brand-soft: #f6ead3; --glow: transparent;
+  --up: #2370cd; --down: #dc3c3d; --mid: #e6e4df; --up-t: #1b64be; --down-t: #c22f30;
   --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
-  --bench: #8a99a6;
-  --display: "IBM Plex Sans Condensed", "Arial Narrow", Arial, sans-serif;
-  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --bench: #8d918f; --good: #0f7a2a; --good-bg: #e2f3e5; --bad: #b42a2b; --bad-bg: #fbe5e3; --warn-bg: #fff1cf; --warn-ink: #6b4a00;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0d1418; --surface: #151d23; --sunk: #1c262d;
-    --ink: #e7eef2; --ink2: #b4c1cb; --muted: #8696a2; --line: #2a3740; --grid: #222e36;
-    --accent: #62c3d6; --accent-ink: #052028; --accent-soft: #173039;
-    --pos: #3987e5; --neg: #d95926;
-    --warn-bg: #33270a; --warn-ink: #f2d68d; --warn-line: #6b5415;
-    --good: #62d39a; --good-bg: #12301f; --bad: #f08a7d; --bad-bg: #3a1714;
+    --bg: #080b12; --bg2: #0d121c; --surface: #111723; --raise: #161e2c;
+    --ink: #eef1f6; --ink2: #b3bccb; --muted: #7d889a; --line: #222c3c; --grid: #1a2230;
+    --brand: #f5b544; --brand-ink: #1a1203; --brand-soft: #2a2110; --glow: rgb(245 181 68 / 0.12);
+    --up: #338ced; --down: #eb6263; --mid: #2a3140; --up-t: #6aabf1; --down-t: #f08a8a;
     --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
-    --bench: #7d8c98;
+    --bench: #7d889a; --good: #53c556; --good-bg: #10291a; --bad: #f08a8a; --bad-bg: #331516; --warn-bg: #2e2408; --warn-ink: #f5d58a;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0d1418; --surface: #151d23; --sunk: #1c262d;
-  --ink: #e7eef2; --ink2: #b4c1cb; --muted: #8696a2; --line: #2a3740; --grid: #222e36;
-  --accent: #62c3d6; --accent-ink: #052028; --accent-soft: #173039;
-  --pos: #3987e5; --neg: #d95926;
-  --warn-bg: #33270a; --warn-ink: #f2d68d; --warn-line: #6b5415;
-  --good: #62d39a; --good-bg: #12301f; --bad: #f08a7d; --bad-bg: #3a1714;
+  --bg: #080b12; --bg2: #0d121c; --surface: #111723; --raise: #161e2c;
+  --ink: #eef1f6; --ink2: #b3bccb; --muted: #7d889a; --line: #222c3c; --grid: #1a2230;
+  --brand: #f5b544; --brand-ink: #1a1203; --brand-soft: #2a2110; --glow: rgb(245 181 68 / 0.12);
+  --up: #338ced; --down: #eb6263; --mid: #2a3140; --up-t: #6aabf1; --down-t: #f08a8a;
   --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
-  --bench: #7d8c98;
+  --bench: #7d889a; --good: #53c556; --good-bg: #10291a; --bad: #f08a8a; --bad-bg: #331516; --warn-bg: #2e2408; --warn-ink: #f5d58a;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--body); }
-.wrap { max-width: 1560px; margin: 0 auto; padding-block: 20px 40px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 420px; pointer-events: none; z-index: -1;
+  background: radial-gradient(60% 100% at 15% 0%, var(--glow), transparent 70%); }
 button, input, select { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+a { color: var(--brand); }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.pos { color: var(--pos); } .neg { color: var(--neg); } .mut { color: var(--muted); }
+.pos { color: var(--up-t); } .neg { color: var(--down-t); } .mut { color: var(--muted); }
+.wrap { max-width: 1480px; margin: 0 auto;
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
 
-.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; }
-.brand h1 { font: 700 30px/1 var(--display); letter-spacing: -0.01em; margin: 0; }
-.brand p { margin: 6px 0 0; color: var(--ink2); max-width: 70ch; }
-.theme { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
-.facts { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 16px 0 0; padding: 12px 0; border-block: 1px solid var(--line); }
-.facts div { display: flex; gap: 8px; align-items: baseline; }
-.facts b { font: 500 16px var(--mono); }
-.facts span { color: var(--ink2); font-size: 13px; }
+/* top bar */
+.bar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line); }
+.bar .in { max-width: 1480px; margin: 0 auto; display: flex; align-items: center; gap: 18px; height: 56px;
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+.logo { display: flex; align-items: center; gap: 10px; font: 700 18px var(--display); letter-spacing: -0.02em; white-space: nowrap; }
+.logo svg { width: 26px; height: 26px; }
+.logo small { font: 500 11px var(--mono); color: var(--muted); letter-spacing: 0.06em; }
+.nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; }
+.nav button { background: none; border: 0; border-radius: 8px; padding: 7px 12px; cursor: pointer; font: 600 14px var(--display); color: var(--muted); white-space: nowrap; }
+.nav button:hover { color: var(--ink); }
+.nav button[aria-selected="true"] { color: var(--ink); background: var(--raise); box-shadow: inset 0 -2px 0 var(--brand); }
+.iconbtn { background: var(--raise); border: 1px solid var(--line); border-radius: 8px; width: 36px; height: 36px; cursor: pointer; display: grid; place-items: center; flex: none; }
+.find { position: relative; }
+.find input { background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px 7px 30px; width: 190px; }
+.find::before { content: "⌕"; position: absolute; left: 10px; top: 6px; color: var(--muted); }
+.sugg { position: absolute; top: 40px; right: 0; width: 300px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.25); padding: 4px; z-index: 30; }
+.sugg button { display: flex; gap: 10px; width: 100%; text-align: left; background: none; border: 0; padding: 7px 8px; border-radius: 6px; cursor: pointer; }
+.sugg button:hover, .sugg button.on { background: var(--raise); }
+.sugg b { font: 600 13px var(--mono); min-width: 54px; }
 
-.tabs { display: flex; gap: 2px; margin: 14px 0 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; cursor: pointer;
-  font: 600 15px var(--display); color: var(--ink2); white-space: nowrap; }
-.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+/* ticker tape */
+.tape { overflow: hidden; border-bottom: 1px solid var(--line); background: var(--bg2); }
+.tape .track { display: flex; width: max-content; animation: tape 120s linear infinite; }
+.tape:hover .track { animation-play-state: paused; }
+.tape button { background: none; border: 0; padding: 7px 16px; font: 500 12.5px var(--mono); color: var(--ink2); cursor: pointer; white-space: nowrap; border-right: 1px solid var(--line); }
+.tape button b { color: var(--ink); margin-right: 6px; }
+@keyframes tape { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .tape .track { animation: none; } .tape { overflow-x: auto; } }
 
-.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0 10px; }
-.controls input[type=search], .controls select { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; min-width: 0; }
-.controls input[type=search] { flex: 1 1 200px; max-width: 300px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; cursor: pointer; font-size: 13px; color: var(--ink2); }
-.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.count { color: var(--muted); font-size: 13px; margin-left: auto; }
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 2fr); gap: 16px; margin: 22px 0 18px; }
+.idx { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; position: relative; overflow: hidden; }
+.idx .k { font: 600 12px var(--mono); color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+.idx .v { font: 600 40px/1.1 var(--display); letter-spacing: -0.02em; margin-top: 4px; }
+.idx .c { font: 500 15px var(--mono); }
+.idx .chart { margin: 8px -6px -6px; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-content: stretch; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; min-width: 0; }
+.tile .k { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .v { font: 600 22px/1.2 var(--display); }
+.tile .c { font: 500 12px var(--mono); color: var(--muted); }
+.breadth { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; margin-top: 8px; }
+.breadth i { display: block; }
 
-.desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-.desk.open { grid-template-columns: minmax(0, 1fr) minmax(0, 600px); }
-.reg { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: auto; max-height: calc(100vh - 120px); }
+/* headings and controls */
+.sect { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; margin: 6px 0 12px; }
+.sect h2 { font: 700 26px/1.1 var(--display); letter-spacing: -0.02em; margin: 0; }
+.sect p { margin: 4px 0 0; color: var(--ink2); max-width: 70ch; }
+.seg { display: inline-flex; background: var(--raise); border: 1px solid var(--line); border-radius: 9px; padding: 2px; flex-wrap: wrap; }
+.seg button { background: none; border: 0; padding: 5px 10px; font-size: 12.5px; cursor: pointer; color: var(--ink2); border-radius: 7px; }
+.seg button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); font-weight: 600; }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+select, .ctl input[type=search] { background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 0; }
+.ctl label { font-size: 12.5px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+
+/* treemap */
+.map { position: relative; height: min(68vh, 720px); min-height: 420px; background: var(--bg); border-radius: 12px; overflow: hidden; user-select: none; }
+.map .sec { position: absolute; border: 1px solid var(--bg); }
+.map .sec > span { position: absolute; left: 0; right: 0; top: 0; height: 18px; padding: 1px 6px; font: 600 11px var(--display); letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--ink2); background: var(--bg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map .t { position: absolute; border: 1px solid var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  overflow: hidden; cursor: pointer; line-height: 1.1; text-align: center; transition: filter .12s; }
+.map .t:hover, .map .t:focus-visible { filter: brightness(1.18); outline: 2px solid var(--ink); outline-offset: -2px; z-index: 2; }
+.map .t b { font: 600 var(--fs, 12px) var(--display); }
+.map .t i { font: 500 calc(var(--fs, 12px) * 0.78) var(--mono); font-style: normal; opacity: 0.92; }
+.scale { display: flex; align-items: center; gap: 8px; font: 500 11.5px var(--mono); color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+.scale .ramp { display: flex; height: 10px; border-radius: 3px; overflow: hidden; width: 220px; }
+.scale .ramp i { flex: 1; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 8px 11px; font-size: 12.5px; box-shadow: 0 12px 30px rgb(0 0 0 / 0.28); white-space: nowrap; z-index: 40; }
+.tip .d { color: var(--muted); font-family: var(--mono); margin-bottom: 3px; font-size: 11.5px; }
+.tip .h { font: 600 14px var(--display); }
+.tip .r { display: flex; gap: 14px; align-items: center; justify-content: space-between; }
+.tip .r b { font: 500 12px var(--mono); }
+.key { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; }
+
+/* sector strip */
+.sbars { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 6px 22px; margin-top: 18px; }
+.sbar { display: grid; grid-template-columns: 140px 1fr 62px; align-items: center; gap: 10px; font-size: 13px; cursor: pointer; padding: 3px 0; border: 0; background: none; text-align: left; }
+.sbar .track { position: relative; height: 10px; }
+.sbar .track::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line); }
+.sbar .track i { position: absolute; top: 0; height: 10px; border-radius: 3px; }
+.sbar .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink2); }
+
+/* explore */
+.xp { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+.scatter { position: relative; }
+.scatter svg { display: block; width: 100%; }
+.qlabel { font: 600 11px var(--display); letter-spacing: 0.06em; text-transform: uppercase; fill: var(--muted); }
+.screens { display: grid; gap: 10px; align-content: start; }
+.screen { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; text-align: left; cursor: pointer; width: 100%; }
+.screen[aria-pressed="true"] { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; }
+.screen .t { display: flex; justify-content: space-between; font: 600 14px var(--display); }
+.screen .t span { font: 500 12px var(--mono); color: var(--muted); }
+.screen p { margin: 2px 0 6px; font-size: 12px; color: var(--muted); }
+.screen .syms { display: flex; flex-wrap: wrap; gap: 4px; }
+.pill { font: 500 11.5px var(--mono); background: var(--raise); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; color: var(--ink2); }
+
+/* list */
+.reg { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: auto; max-height: calc(100vh - 170px); }
 table { border-collapse: collapse; width: 100%; }
+th, td { padding: 6px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
+th.l, td.l { text-align: left; }
 .reg table { font-size: 13px; }
-th, td { padding: 5px 9px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
-th:first-child, td:first-child, th.l, td.l { text-align: left; }
-.reg thead th { position: sticky; top: 0; background: var(--sunk); color: var(--ink2); font: 600 12px var(--body); cursor: pointer; user-select: none; z-index: 1; }
-.reg thead th[aria-sort="descending"]::after { content: " ↓"; } .reg thead th[aria-sort="ascending"]::after { content: " ↑"; }
-.desk.open .hide-s { display: none; }
-.reg tbody tr { cursor: pointer; } .reg tbody tr:hover { background: var(--accent-soft); }
-.reg tbody tr.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.reg thead th { position: sticky; top: 0; background: var(--raise); color: var(--muted); font: 600 11.5px var(--body); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; z-index: 1; }
+.reg thead th[aria-sort="descending"]::after { content: " ↓"; color: var(--brand); } .reg thead th[aria-sort="ascending"]::after { content: " ↑"; color: var(--brand); }
+.reg tbody tr { cursor: pointer; } .reg tbody tr:hover { background: var(--raise); }
 .sym { font: 600 13px var(--mono); }
 .cname { max-width: 220px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
-.sec { color: var(--muted); max-width: 150px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
+.secn { color: var(--muted); max-width: 150px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
 .meter { display: inline-flex; align-items: center; gap: 6px; }
 .meter i { display: inline-block; width: 44px; height: 6px; background: var(--grid); border-radius: 3px; overflow: hidden; }
-.meter i b { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
-.tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 4px; background: var(--sunk); color: var(--ink2); }
-.tag.good { background: var(--good-bg); color: var(--good); } .tag.bad { background: var(--bad-bg); color: var(--bad); }
-.tag.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.meter i b { display: block; height: 100%; background: var(--brand); border-radius: 3px; }
+.tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 4px; background: var(--raise); color: var(--ink2); border: 1px solid var(--line); }
+.tag.good { background: var(--good-bg); color: var(--good); border-color: transparent; } .tag.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+.tag.warn { background: var(--warn-bg); color: var(--warn-ink); border-color: transparent; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--raise); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; cursor: pointer; font-size: 12.5px; color: var(--ink2); }
+.chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); font-weight: 600; }
+.count { color: var(--muted); font-size: 12.5px; margin-left: auto; }
 
-.file { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; position: sticky; top: 12px;
-  max-height: calc(100vh - 24px); overflow: auto; }
-.file h2 { font: 700 24px/1.1 var(--display); margin: 0; }
-.file .sub { color: var(--ink2); margin: 4px 0 0; font-size: 13px; }
-.fhead { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
-.close { background: var(--sunk); border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
-.quote { display: flex; gap: 12px; align-items: baseline; margin: 10px 0 4px; flex-wrap: wrap; }
-.quote b { font: 500 26px var(--mono); }
-.kf { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 12px 0; }
-.kf div { background: var(--sunk); border-radius: 6px; padding: 6px 9px; }
+/* dossier drawer */
+.scrim { position: fixed; inset: 0; background: rgb(0 0 0 / 0.45); z-index: 50; opacity: 0; transition: opacity .2s; }
+.scrim.on { opacity: 1; }
+.dossier { position: fixed; top: 0; right: 0; bottom: 0; width: min(760px, 100vw); background: var(--bg); border-left: 1px solid var(--line); z-index: 51;
+  overflow-y: auto; transform: translateX(100%); transition: transform .25s cubic-bezier(.2,.8,.2,1); box-shadow: -20px 0 60px rgb(0 0 0 / 0.35); }
+.dossier.on { transform: none; }
+@media (prefers-reduced-motion: reduce) { .dossier, .scrim { transition: none; } }
+.dhead { position: relative; padding: 22px 24px 18px; background: linear-gradient(160deg, var(--brand-soft), var(--bg) 70%); border-bottom: 1px solid var(--line); }
+.dhead .tk { font: 700 64px/0.9 var(--display); letter-spacing: -0.04em; }
+.dhead h2 { font: 600 19px var(--display); margin: 8px 0 2px; }
+.dhead .sub { color: var(--ink2); font-size: 13px; }
+.dhead .px { display: flex; gap: 12px; align-items: baseline; margin-top: 12px; flex-wrap: wrap; }
+.dhead .px b { font: 600 30px var(--display); }
+.dhead .close { position: absolute; right: 18px; top: 18px; }
+.rings { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 16px; }
+.ring { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11.5px; color: var(--muted); width: 74px; }
+.ring svg { width: 60px; height: 60px; }
+.ring text { font: 600 17px var(--display); fill: var(--ink); }
+.dbody { padding: 16px 24px 40px; }
+.kf { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; margin: 4px 0 14px; }
+.kf div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
 .kf span { display: block; font-size: 11px; color: var(--muted); }
 .kf b { font: 500 14px var(--mono); }
-.subtabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 14px 0 10px; }
-.subtabs button { background: var(--sunk); border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 13px; color: var(--ink2); }
-.subtabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
-.panel h3, .card h3 { font: 600 16px var(--display); margin: 14px 0 6px; }
-.panel p { margin: 6px 0; }
+.subtabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 16px 0 10px; border-bottom: 1px solid var(--line); }
+.subtabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 7px 10px; cursor: pointer; font: 600 13.5px var(--display); color: var(--muted); }
+.subtabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brand); }
+#fpanel h3, .card h3 { font: 600 16px var(--display); margin: 14px 0 6px; }
+#fpanel p { margin: 6px 0; }
 .ftable { font-size: 12.5px; overflow-x: auto; }
-.ftable th { color: var(--ink2); font-weight: 600; background: var(--sunk); }
+.ftable th { color: var(--muted); font-weight: 600; background: var(--raise); }
 .note { font-size: 12px; color: var(--muted); margin: 8px 0; }
 .ai h4 { font: 600 15px var(--display); margin: 14px 0 4px; } .ai ul { margin: 0; padding-left: 18px; } .ai li { margin: 2px 0; }
-.sig { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; font-size: 13px; }
+.sig { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 12px; font-size: 13px; }
 .news li { margin: 6px 0; } .news small { color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 
+/* charts */
 .chart { position: relative; margin: 6px 0; }
 .chart svg { display: block; width: 100%; overflow: visible; }
 .chart .axis text { fill: var(--muted); font: 11px var(--mono); }
 .chart .gridl { stroke: var(--grid); stroke-width: 1; }
 .chart .zero { stroke: var(--muted); stroke-width: 1; }
 .chart .hair { stroke: var(--ink2); stroke-width: 1; }
-.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
-  padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.12); white-space: nowrap; z-index: 5; }
-.tip .d { color: var(--muted); font-family: var(--mono); margin-bottom: 2px; }
-.tip .r { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-.tip .r b { font: 500 12px var(--mono); }
-.key { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink2); margin: 4px 0; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.seg button { background: var(--surface); border: 0; padding: 3px 9px; font-size: 12px; cursor: pointer; color: var(--ink2); }
-.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
-.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 
+/* other tabs */
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; margin-top: 14px; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
 .card h3 { margin-top: 0; }
 .mgroup { margin-top: 18px; }
 .mgroup h3 { font: 600 17px var(--display); margin: 0 0 8px; }
 .mcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.mcard { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; text-align: left; }
-.mcard[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.mcard { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; text-align: left; }
+.mcard[aria-pressed="true"] { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
 .mcard .l { font-size: 12.5px; color: var(--ink2); min-height: 2.4em; }
-.mcard .v { font: 500 20px var(--mono); }
-.mcard .c { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+.mcard .v { font: 600 21px var(--display); }
+.mcard .c { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
 .mcard svg { width: 100%; height: 30px; display: block; margin-top: 4px; }
 .checks li { margin: 6px 0; list-style: none; } .checks { padding: 0; }
 .bar-in { display: inline-block; height: 8px; border-radius: 2px; vertical-align: middle; }
-footer { margin-top: 26px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 12px; }
-.more { margin: 10px; background: var(--sunk); border: 0; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 14px; }
 .empty { color: var(--muted); padding: 30px; text-align: center; }
+.more { margin: 10px; background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
 
-@media (max-width: 1100px) {
-  .desk.open { grid-template-columns: minmax(0, 1fr); }
-  .file { position: fixed; inset: 0; z-index: 20; border-radius: 0; max-height: none; border: 0;
-    padding: max(14px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 30px max(16px, env(safe-area-inset-left, 0px)); }
-  .reg { max-height: none; }
+@media (max-width: 1000px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .xp { grid-template-columns: minmax(0, 1fr); }
+  .find input { width: 140px; }
 }
 @media (max-width: 640px) {
-  .brand h1 { font-size: 25px; }
-  .count { margin-left: 0; width: 100%; }
-  .cname { max-width: 130px; }
+  .bar .in { gap: 10px; }
+  .logo small, .find, .logo > span { display: none; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile .v { font-size: 19px; }
+  .sect h2 { font-size: 22px; }
+  .map { height: 560px; }
+  .dhead .tk { font-size: 48px; }
+  .dhead, .dbody { padding-left: 16px; padding-right: 16px; }
   .hide-s { display: none; }
+  .cname { max-width: 130px; }
+  .count { margin-left: 0; width: 100%; }
+  .sbar { grid-template-columns: 110px 1fr 56px; }
+  .rings { gap: 4px; justify-content: space-between; }
+  .ring { width: 62px; } .ring svg { width: 52px; height: 52px; }
 }
 </style>
 
-<div class="wrap">
-  <header class="top">
-    <div class="brand">
-      <h1>ABD Mercek</h1>
-      <p>S&amp;P 500 şirketlerinin fiyatı, mali tabloları, skor kartı, Fama-French faktör maruziyeti ve FRED makro göstergeleri. Veriler ücretsiz kaynaklardan (yfinance, pandas-datareader) her gün yenilenir.</p>
+<header class="bar">
+  <div class="in">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="14" r="10" fill="none" stroke="var(--brand)" stroke-width="3"/><path d="M21.5 21.5 L29 29" stroke="var(--brand)" stroke-width="3.5" stroke-linecap="round"/><path d="M8 17 L12 12 L15 15 L20 9" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>ABD Mercek <small>S&amp;P 500</small></span>
     </div>
-    <button class="theme" id="theme" type="button" aria-label="Temayı değiştir">◐ Tema</button>
-  </header>
-  <div class="facts" id="facts"></div>
-  <nav class="tabs" role="tablist" id="tabs">
-    <button role="tab" data-tab="co" aria-selected="true">Şirketler</button>
-    <button role="tab" data-tab="macro" aria-selected="false">Makro</button>
-    <button role="tab" data-tab="factors" aria-selected="false">Faktörler</button>
-    <button role="tab" data-tab="sectors" aria-selected="false">Sektörler</button>
-    <button role="tab" data-tab="health" aria-selected="false">Veri sağlığı</button>
-  </nav>
+    <nav class="nav" role="tablist" id="tabs">
+      <button role="tab" data-tab="map" aria-selected="true">Harita</button>
+      <button role="tab" data-tab="explore" aria-selected="false">Keşfet</button>
+      <button role="tab" data-tab="list" aria-selected="false">Liste</button>
+      <button role="tab" data-tab="macro" aria-selected="false">Makro</button>
+      <button role="tab" data-tab="factors" aria-selected="false">Faktörler</button>
+      <button role="tab" data-tab="health" aria-selected="false">Veri</button>
+    </nav>
+    <div class="find"><input type="search" id="find" placeholder="Hisse bul… ( / )" aria-label="Hisse bul" autocomplete="off"><div class="sugg" id="sugg" hidden></div></div>
+    <button class="iconbtn" id="theme" type="button" aria-label="Temayı değiştir" title="Tema"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+  </div>
+</header>
+<div class="tape" id="tape" aria-label="Büyük şirketlerin günlük değişimi"></div>
 
-  <section id="t-co">
-    <div class="controls">
-      <input type="search" id="q" placeholder="Sembol veya şirket ara" aria-label="Ara">
-      <select id="sector" aria-label="Sektör"><option value="">Tüm sektörler</option></select>
-      <select id="view" aria-label="Görünüm">
-        <option value="genel">Görünüm: Genel</option>
-        <option value="deger">Görünüm: Değerleme</option>
-        <option value="kalite">Görünüm: Kalite ve bilanço</option>
-        <option value="getiri">Görünüm: Getiri ve risk</option>
-      </select>
-      <div class="chips" id="chips"></div>
-      <span class="count" id="count"></span>
+<div class="wrap">
+  <section class="hero" id="hero"></section>
+
+  <section id="t-map">
+    <div class="sect">
+      <div><h2>Piyasa haritası</h2><p>Her kutu bir şirket; büyüklük piyasa değeri, renk seçilen ölçü. Bir kutuya tıklayınca şirket dosyası açılır.</p></div>
+      <div class="ctl"><span class="seg" id="mapMetric"></span></div>
     </div>
-    <div class="desk" id="desk">
-      <div class="reg" id="register"><div class="empty">Yükleniyor…</div></div>
-      <aside class="file" id="file" hidden></aside>
+    <div class="map" id="map"></div>
+    <div class="scale" id="scale"></div>
+    <div class="sbars" id="sbars"></div>
+  </section>
+
+  <section id="t-explore" hidden>
+    <div class="sect">
+      <div><h2>Keşfet</h2><p>Her nokta bir şirket, büyüklüğü piyasa değeri. Eksenleri değiştirin, bir taramayı seçin, noktaya tıklayın.</p></div>
+      <div class="ctl">
+        <label>Yatay <select id="xk"></select></label>
+        <label>Dikey <select id="yk"></select></label>
+        <select id="xsec" aria-label="Sektör"><option value="">Tüm sektörler</option></select>
+      </div>
+    </div>
+    <div class="xp">
+      <div class="panel"><div class="scatter" id="scatter"></div></div>
+      <div class="screens" id="screens"></div>
     </div>
   </section>
+
+  <section id="t-list" hidden>
+    <div class="sect">
+      <div><h2>Tüm şirketler</h2><p>Sütun başlığına tıklayarak sıralayın.</p></div>
+      <div class="ctl">
+        <input type="search" id="q" placeholder="Sembol veya şirket" aria-label="Listede ara">
+        <select id="sector" aria-label="Sektör"><option value="">Tüm sektörler</option></select>
+        <select id="view" aria-label="Görünüm">
+          <option value="genel">Genel</option><option value="deger">Değerleme</option>
+          <option value="kalite">Kalite ve bilanço</option><option value="getiri">Getiri ve risk</option>
+        </select>
+      </div>
+    </div>
+    <div class="ctl" style="margin-bottom:10px"><div class="chips" id="chips"></div><span class="count" id="count"></span></div>
+    <div class="reg" id="register"><div class="empty">Yükleniyor…</div></div>
+  </section>
+
   <section id="t-macro" hidden></section>
   <section id="t-factors" hidden></section>
-  <section id="t-sectors" hidden></section>
   <section id="t-health" hidden></section>
 
   <footer id="foot">
     Kaynaklar: Yahoo Finance (yfinance), FRED ve Kenneth R. French Data Library (pandas-datareader), S&amp;P 500 üye listesi (Wikipedia).
     İsteğe bağlı ikinci kaynaklar: Finnhub, Alpha Vantage, Tiingo, Twelve Data, Polygon/Massive, marketstack, Alpaca, Nasdaq Data Link.
-    Yapay zekâ analizleri yalnızca bu sayfadaki verilerden üretilir. Yatırım tavsiyesi değildir. <span id="stamp"></span>
+    Yapay zekâ analizleri yalnızca bu sitedeki verilerden üretilir. Yatırım tavsiyesi değildir. <span id="stamp"></span>
   </footer>
 </div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="dossier" id="file" aria-label="Şirket dosyası" hidden></aside>
 
 <script>
 (() => {
@@ -256,6 +376,7 @@ const css = name => getComputedStyle(document.documentElement).getPropertyValue(
 
 /* ---------- theme ---------- */
 const root = document.documentElement;
+root.dataset.theme = 'dark'; // dark-first; the toggle remembers a choice
 try { const t = localStorage.getItem('abd-theme'); if (t) root.dataset.theme = t; } catch (e) {}
 $('#theme').addEventListener('click', () => {
   const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
@@ -421,7 +542,7 @@ const meter = v => isNum(v) ? h('span', { class: 'meter' }, h('i', null, h('b', 
 const COLS = {
   s: { t: 'Sembol', l: 1, f: r => h('span', { class: 'sym', text: r.s }) },
   n: { t: 'Şirket', l: 1, f: r => h('span', { class: 'cname', title: r.n, text: r.n }) },
-  sec: { t: 'Sektör', l: 1, hide: 1, f: r => h('span', { class: 'sec', text: sec(r.sec) }) },
+  sec: { t: 'Sektör', l: 1, hide: 1, f: r => h('span', { class: 'secn', text: sec(r.sec) }) },
   close: { t: 'Fiyat $', f: r => fnum(r.close, 2) },
   d1: { t: 'Gün', c: 1, f: r => fsign(r.d1) }, w1: { t: '1 hafta', c: 1, f: r => fsign(r.w1) }, m1: { t: '1 ay', c: 1, f: r => fsign(r.m1) },
   ytd: { t: 'Yılbaşı', c: 1, f: r => fsign(r.ytd) }, y1: { t: '1 yıl', c: 1, f: r => fsign(r.y1) },
@@ -490,13 +611,18 @@ function renderRegister() {
   box.replaceChildren(list.length ? h('table', null, thead, tbody) : h('div', { class: 'empty', text: 'Bu süzgece uyan şirket yok.' }));
 }
 
-/* ---------- company file ---------- */
+/* ---------- company dossier (slide-over) ---------- */
 const cache = {};
+let lastFocus = null;
 async function openFile(sym, push = true) {
   openSym = sym;
-  document.querySelectorAll('#register tr.sel').forEach(t => t.classList.remove('sel'));
-  const tr = document.querySelector(`#register tr[data-s="${CSS.escape(sym)}"]`); if (tr) tr.classList.add('sel');
-  const box = $('#file'); box.hidden = false; $('#desk').classList.add('open');
+  const box = $('#file'), scrim = $('#scrim');
+  if (box.hidden) {
+    lastFocus = document.activeElement;
+    box.hidden = false; scrim.hidden = false;
+    requestAnimationFrame(() => { box.classList.add('on'); scrim.classList.add('on'); });
+    document.body.style.overflow = 'hidden';
+  }
   box.replaceChildren(h('div', { class: 'empty', text: 'Yükleniyor…' }));
   if (push) history.replaceState(null, '', '#' + encodeURIComponent(sym));
   try {
@@ -504,19 +630,36 @@ async function openFile(sym, push = true) {
     if (openSym === sym) renderFile(d);
   } catch (e) { box.replaceChildren(h('div', { class: 'empty', text: 'Şirket dosyası yüklenemedi.' })); }
 }
-function closeFile() { openSym = null; $('#file').hidden = true; $('#desk').classList.remove('open'); history.replaceState(null, '', location.pathname); document.querySelectorAll('#register tr.sel').forEach(t => t.classList.remove('sel')); }
-addEventListener('keydown', e => { if (e.key === 'Escape' && openSym) closeFile(); });
+function closeFile() {
+  if (!openSym) return;
+  openSym = null;
+  const box = $('#file'), scrim = $('#scrim');
+  box.classList.remove('on'); scrim.classList.remove('on');
+  setTimeout(() => { if (!openSym) { box.hidden = true; scrim.hidden = true; box.replaceChildren(); } }, 260);
+  document.body.style.overflow = '';
+  history.replaceState(null, '', location.pathname);
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+$('#scrim').addEventListener('click', closeFile);
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && openSym) closeFile();
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('#find').focus(); }
+});
+
+function ring(label, v) {
+  const r = 25, c = 2 * Math.PI * r, svg = s('svg', { viewBox: '0 0 60 60', role: 'img', 'aria-label': `${label}: ${isNum(v) ? v : 'yok'}` });
+  svg.append(s('circle', { cx: 30, cy: 30, r, fill: 'none', stroke: css('--grid'), 'stroke-width': 6 }));
+  if (isNum(v)) svg.append(s('circle', { cx: 30, cy: 30, r, fill: 'none', stroke: css('--brand'), 'stroke-width': 6, 'stroke-linecap': 'round',
+    'stroke-dasharray': `${c * v / 100} ${c}`, transform: 'rotate(-90 30 30)' }));
+  const t = s('text', { x: 30, y: 36, 'text-anchor': 'middle' }); t.textContent = isNum(v) ? v : '–'; svg.append(t);
+  return h('div', { class: 'ring' }, svg, label);
+}
 
 function renderFile(d) {
   const box = $('#file'), p = d.price || {}, sc = d.score || {}, info = d.info || {};
   const kf = (label, value, c) => h('div', null, h('span', { text: label }), h('b', { class: c || '', text: value }));
   const tgt = info.targetMeanPrice;
-  box.replaceChildren(
-    h('div', { class: 'fhead' },
-      h('div', null, h('h2', null, d.s + ' · ', info.longName || d.m.name), h('p', { class: 'sub', text: `${sec(d.m.sector)} · ${d.m.industry} · ${d.m.hq}` })),
-      h('button', { class: 'close', type: 'button', onclick: closeFile, 'aria-label': 'Kapat' }, '✕')),
-    h('div', { class: 'quote' }, h('b', { text: fnum(p.close, 2) + ' $' }), h('span', { class: 'num ' + cls(p.d1), text: fsign(p.d1, 2) }),
-      h('span', { class: 'mut', text: `${fdate(p.date)} kapanışı · ` }), h('a', { href: `https://finance.yahoo.com/quote/${d.m.yahoo}`, target: '_blank', rel: 'noopener' }, 'Yahoo')),
+  const body = h('div', { class: 'dbody' },
     h('div', { class: 'kf' },
       kf('Piyasa değeri $', fmoney(sc.mcap)), kf('F/K', fnum(sc.pe)), kf('İleri F/K', fnum(info.forwardPE)), kf('FD/FAVÖK', fnum(sc.evEbitda)),
       kf('FCF getirisi', fpct(sc.fcfYield)), kf('Temettü getirisi', fpct(sc.divYield)), kf('Beta (1 yıl)', fnum(p.beta, 2)),
@@ -525,17 +668,26 @@ function renderFile(d) {
       kf('Sonraki bilanço', d.nextEarnings && d.nextEarnings[0] ? fdate(d.nextEarnings[0]) : '–')),
     h('div', { id: 'pchart' }),
     h('div', { class: 'subtabs', role: 'tablist' }),
-    h('div', { class: 'panel', id: 'fpanel' }),
-  );
+    h('div', { id: 'fpanel' }));
+  box.replaceChildren(
+    h('div', { class: 'dhead' },
+      h('button', { class: 'iconbtn close', type: 'button', onclick: closeFile, 'aria-label': 'Kapat' }, '✕'),
+      h('div', { class: 'tk', text: d.s }),
+      h('h2', { text: info.longName || d.m.name }),
+      h('div', { class: 'sub', text: `${sec(d.m.sector)} · ${d.m.industry} · ${d.m.hq}` }),
+      h('div', { class: 'px' }, h('b', { text: fnum(p.close, 2) + ' $' }), h('span', { class: 'num ' + cls(p.d1), text: fsign(p.d1, 2) }),
+        h('span', { class: 'mut', text: `${fdate(p.date)} kapanışı` }), h('a', { href: `https://finance.yahoo.com/quote/${d.m.yahoo}`, target: '_blank', rel: 'noopener' }, 'Yahoo ↗')),
+      h('div', { class: 'rings' }, ring('Değer', sc.value), ring('Kalite', sc.quality), ring('Momentum', sc.momentum), ring('Düşük oyn.', sc.lowVol), ring('Bileşik', sc.composite))),
+    body);
   priceChart(d);
   const tabs = [['ozet', 'Özet'], ['tablo', 'Mali tablolar'], ['skor', 'Skor kartı'], ['faktor', 'Faktörler'], ['analist', 'Analistler'],
-    ['ai', 'Yapay zekâ analizi'], ...(d.news && d.news.length ? [['haber', 'Haberler']] : [])];
+    ['ai', 'Yapay zekâ'], ...(d.news && d.news.length ? [['haber', 'Haberler']] : [])];
   const st = box.querySelector('.subtabs');
-  let cur = 'ozet';
-  const show = k => { cur = k; st.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === k)); PANELS[k](d, $('#fpanel')); };
+  const show = k => { st.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === k)); PANELS[k](d, $('#fpanel')); };
   tabs.forEach(([k, t]) => st.append(h('button', { role: 'tab', 'data-k': k, onclick: () => show(k) }, t)));
-  show(cur);
+  show('ozet');
   box.scrollTop = 0;
+  box.querySelector('.close').focus({ preventScroll: true });
 }
 
 function priceChart(d) {
@@ -550,12 +702,12 @@ function priceChart(d) {
     const own100 = own.map(p => [p[0], p[1] / b0 * 100]);
     const sp100 = bench.length ? bench.map(p => [p[0], p[1] / bench[0][1] * 100]) : [];
     const head = h('div', { class: 'row' },
-      h('span', { class: 'note', text: `Haftalık, temettü dahil; başlangıç = 100` }),
+      h('span', { class: 'note', text: 'Haftalık, temettü dahil; başlangıç = 100' }),
       h('span', { class: 'seg' }, [1, 3, 5].map(y => h('button', { type: 'button', 'aria-pressed': y === range, onclick: () => { range = y; draw(); } }, y + ' yıl'))));
     const c = h('div');
     wrap.replaceChildren(head, c);
-    lineChart(c, [{ name: d.s, color: '--s1', pts: own100 }, ...(sp100.length ? [{ name: 'S&P 500 (SPY)', color: '--bench', pts: sp100, dash: '4 3', width: 1.5 }] : [])],
-      { height: 200, label: `${d.s} ve S&P 500, ${range} yıl`, fy: v => fnum(v, 0), ft: v => fnum(v, 1) });
+    lineChart(c, [{ name: d.s, color: '--brand', pts: own100, width: 2.2 }, ...(sp100.length ? [{ name: 'S&P 500 (SPY)', color: '--bench', pts: sp100, dash: '4 3', width: 1.5 }] : [])],
+      { height: 210, label: `${d.s} ve S&P 500, ${range} yıl`, fy: v => fnum(v, 0), ft: v => fnum(v, 1) });
   };
   draw();
 }
@@ -681,7 +833,7 @@ const PANELS = {
 /* ---------- other tabs ---------- */
 async function renderMacro() {
   const el = $('#t-macro');
-  if (!MACRO) { el.replaceChildren(h('div', { class: 'empty', text: 'Yükleniyor…' })); try { MACRO = await (await fetch('macro.json')).json(); } catch (e) { el.replaceChildren(h('div', { class: 'empty', text: 'Makro veri yüklenemedi.' })); return; } }
+  if (!MACRO) { el.replaceChildren(h('div', { class: 'empty', text: 'Yükleniyor…' })); try { MACRO = await loadMacro(); if (!MACRO) throw 0; } catch (e) { el.replaceChildren(h('div', { class: 'empty', text: 'Makro veri yüklenemedi.' })); return; } }
   const S = MACRO.series;
   let sel = 'DGS10', range = 5;
   const rates = h('div'), detail = h('div'), title = h('h3'), segs = h('span', { class: 'seg' });
@@ -722,7 +874,7 @@ async function renderFactors() {
   const chart = h('div');
   const top = rows.filter(r => isNum(r.alpha)).sort((a, b) => b.alpha - a.alpha);
   const list = (title, arr) => h('div', { class: 'card' }, h('h3', null, title), h('div', { class: 'ftable' }, h('table', null, h('tbody', null, arr.map(r =>
-    h('tr', { style: 'cursor:pointer', onclick: () => { selectTab('co'); openFile(r.s); } }, h('td', { class: 'l sym', text: r.s }), h('td', { class: 'l' }, h('span', { class: 'cname', text: r.n })), h('td', { class: 'num ' + cls(r.alpha), text: fsign(r.alpha) })))))));
+    h('tr', { style: 'cursor:pointer', onclick: () => openFile(r.s) }, h('td', { class: 'l sym', text: r.s }), h('td', { class: 'l' }, h('span', { class: 'cname', text: r.n })), h('td', { class: 'num ' + cls(r.alpha), text: fsign(r.alpha) })))))));
   el.replaceChildren(
     h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', null, 'Faktör getirileri, kümülatif (5 yıl, başlangıç = 1)'), chart,
       h('p', { class: 'note', text: `Kaynak: Kenneth R. French Data Library, günlük faktörler (pandas-datareader). Kütüphane 1-2 ay gecikmeli yayınlanır; son veri ${fdate(F.window.end)}.` })),
@@ -737,32 +889,6 @@ async function renderFactors() {
 }
 const FDESC = { 'Mkt-RF': 'Piyasanın risksiz faiz üstü getirisi', SMB: 'Küçük şirketler eksi büyükler', HML: 'Düşük PD/DD eksi yüksek', RMW: 'Kârlı şirketler eksi zayıflar',
   CMA: 'Az yatırım yapanlar eksi çok yapanlar', Mom: 'Son 12 ayın kazananları eksi kaybedenleri' };
-
-function renderSectors() {
-  const el = $('#t-sectors'), B = DATA.benchmarks || {}, med = DATA.sectorMedians || {}, etf = DATA.sectorEtf || {};
-  const secs = Object.keys(med).sort((a, b) => ((B[etf[b]] || {}).y1 ?? -9) - ((B[etf[a]] || {}).y1 ?? -9));
-  const by = s => rows.filter(r => r.sec === s);
-  const avg = (arr, k) => { const v = arr.map(r => r[k]).filter(isNum); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-  const maxY = Math.max(...secs.map(s => Math.abs((B[etf[s]] || {}).y1 || 0)), 0.01);
-  el.replaceChildren(
-    h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', null, 'Sektörler: ETF getirisi ve üye medyanları'), h('div', { class: 'ftable' }, h('table', null,
-      h('thead', null, h('tr', null, ['Sektör', 'ETF', 'Üye', '1 ay', 'Yılbaşı', '1 yıl', '', 'F/K', 'FD/FAVÖK', 'ROIC', 'Faal. marjı', '3y büyüme', 'Ort. bileşik'].map((t, i) => h('th', { class: i < 2 || i === 6 ? 'l' : '' }, t)))),
-      h('tbody', null, secs.map(s => {
-        const b = B[etf[s]] || {}, m = med[s], w = Math.abs(b.y1 || 0) / maxY * 60;
-        return h('tr', { style: 'cursor:pointer', onclick: () => { $('#sector').value = s; selectTab('co'); renderRegister(); } },
-          h('td', { class: 'l', text: sec(s) }), h('td', { class: 'l num', text: etf[s] || '' }), h('td', { class: 'num', text: String(by(s).length) }),
-          ...['m1', 'ytd', 'y1'].map(k => h('td', { class: 'num ' + cls(b[k]), text: fsign(b[k]) })),
-          h('td', { class: 'l' }, h('span', { class: 'bar-in', style: `width:${w}px;background:var(${(b.y1 || 0) >= 0 ? '--pos' : '--neg'})` })),
-          h('td', { class: 'num', text: fnum(m.pe) }), h('td', { class: 'num', text: fnum(m.evEbitda) }), h('td', { class: 'num', text: fpct(m.roic) }),
-          h('td', { class: 'num', text: fpct(m.opMargin) }), h('td', { class: 'num', text: fsign(m.revCagr3) }), h('td', { class: 'num', text: fnum(avg(by(s), 'composite'), 0) }));
-      })))),
-      h('p', { class: 'note', text: 'Getiriler SPDR sektör ETF\'lerinin (temettü dahil) getirisidir; oranlar sektördeki S&P 500 üyelerinin medyanıdır (en az 5 değer). Satıra tıklamak şirket listesini o sektöre süzer.' })),
-    h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Diğer varlıklar'), h('div', { class: 'ftable' }, h('table', null,
-      h('thead', null, h('tr', null, ['Varlık', 'Kapanış', 'Gün', '1 ay', 'Yılbaşı', '1 yıl', 'Oynaklık'].map((t, i) => h('th', { class: i ? '' : 'l' }, t)))),
-      h('tbody', null, ['SPY', 'QQQ', 'IWM', 'TLT', 'GLD', 'UUP'].filter(k => B[k]).map(k => h('tr', null, h('td', { class: 'l', text: `${B[k].label}` }),
-        h('td', { class: 'num', text: fnum(B[k].close, 2) }), ...['d1', 'm1', 'ytd', 'y1'].map(p => h('td', { class: 'num ' + cls(B[k][p]), text: fsign(B[k][p]) })),
-        h('td', { class: 'num', text: fpct(B[k].vol, 0) }))))))));
-}
 
 function renderHealth() {
   const el = $('#t-health'), H = DATA.health, M = DATA.meta;
@@ -779,11 +905,275 @@ function renderHealth() {
         : h('p', { class: 'mut', text: 'Anahtar tanımlı değil; yalnızca ücretsiz kaynaklar kullanılıyor.' }))));
 }
 
-const RENDER = { co: () => {}, macro: renderMacro, factors: renderFactors, sectors: renderSectors, health: renderHealth };
+/* ---------- shared tooltip ---------- */
+const TIP = h('div', { class: 'tip', hidden: true });
+document.body.append(TIP);
+function tipAt(ev, kids) {
+  TIP.replaceChildren(...kids); TIP.hidden = false;
+  const pad = 14, w = TIP.offsetWidth, hh = TIP.offsetHeight;
+  let x = ev.clientX + pad, y = ev.clientY + pad;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
+  if (y + hh > innerHeight - 8) y = ev.clientY - hh - pad;
+  TIP.style.position = 'fixed'; TIP.style.left = Math.max(8, x) + 'px'; TIP.style.top = Math.max(8, y) + 'px';
+}
+const tipOff = () => { TIP.hidden = true; };
+const tipRow = (k, v, c) => h('div', { class: 'r' }, h('span', { class: 'mut', text: k }), h('b', { class: c || '', text: v }));
+
+/* ---------- diverging / sequential colour ---------- */
+// Returns: blue (up) <-> red (down) around a neutral grey; scores: one-hue ramp of the brand colour.
+function tint(v, max) {
+  if (!isNum(v)) return { bg: 'var(--grid)', fg: 'var(--muted)' };
+  const t = Math.min(Math.abs(v) / max, 1), pct = Math.round(18 + t * 82);
+  return { bg: `color-mix(in oklab, var(${v >= 0 ? '--up' : '--down'}) ${t < 0.04 ? 0 : pct}%, var(--mid))`, fg: t > 0.45 ? '#fff' : 'var(--ink)' };
+}
+function seqTint(v) {
+  if (!isNum(v)) return { bg: 'var(--grid)', fg: 'var(--muted)' };
+  return { bg: `color-mix(in oklab, var(--brand) ${Math.round(8 + v * 0.92)}%, var(--mid))`, fg: v > 55 ? 'var(--brand-ink)' : 'var(--ink)' };
+}
+
+/* ---------- hero ---------- */
+function renderHero() {
+  const B = DATA.benchmarks || {}, spy = B.SPY || {}, hist = DATA.benchHistory && DATA.benchHistory.SPY;
+  const up = rows.filter(r => (r.d1 || 0) > 0).length, dn = rows.filter(r => (r.d1 || 0) < 0).length, fl = rows.length - up - dn;
+  const chart = h('div');
+  const idx = h('div', { class: 'idx' },
+    h('div', { class: 'k', text: `S&P 500 · SPY · ${fdate(DATA.meta.asOf)}` }),
+    h('div', { class: 'v', text: fnum(spy.close, 2) + ' $' }),
+    h('div', { class: 'c' }, h('span', { class: cls(spy.d1), text: fsign(spy.d1, 2) + ' gün' }), h('span', { class: 'mut', text: '  ·  ' }),
+      h('span', { class: cls(spy.ytd), text: fsign(spy.ytd) + ' yılbaşı' }), h('span', { class: 'mut', text: '  ·  ' }), h('span', { class: cls(spy.y1), text: fsign(spy.y1) + ' 1 yıl' })),
+    chart);
+  const tile = (k, v, c, extra) => h('div', { class: 'tile' }, h('div', { class: 'k', text: k }), h('div', { class: 'v', text: v }), h('div', { class: 'c', text: c || '' }), extra || null);
+  const tiles = h('div', { class: 'tiles', id: 'mtiles' },
+    tile('Yükselen / düşen', `${up} / ${dn}`, `${fl} değişmedi`,
+      h('div', { class: 'breadth', role: 'img', 'aria-label': `${up} yükselen, ${dn} düşen` },
+        h('i', { style: `flex:${up};background:var(--up)` }), h('i', { style: `flex:${Math.max(fl, 0.001)};background:var(--mid)` }), h('i', { style: `flex:${dn};background:var(--down)` }))),
+    tile('Nasdaq 100 (QQQ)', fsign((B.QQQ || {}).d1, 2), `yılbaşı ${fsign((B.QQQ || {}).ytd)}`),
+    tile('Russell 2000 (IWM)', fsign((B.IWM || {}).d1, 2), `yılbaşı ${fsign((B.IWM || {}).ytd)}`),
+    tile('7 gün içinde bilanço', String(rows.filter(r => soon(r, 7)).length), 'şirket açıklayacak'));
+  $('#hero').replaceChildren(idx, tiles);
+  if (hist) {
+    const cut = new Date(); cut.setFullYear(cut.getFullYear() - 1);
+    lineChart(chart, [{ name: 'SPY', color: '--brand', pts: toPts(hist.d, hist.c).filter(p => p[0] >= cut), width: 2 }],
+      { height: 110, left: 40, label: 'S&P 500, son bir yıl', fy: v => fnum(v, 0), ft: v => fnum(v, 2) + ' $' });
+  }
+  // Macro tiles arrive with macro.json.
+  loadMacro().then(M => {
+    if (!M) return;
+    const S = M.series, add = [['VIXCLS', 'VIX'], ['DGS10', '10 yıl faiz'], ['T10Y2Y', '10y − 2y'], ['DFF', 'Fed faizi']];
+    for (const [id, label] of add) {
+      const x = S[id]; if (!x) continue;
+      const d = isNum(x.m1) ? x.value - x.m1 : null;
+      const el = tile(label, fnum(x.value, 2) + (x.unit === '%' ? '%' : ''), `1 ayda ${isNum(d) ? (d > 0 ? '+' : d < 0 ? '−' : '') + fnum(Math.abs(d), 2) : '–'}`);
+      el.title = `${x.label} · ${fdate(x.date)} · FRED ${id}`;
+      $('#mtiles').append(el);
+    }
+  });
+}
+let macroP;
+function loadMacro() { return macroP || (macroP = fetch('macro.json').then(r => r.json()).then(m => (MACRO = m)).catch(() => null)); }
+
+function renderTape() {
+  const top = rows.filter(r => isNum(r.mcap) && isNum(r.d1)).sort((a, b) => b.mcap - a.mcap).slice(0, 40);
+  const item = r => h('button', { type: 'button', onclick: () => openFile(r.s), tabindex: -1 }, h('b', { text: r.s }), fnum(r.close, 2) + ' ', h('span', { class: cls(r.d1), text: fsign(r.d1, 2) }));
+  $('#tape').replaceChildren(h('div', { class: 'track' }, top.map(item), top.map(item)));
+}
+
+/* ---------- market map (squarified treemap) ---------- */
+const MAP_METRICS = [['d1', 'Gün', 0.03], ['w1', '1 hafta', 0.06], ['m1', '1 ay', 0.12], ['ytd', 'Yılbaşı', 0.4], ['y1', '1 yıl', 0.5], ['composite', 'Bileşik skor', null], ['value', 'Değer skoru', null]];
+let mapMetric = 'd1';
+function squarify(items, x, y, w, hgt) {
+  // items: [{v, ...}] sorted desc; returns [{item, x, y, w, h}]
+  const out = [], total = items.reduce((a, b) => a + b.v, 0);
+  if (!total) return out;
+  const scale = w * hgt / total;
+  let rest = items.map(it => ({ it, a: it.v * scale }));
+  while (rest.length) {
+    const short = Math.min(w, hgt);
+    let row = [rest[0]], best = worst(row, short), i = 1;
+    for (; i < rest.length; i++) {
+      const next = worst([...row, rest[i]], short);
+      if (next > best) break;
+      row.push(rest[i]); best = next;
+    }
+    const sum = row.reduce((a, b) => a + b.a, 0), thick = sum / short;
+    let off = 0;
+    for (const r of row) {
+      const len = r.a / thick;
+      if (w >= hgt) out.push({ item: r.it, x, y: y + off, w: thick, h: len });
+      else out.push({ item: r.it, x: x + off, y, w: len, h: thick });
+      off += len;
+    }
+    if (w >= hgt) { x += thick; w -= thick; } else { y += thick; hgt -= thick; }
+    rest = rest.slice(row.length);
+  }
+  return out;
+}
+function worst(row, short) {
+  const sum = row.reduce((a, b) => a + b.a, 0), mx = Math.max(...row.map(r => r.a)), mn = Math.min(...row.map(r => r.a));
+  return Math.max(short * short * mx / (sum * sum), sum * sum / (short * short * mn));
+}
+function renderMap() {
+  const box = $('#map'); if (!box.clientWidth) return;
+  const W = box.clientWidth, H = box.clientHeight, m = MAP_METRICS.find(x => x[0] === mapMetric);
+  const bySec = {};
+  rows.filter(r => isNum(r.mcap) && r.mcap > 0).forEach(r => (bySec[r.sec] = bySec[r.sec] || []).push(r));
+  const secs = Object.entries(bySec).map(([k, list]) => ({ k, list: list.sort((a, b) => b.mcap - a.mcap), v: list.reduce((a, b) => a + b.mcap, 0) })).sort((a, b) => b.v - a.v);
+  const frag = document.createDocumentFragment();
+  for (const S of squarify(secs, 0, 0, W, H)) {
+    const head = S.h > 60 && S.w > 50 ? 18 : 0;
+    const sdiv = h('div', { class: 'sec', style: `left:${S.x}px;top:${S.y}px;width:${S.w}px;height:${S.h}px` }, head ? h('span', { text: sec(S.item.k) }) : null);
+    frag.append(sdiv);
+    for (const T of squarify(S.item.list.map(r => ({ r, v: r.mcap })), S.x, S.y + head, S.w, S.h - head)) {
+      const r = T.item.r, v = r[mapMetric], col = m[2] ? tint(v, m[2]) : seqTint(v);
+      const big = T.w > 34 && T.h > 22, fs = Math.max(10, Math.min(26, Math.sqrt(T.w * T.h) / 5.2));
+      const t = h('div', { class: 't', tabindex: big ? 0 : -1, role: 'button', 'aria-label': `${r.s} ${r.n}, ${m[1]} ${m[2] ? fsign(v) : fnum(v, 0)}`,
+        style: `left:${T.x}px;top:${T.y}px;width:${T.w}px;height:${T.h}px;background:${col.bg};color:${col.fg};--fs:${fs}px` },
+        big ? h('b', { text: r.s }) : null, big && T.h > 34 ? h('i', { text: m[2] ? fsign(v) : fnum(v, 0) }) : null);
+      t.addEventListener('pointermove', ev => tipAt(ev, [h('div', { class: 'h', text: `${r.s} · ${r.n}` }), h('div', { class: 'd', text: sec(r.sec) }),
+        tipRow('Fiyat', fnum(r.close, 2) + ' $'), tipRow('Gün', fsign(r.d1, 2), cls(r.d1)), tipRow('1 ay', fsign(r.m1), cls(r.m1)), tipRow('Yılbaşı', fsign(r.ytd), cls(r.ytd)),
+        tipRow('Piyasa değeri', fmoney(r.mcap) + ' $'), tipRow('F/K', fnum(r.pe)), tipRow('Bileşik skor', fnum(r.composite, 0))]));
+      t.addEventListener('pointerleave', tipOff);
+      t.addEventListener('click', () => { tipOff(); openFile(r.s); });
+      t.addEventListener('keydown', e => { if (e.key === 'Enter') openFile(r.s); });
+      frag.append(t);
+    }
+  }
+  box.replaceChildren(frag);
+  // legend for the colour scale
+  const stops = m[2] ? [-1, -0.66, -0.33, 0, 0.33, 0.66, 1].map(f => tint(f * m[2], m[2]).bg) : [0, 25, 50, 75, 100].map(v => seqTint(v).bg);
+  $('#scale').replaceChildren(h('span', { text: m[2] ? fsign(-m[2], 0) : '0' }), h('span', { class: 'ramp' }, stops.map(c => h('i', { style: `background:${c}` }))),
+    h('span', { text: m[2] ? fsign(m[2], 0) : '100' }), h('span', { text: `· renk: ${m[1].toLowerCase()}${m[2] ? ' (uçlar kesilir)' : ' (S&P 500 içinde yüzdelik)'} · gri: veri yok` }));
+  renderSectorBars();
+}
+function renderSectorBars() {
+  const B = DATA.benchmarks || {}, etf = DATA.sectorEtf || {}, k = MAP_METRICS.find(x => x[0] === mapMetric)[2] ? mapMetric : 'd1';
+  const list = Object.keys(etf).map(s => ({ s, v: (B[etf[s]] || {})[k] })).filter(x => isNum(x.v)).sort((a, b) => b.v - a.v);
+  const mx = Math.max(...list.map(x => Math.abs(x.v)), 1e-4);
+  $('#sbars').replaceChildren(...list.map(x => h('button', { class: 'sbar', type: 'button', title: `${sec(x.s)} (${etf[x.s]}) listesini aç`,
+    onclick: () => { $('#sector').value = x.s; selectTab('list'); renderRegister(); } },
+    h('span', { class: 'n', text: `${sec(x.s)}` }),
+    h('span', { class: 'track' }, h('i', { style: `${x.v >= 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(x.v) / mx * 50}%;background:var(${x.v >= 0 ? '--up' : '--down'})` })),
+    h('span', { class: 'num ' + cls(x.v), text: fsign(x.v) }))));
+}
+
+/* ---------- explore: scatter + screens ---------- */
+const AXES = { value: ['Değer skoru', v => fnum(v, 0), 1], quality: ['Kalite skoru', v => fnum(v, 0), 1], momentum: ['Momentum skoru', v => fnum(v, 0), 1],
+  lowVol: ['Düşük oynaklık skoru', v => fnum(v, 0), 1], composite: ['Bileşik skor', v => fnum(v, 0), 1], y1: ['1 yıllık getiri', v => fsign(v, 0)],
+  ytd: ['Yılbaşından beri', v => fsign(v, 0)], pe: ['F/K', v => fnum(v, 0)], evEbitda: ['FD/FAVÖK', v => fnum(v, 0)], roic: ['ROIC', v => fpct(v, 0)],
+  fcfYield: ['FCF getirisi', v => fpct(v, 1)], revCagr3: ['3 yıllık hasılat büyümesi', v => fsign(v, 0)], vol: ['Yıllık oynaklık', v => fpct(v, 0)],
+  beta: ['Beta', v => fnum(v, 1)], alpha: ['Fama-French alfa', v => fsign(v, 0)], targetUpside: ['Analist hedefine uzaklık', v => fsign(v, 0)] };
+let xk = 'value', yk = 'quality', screen = null;
+const SCREENS = [
+  ['vq', 'Ucuz ve kaliteli', 'Değer ve kalite skorları 70 üstü', r => r.value >= 70 && r.quality >= 70, 'composite'],
+  ['magic', 'Greenblatt ilk 30', 'Yüksek kazanç getirisi + yüksek ROIC', r => r.greenblatt <= 30, 'greenblatt', 1],
+  ['f', 'Piotroski 8-9', 'Mali gücü iyileşen şirketler', r => r.fScore >= 8, 'mcap'],
+  ['mom', 'Momentum liderleri', 'Son 12-1 ayın en güçlüleri (ilk %10)', r => r.momentum >= 90, 'momentum'],
+  ['yield', 'Hissedar getirisi > %5', 'Temettü + geri alım / piyasa değeri', r => r.shareholderYield > 0.05, 'shareholderYield'],
+  ['risk', 'Bilanço alarmı', 'Altman Z < 1,8 veya net borç/FAVÖK > 4', r => (isNum(r.altmanZ) && r.altmanZ < 1.81) || r.netDebtEbitda > 4, 'mcap'],
+  ['earn', 'Bilançosu 14 gün içinde', 'Yaklaşan açıklamalar', r => soon(r, 14), 'ne', 1],
+];
+function renderScreens() {
+  $('#screens').replaceChildren(...SCREENS.map(([k, t, d, f, sk, asc]) => {
+    const list = rows.filter(f).sort((a, b) => { const x = a[sk], y = b[sk]; return x == null ? 1 : y == null ? -1 : (x < y ? -1 : x > y ? 1 : 0) * (asc ? 1 : -1); });
+    return h('button', { class: 'screen', type: 'button', 'aria-pressed': screen === k, onclick: () => { screen = screen === k ? null : k; renderScreens(); drawScatter(); } },
+      h('div', { class: 't' }, t, h('span', { text: `${list.length} şirket` })), h('p', { text: d }),
+      h('div', { class: 'syms' }, list.slice(0, 8).map(r => h('span', { class: 'pill', text: r.s }))));
+  }));
+}
+function drawScatter() {
+  const box = $('#scatter'); if (!box.clientWidth) return;
+  const W = box.clientWidth, H = Math.max(380, Math.min(620, W * 0.62)), m = { t: 30, r: 14, b: 40, l: 52 };
+  const secv = $('#xsec').value, scr = SCREENS.find(x => x[0] === screen);
+  const pts = rows.filter(r => isNum(r[xk]) && isNum(r[yk]));
+  const q = (arr, p) => { const a = arr.slice().sort((x, y) => x - y); return a[Math.floor(p * (a.length - 1))]; };
+  const xs = pts.map(r => r[xk]), ys = pts.map(r => r[yk]);
+  const pct = k => AXES[k][2];
+  const [x0, x1] = pct(xk) ? [0, 100] : [q(xs, 0.02), q(xs, 0.98)], [y0, y1] = pct(yk) ? [0, 100] : [q(ys, 0.02), q(ys, 0.98)];
+  const X = v => m.l + (Math.min(Math.max(v, x0), x1) - x0) / ((x1 - x0) || 1) * (W - m.l - m.r);
+  const Y = v => m.t + (1 - (Math.min(Math.max(v, y0), y1) - y0) / ((y1 - y0) || 1)) * (H - m.t - m.b);
+  const maxCap = Math.max(...pts.map(r => r.mcap || 0)), R = r => 2.5 + Math.sqrt((r.mcap || 0) / maxCap) * 16;
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': `${AXES[xk][0]} ve ${AXES[yk][0]} dağılımı` });
+  const ax = s('g', { class: 'axis' });
+  const ticks = (a, b) => { const st = niceStep((b - a) / 5), out = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) out.push(Math.abs(v) < st / 1e6 ? 0 : v); return out; };
+  ticks(y0, y1).forEach(v => { ax.append(s('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css('--grid') })); const t = s('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: css('--muted'), 'font-size': 11, 'font-family': css('--mono') }); t.textContent = AXES[yk][1](v); ax.append(t); });
+  ticks(x0, x1).forEach(v => { ax.append(s('line', { y1: m.t, y2: H - m.b, x1: X(v), x2: X(v), stroke: css('--grid') })); const t = s('text', { x: X(v), y: H - m.b + 16, 'text-anchor': 'middle', fill: css('--muted'), 'font-size': 11, 'font-family': css('--mono') }); t.textContent = AXES[xk][1](v); ax.append(t); });
+  const lx = s('text', { x: W - m.r, y: H - 6, 'text-anchor': 'end', fill: css('--ink2'), 'font-size': 12 }); lx.textContent = AXES[xk][0] + ' →';
+  const ly = s('text', { x: 4, y: 12, fill: css('--ink2'), 'font-size': 12 }); ly.textContent = '↑ ' + AXES[yk][0];
+  ax.append(lx, ly);
+  // quadrant guides at the medians (50 on percentile axes)
+  const mx = pct(xk) ? 50 : q(xs, 0.5), my = pct(yk) ? 50 : q(ys, 0.5);
+  ax.append(s('line', { x1: X(mx), x2: X(mx), y1: m.t, y2: H - m.b, stroke: css('--muted'), 'stroke-dasharray': '3 4' }),
+    s('line', { x1: m.l, x2: W - m.r, y1: Y(my), y2: Y(my), stroke: css('--muted'), 'stroke-dasharray': '3 4' }));
+  if (xk === 'value' && yk === 'quality') {
+    [['Ucuz ve kaliteli', W - m.r - 6, m.t + 14, 'end'], ['Pahalı ve kaliteli', m.l + 6, m.t + 14, 'start'], ['Ucuz ama zayıf', W - m.r - 6, H - m.b - 8, 'end'], ['Pahalı ve zayıf', m.l + 6, H - m.b - 8, 'start']]
+      .forEach(([t, x, y, a]) => { const e = s('text', { x, y, 'text-anchor': a, class: 'qlabel' }); e.textContent = t; ax.append(e); });
+  }
+  svg.append(ax);
+  const on = r => (!secv || r.sec === secv) && (!scr || scr[3](r));
+  const sorted = pts.slice().sort((a, b) => (on(a) - on(b)) || (b.mcap || 0) - (a.mcap || 0));
+  const brand = css('--brand'), dim = css('--muted'), surf = css('--surface');
+  const geo = [];
+  for (const r of sorted) {
+    const hit = on(r), cx = X(r[xk]), cy = Y(r[yk]), rr = R(r);
+    svg.append(s('circle', { cx, cy, r: rr, fill: hit ? brand : dim, 'fill-opacity': hit ? 0.78 : 0.16, stroke: surf, 'stroke-width': hit ? 1.5 : 0.5 }));
+    if (hit) geo.push([cx, cy, rr, r]);
+    if (hit && rr > 11) { const t = s('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 600, fill: css('--brand-ink'), 'pointer-events': 'none' }); t.textContent = r.s; svg.append(t); }
+  }
+  const ring = s('circle', { fill: 'none', stroke: css('--ink'), 'stroke-width': 2, visibility: 'hidden', 'pointer-events': 'none' });
+  svg.append(ring);
+  const pick = ev => {
+    const b = svg.getBoundingClientRect(), px = (ev.clientX - b.left) * W / b.width, py = (ev.clientY - b.top) * H / b.height;
+    let best = null, bd = 24 * 24;
+    for (const g of geo) { const d = (g[0] - px) ** 2 + (g[1] - py) ** 2 - g[2] * g[2]; if (d < bd) { bd = d; best = g; } }
+    return best;
+  };
+  svg.addEventListener('pointermove', ev => {
+    const g = pick(ev); if (!g) { ring.setAttribute('visibility', 'hidden'); tipOff(); svg.style.cursor = ''; return; }
+    const r = g[3]; svg.style.cursor = 'pointer';
+    ring.setAttribute('cx', g[0]); ring.setAttribute('cy', g[1]); ring.setAttribute('r', g[2] + 3); ring.setAttribute('visibility', 'visible');
+    tipAt(ev, [h('div', { class: 'h', text: `${r.s} · ${r.n}` }), h('div', { class: 'd', text: sec(r.sec) }),
+      tipRow(AXES[xk][0], AXES[xk][1](r[xk])), tipRow(AXES[yk][0], AXES[yk][1](r[yk])), tipRow('Piyasa değeri', fmoney(r.mcap) + ' $'), tipRow('1 yıl', fsign(r.y1), cls(r.y1))]);
+  });
+  svg.addEventListener('pointerleave', () => { ring.setAttribute('visibility', 'hidden'); tipOff(); });
+  svg.addEventListener('click', ev => { const g = pick(ev); if (g) { tipOff(); openFile(g[3].s); } });
+  const n = geo.length;
+  box.replaceChildren(svg, h('p', { class: 'note', text: `${n} şirket vurgulu${pct(xk) && pct(yk) ? '' : '; eksenler %2-%98 aralığına kırpıldı'}. Kesikli çizgiler medyan.` }));
+}
+
+/* ---------- finder ---------- */
+function setupFinder() {
+  const inp = $('#find'), box = $('#sugg'); let sel = 0, found = [];
+  const draw = () => {
+    const q = inp.value.trim().toLocaleLowerCase('tr');
+    if (!q) { box.hidden = true; return; }
+    found = rows.filter(r => r.s.toLowerCase().startsWith(q) || r.n.toLocaleLowerCase('tr').includes(q))
+      .sort((a, b) => (b.s.toLowerCase() === q) - (a.s.toLowerCase() === q) || (b.mcap || 0) - (a.mcap || 0)).slice(0, 8);
+    sel = Math.min(sel, Math.max(found.length - 1, 0));
+    box.replaceChildren(...(found.length ? found.map((r, i) => h('button', { type: 'button', class: i === sel ? 'on' : '', onmousedown: e => { e.preventDefault(); go(r); } },
+      h('b', { text: r.s }), h('span', { class: 'cname', text: r.n }))) : [h('div', { class: 'empty', style: 'padding:10px', text: 'Eşleşme yok' })]));
+    box.hidden = false;
+  };
+  const go = r => { inp.value = ''; box.hidden = true; inp.blur(); openFile(r.s); };
+  inp.addEventListener('input', () => { sel = 0; draw(); });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, found.length - 1); draw(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); draw(); e.preventDefault(); }
+    else if (e.key === 'Enter' && found[sel]) go(found[sel]);
+    else if (e.key === 'Escape') { box.hidden = true; inp.blur(); }
+  });
+  inp.addEventListener('blur', () => setTimeout(() => (box.hidden = true), 120));
+}
+
+const RENDER = {
+  map: () => { renderMap(); rerender.add(renderMap); },
+  explore: () => { renderScreens(); drawScatter(); rerender.add(drawScatter); },
+  list: renderRegister, macro: renderMacro, factors: renderFactors, health: renderHealth,
+};
 const done = {};
 function selectTab(k) {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === k));
-  ['co', 'macro', 'factors', 'sectors', 'health'].forEach(t => $('#t-' + t).hidden = t !== k);
+  ['map', 'explore', 'list', 'macro', 'factors', 'health'].forEach(t => $('#t-' + t).hidden = t !== k);
+  $('#hero').hidden = k !== 'map';
   if (!done[k]) { done[k] = 1; RENDER[k](); } else rerender.forEach(f => f());
   try { localStorage.setItem('abd-tab', k); } catch (e) {}
 }
@@ -791,24 +1181,26 @@ $('#tabs').addEventListener('click', e => { const b = e.target.closest('button')
 
 /* ---------- boot ---------- */
 (async () => {
-  try { DATA = await (await fetch('data.json')).json(); } catch (e) { $('#register').replaceChildren(h('div', { class: 'empty', text: 'Veri yüklenemedi.' })); return; }
+  try { DATA = await (await fetch('data.json')).json(); } catch (e) { $('#map').replaceChildren(h('div', { class: 'empty', text: 'Veri yüklenemedi.' })); return; }
   rows = DATA.rows;
-  const B = DATA.benchmarks || {}, spy = B.SPY || {};
-  const fact = (b, s, c) => h('div', null, h('b', { class: c || '', text: b }), h('span', { text: s }));
-  $('#facts').replaceChildren(
-    fact(fdate(DATA.meta.asOf), 'son kapanış'), fact(String(DATA.meta.count), 'S&P 500 üyesi'),
-    fact(fsign(spy.d1), 'S&P 500 gün', cls(spy.d1)), fact(fsign(spy.ytd), 'yılbaşından beri', cls(spy.ytd)), fact(fsign(spy.y1), '1 yıl', cls(spy.y1)),
-    fact(String(rows.filter(r => (r.d1 || 0) > 0).length) + ' / ' + String(rows.filter(r => (r.d1 || 0) < 0).length), 'yükselen / düşen'),
-    fact(String(rows.filter(r => soon(r, 7)).length), 'şirket 7 gün içinde bilanço açıklıyor'));
+  renderTape(); renderHero(); setupFinder();
+  $('#mapMetric').replaceChildren(...MAP_METRICS.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': k === mapMetric, onclick: e => {
+    mapMetric = k; $('#mapMetric').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); renderMap(); } }, t)));
   const secs = [...new Set(rows.map(r => r.sec))].sort((a, b) => sec(a).localeCompare(sec(b), 'tr'));
-  secs.forEach(x => $('#sector').append(h('option', { value: x }, sec(x))));
+  secs.forEach(x => { $('#sector').append(h('option', { value: x }, sec(x))); $('#xsec').append(h('option', { value: x }, sec(x))); });
+  for (const [id, val] of [['xk', xk], ['yk', yk]]) {
+    Object.entries(AXES).forEach(([k, a]) => $('#' + id).append(h('option', { value: k, selected: k === val }, a[0])));
+    $('#' + id).addEventListener('input', e => { if (id === 'xk') xk = e.target.value; else yk = e.target.value; drawScatter(); });
+  }
+  $('#xsec').addEventListener('input', drawScatter);
   CHIPS.forEach(([k, t]) => $('#chips').append(h('button', { class: 'chip', type: 'button', 'aria-pressed': k === chip, onclick: e => { chip = k; document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === e.currentTarget)); renderRegister(); } }, t)));
   ['q', 'sector', 'view'].forEach(id => $('#' + id).addEventListener('input', renderRegister));
   $('#stamp').textContent = `Son güncelleme: ${fdate(DATA.meta.pricesRetrieved)}.`;
-  renderRegister();
+  let start = 'map';
+  try { const t = localStorage.getItem('abd-tab'); if (t && RENDER[t]) start = t; } catch (e) {}
+  selectTab(start);
   const hash = decodeURIComponent(location.hash.slice(1));
   if (hash && rows.some(r => r.s === hash)) openFile(hash, false);
-  else { try { const t = localStorage.getItem('abd-tab'); if (t && t !== 'co' && RENDER[t]) selectTab(t); } catch (e) {} }
 })();
 })();
 </script>
