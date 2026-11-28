@@ -9,6 +9,14 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   `risk.py` → `backtest.py` → `pairs.py` → `earnings.py` → `options.py` → `providers.py` →
   `scorecard.py` → `ai-analyses.py` → `health.py` → `site.py`. `risk.py`, `backtest.py`, `pairs.py`
   ve `earnings.py` günlük kapanışları `.cache/close.pkl` dosyasından okur (`prices.py` yazar).
+- İki evren: S&P 500 (varsayılan) ve Nasdaq (S&P 500 dışı, ≥ 1 milyar $, `nasdaq-universe.py`).
+  Aynı betikler `MERCEK_UNIVERSE=nasdaq` ile Nasdaq için çalışır; o zaman evrene özgü dosyalar
+  `nasdaq-` önekiyle okunur ve yazılır (`common.fname`). Opsiyon, backtest, çiftler, rejim ve yapay
+  zekâ analizleri yalnızca S&P 500 içindir. Dolar dışı raporlayan şirketlerde değerleme oranı yoktur.
+- SEC: `insiders.py` (Form 4 açık piyasa alım/satımları) ve `institutions.py` (13F, tanınmış fonlar)
+  `SEC_USER_AGENT` ortam değişkenini ister (GitHub depo değişkeni). Bu değer iletişim e-postası
+  içerir; hiçbir dosyaya, loga ya da commit'e yazma.
+- İzleme listesi ve uyarılar tamamen tarayıcıda (`localStorage`) çalışır; sunucuya veri gitmez.
 - Quant Lab (sitede **Lab** sekmesi): portföy optimizasyonu tarayıcıda `lab/returns.json` ile yapılır
   (Ledoit-Wolf kovaryans, izdüşümlü gradyan). Backtest yalnızca fiyata dayalı kurallar içerir ve
   hayatta kalanlar yanlılığı uyarısı sitede gösterilir; bu uyarıları kaldırma.

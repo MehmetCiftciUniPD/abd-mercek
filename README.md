@@ -6,6 +6,19 @@ Fama-French 5 faktör + momentum maruziyeti, FRED makro göstergeleri ve yapay z
 şirket analizleri. [bist-mercek](https://github.com/MehmetCiftciUniPD/bist-mercek) projesinin ABD
 sürümüdür; aynı düzeni (Python toplayıcılar → `data/` → GitHub Pages) ve aynı ajanları kullanır.
 
+## Sekmeler
+
+Harita (S&P 500 ısı haritası) · İzleme (kendi listeniz ve uyarılar) · Nasdaq (S&P 500 dışı,
+≥ 1 milyar $) · Keşfet · Lab · Akıllı para (SEC içeriden alımlar ve 13F) · Liste · Makro ·
+Faktörler · Veri.
+
+## SEC verisi için bir kez yapılacak ayar
+
+İçeriden alımlar ve büyük fon (13F) verisi SEC EDGAR'dan gelir. SEC, otomatik isteklerde iletişim
+e-postası ister. **Settings → Secrets and variables → Actions → Variables → New repository
+variable**: ad `SEC_USER_AGENT`, değer `ABD Mercek adiniz@ornek.com` biçiminde. Değer koda
+yazılmaz; iş akışı yalnızca SEC'e gönderir. Tanımlı değilse bu iki bölüm boş kalır, gerisi çalışır.
+
 ## Quant Lab
 
 Sitenin **Lab** sekmesi altı araç içerir:
@@ -67,6 +80,9 @@ cd research
 python universe.py && python prices.py && python fundamentals.py && python macro.py && python factors.py
 python risk.py && python backtest.py && python pairs.py && python earnings.py && python options.py
 python providers.py && python scorecard.py && python health.py && python site.py
+# Nasdaq listesi
+python nasdaq-universe.py
+MERCEK_UNIVERSE=nasdaq python prices.py   # aynı şekilde fundamentals, factors, risk, earnings, scorecard
 cd ../site/dist && python3 -m http.server 8000
 ```
 

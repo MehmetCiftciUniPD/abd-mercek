@@ -68,6 +68,36 @@ jobs:
       - name: Opsiyon zincirleri, en büyük 100 şirket (yfinance)
         continue-on-error: true
         run: python research/options.py --top 100 --workers 2
+      - name: "Nasdaq: üye listesi (cumartesi)"
+        if: github.event.schedule == '41 6 * * 6' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        run: python research/nasdaq-universe.py
+      - name: "Nasdaq: fiyat, mali tablo, faktör, risk, bilanço, skor"
+        continue-on-error: true
+        env:
+          MERCEK_UNIVERSE: nasdaq
+        run: |
+          if [ ! -f data/nasdaq-universe.json ]; then echo "Nasdaq listesi yok"; exit 0; fi
+          python research/prices.py
+          python research/fundamentals.py --workers 2 --limit 150 || true
+          python research/factors.py || true
+          python research/risk.py || true
+          python research/earnings.py --workers 2 --limit 150 || true
+          python research/scorecard.py
+      - name: "SEC: içeriden alımlar (Form 4) ve büyük fonlar (13F)"
+        continue-on-error: true
+        env:
+          SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+        run: |
+          if [ -z "$SEC_USER_AGENT" ]; then
+            echo "::warning::SEC_USER_AGENT depo değişkeni tanımlı değil; SEC verisi alınmadı."
+            exit 0
+          fi
+          if [ -f data/insiders.json ]; then days=5; else days=45; fi
+          python research/insiders.py --days $days
+          if [ "${{ github.event.schedule }}" = '41 6 * * 6' ] || [ "${{ github.event_name }}" = 'workflow_dispatch' ] || [ ! -f data/institutions.json ]; then
+            python research/institutions.py
+          fi
       - name: İsteğe bağlı sağlayıcılar
         continue-on-error: true
         env:

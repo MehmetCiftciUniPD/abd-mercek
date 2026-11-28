@@ -28,29 +28,29 @@ def write(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, separators=(',', ':')))
 
 
-def main():
-    uni = load('universe.json')
-    prices = load('prices.json')
-    hist = load('price-history.json')
-    fund = (load('fundamentals.json') or {}).get('companies', {})
-    sc = load('scorecard.json') or {'companies': {}, 'sectorMedians': {}}
-    fx = load('factors.json') or {'companies': {}}
-    extras = load('extras.json') or {}
-    ai = load('ai-analyses.json') or {}
-    risk = (load('risk.json') or {}).get('companies', {})
-    opts = (load('options.json') or {}).get('companies', {})
-    earn = (load('earnings.json') or {}).get('companies', {})
-    if OUT.exists():
-        shutil.rmtree(OUT)
-    OUT.mkdir(parents=True)
+def build(u, extras, ai, opts, ins=None, inst=None):
+    """Rows for the register and one detail file per company, for one universe."""
+    L = lambda name: load(name, universe=u)
+    uni, prices, hist = L('universe.json'), L('prices.json'), L('price-history.json')
+    if not uni or not prices:
+        return None
+    fund = (L('fundamentals.json') or {}).get('companies', {})
+    sc = L('scorecard.json') or {'companies': {}, 'sectorMedians': {}}
+    fx = L('factors.json') or {'companies': {}}
+    risk = (L('risk.json') or {}).get('companies', {})
+    earn = (L('earnings.json') or {}).get('companies', {})
     rows = []
     for m in uni['members']:
         s = m['symbol']
+        if s not in prices['companies']:
+            continue
         p, c, f, x = prices['companies'].get(s, {}), sc['companies'].get(s, {}), fund.get(s, {}), fx['companies'].get(s, {})
         info = f.get('info', {})
         row = {'s': s, 'n': info.get('longName') or m['name'], 'sec': m['sector'], 'ind': m['industry']}
         row.update({k: p.get(k) for k in ROW_PRICE})
         row.update({k: c.get(k) for k in ROW_SCORE})
+        if row.get('mcap') is None and m.get('screenCap'):
+            row['mcap'] = m['screenCap']  # Nasdaq list value (millions) until the scorecard has one
         row['alpha'] = x.get('alpha')
         rk, op, ea = risk.get(s, {}), opts.get(s, {}), earn.get(s, {})
         row.update({'var95': rk.get('var95'), 'mdd3': rk.get('mdd3'), 'ddNow': rk.get('ddNow'), 'sortino': rk.get('sortino'),
@@ -59,20 +59,52 @@ def main():
         row['rec'] = info.get('recommendationKey')
         row['ne'] = (f.get('nextEarnings') or [None])[0]
         row['ai'] = s in ai
+        isum = ((ins or {}).get('companies') or {}).get(s) or {}
+        if isum:
+            row.update({'ib90': isum.get('buy90'), 'is90': isum.get('sell90'), 'icl': isum.get('cluster') or None})
+        fl = ((inst or {}).get('flows') or {}).get(s)
+        if fl:
+            row['fb'], row['fs'] = len(fl['buy']), len(fl['sell'])
+        if u != 'sp500':
+            row['u'] = u
         rows.append({k: v for k, v in row.items() if v is not None})
-        detail = {'s': s, 'm': m, 'summary': f.get('summary'), 'currency': f.get('currency'), 'info': info,
+        detail = {'s': s, 'u': u, 'm': m, 'summary': f.get('summary'), 'currency': f.get('currency'), 'info': info,
                   'annual': f.get('annual'), 'quarterly': f.get('quarterly'), 'ttm': f.get('ttm'),
                   'nextEarnings': f.get('nextEarnings'), 'epsEstimate': f.get('epsEstimate'), 'revenueEstimate': f.get('revenueEstimate'),
                   'ratings': f.get('ratings'), 'exDividendDate': f.get('exDividendDate'), 'fetched': f.get('fetched'),
                   'price': p, 'weekly': hist['companies'].get(s), 'score': c, 'factors': x,
                   'news': (extras.get('news') or {}).get(s), 'trends': (extras.get('trends') or {}).get(s),
-                  'analysis': ai.get(s), 'risk': risk.get(s), 'options': opts.get(s), 'earnings': ea.get('events')}
+                  'analysis': ai.get(s), 'risk': risk.get(s), 'options': opts.get(s), 'earnings': ea.get('events'),
+                  'insiders': [t for t in (ins or {}).get('tx', []) if t['s'] == s][:40] or None, 'insiderSum': isum or None,
+                  'funds': fl}
         write(OUT / 'co' / f'{s}.json', detail)
     meta = {'asOf': prices.get('asOf'), 'priceSource': prices.get('source'), 'pricesRetrieved': prices.get('retrieved'),
-            'fundRetrieved': (load('fundamentals.json') or {}).get('retrieved'), 'scoreGenerated': sc.get('generated'),
-            'factorWindow': fx.get('window'), 'universeRetrieved': uni.get('retrieved'), 'count': len(rows), 'aiCount': len(ai),
-            'providers': extras.get('providers') or {}}
-    write(OUT / 'data.json', {'meta': meta, 'rows': rows, 'benchmarks': prices.get('benchmarks'), 'sectorEtf': prices.get('sectorEtf'),
+            'fundRetrieved': (L('fundamentals.json') or {}).get('retrieved'), 'scoreGenerated': sc.get('generated'),
+            'factorWindow': fx.get('window'), 'universeRetrieved': uni.get('retrieved'), 'count': len(rows)}
+    return {'rows': rows, 'meta': meta, 'sc': sc, 'prices': prices, 'hist': hist, 'fx': fx, 'uni': uni}
+
+
+def main():
+    extras = load('extras.json') or {}
+    ai = load('ai-analyses.json') or {}
+    o = load('options.json') or {}
+    ins, inst = load('insiders.json'), load('institutions.json')
+    opts = o.get('companies', {})
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir(parents=True)
+    sp = build('sp500', extras, ai, opts, ins, inst)
+    meta = {**sp['meta'], 'aiCount': len(ai), 'providers': extras.get('providers') or {}, 'optionsGenerated': o.get('generated')}
+    prices, hist, sc, fx = sp['prices'], sp['hist'], sp['sc'], sp['fx']
+    nq = build('nasdaq', extras, ai, {}, ins, inst)
+    if nq:
+        meta['nasdaqCount'] = len(nq['rows'])
+        write(OUT / 'data-nasdaq.json', {'meta': {**nq['meta'], 'note': nq['uni'].get('note'), 'minCap': nq['uni'].get('minCap')},
+                                         'rows': nq['rows'], 'sectorMedians': nq['sc'].get('sectorMedians')})
+        r = load('returns.json', universe='nasdaq')
+        if r:
+            write(OUT / 'lab' / 'returns-nasdaq.json', r)
+    write(OUT / 'data.json', {'meta': meta, 'rows': sp['rows'], 'benchmarks': prices.get('benchmarks'), 'sectorEtf': prices.get('sectorEtf'),
                               'sectorMedians': sc.get('sectorMedians'), 'benchHistory': hist.get('benchmarks'),
                               'sentiment': extras.get('sentiment') or [], 'health': load('health.json')})
     if load('macro.json'):
@@ -82,20 +114,20 @@ def main():
     for name in ('returns.json', 'backtest.json', 'regime.json', 'pairs.json'):
         if load(name):
             write(OUT / 'lab' / name, load(name))
+    if ins:
+        write(OUT / 'lab' / 'insiders.json', {k: ins[k] for k in ('generated', 'source', 'keepDays', 'tx', 'companies')})
+    if inst:
+        write(OUT / 'lab' / 'institutions.json', inst)
     e = load('earnings.json')
     if e:
         write(OUT / 'lab' / 'earnings.json', {'generated': e['generated'], 'pooled': e.get('pooled')})
-    o = load('options.json')
-    if o:
-        meta['optionsGenerated'] = o.get('generated')
-        write(OUT / 'data.json', {**json.loads((OUT / 'data.json').read_text()), 'meta': meta})
     body = (ROOT / 'site' / 'page.html').read_text()
     (OUT / 'index.html').write_text(HEAD + body + '</body></html>')
     for f in (ROOT / 'site' / 'static').iterdir():
         shutil.copy(f, OUT / f.name)
     (OUT / '.nojekyll').write_text('')
     size = sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file())
-    print(f'{len(rows)} companies, site {size / 1e6:.1f} MB')
+    print(f"{len(sp['rows'])} S&P 500 + {len(nq['rows']) if nq else 0} Nasdaq companies, site {size / 1e6:.1f} MB")
 
 
 if __name__ == '__main__':

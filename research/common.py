@@ -9,20 +9,32 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'data'
 # The cache holds raw downloads and stays outside version control.
 CACHE = Path(os.environ.get('MERCEK_CACHE', ROOT / '.cache'))
+# Universe: 'sp500' (default) or 'nasdaq' (Nasdaq-listed companies outside the S&P 500).
+# Universe-specific files get a 'nasdaq-' prefix; shared files (macro, regime, extras) do not.
+UNIVERSE = os.environ.get('MERCEK_UNIVERSE', 'sp500')
+UNI_FILES = {'universe.json', 'prices.json', 'price-history.json', 'fundamentals.json', 'scorecard.json',
+             'factors.json', 'risk.json', 'returns.json', 'earnings.json'}
+CLOSE = CACHE / ('close.pkl' if UNIVERSE == 'sp500' else f'close-{UNIVERSE}.pkl')
+
+
+def fname(name, universe=None):
+    u = universe or UNIVERSE
+    return name if u == 'sp500' or name not in UNI_FILES else f'{u}-{name}'
 
 
 def now_iso():
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
-def load(name, default=None):
-    path = DATA / name
+def load(name, default=None, universe=None):
+    path = DATA / fname(name, universe)
     if not path.exists():
         return default
     return json.loads(path.read_text())
 
 
 def save(name, obj, indent=None):
+    name = fname(name)
     DATA.mkdir(exist_ok=True)
     tmp = DATA / (name + '.tmp')
     tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=indent, separators=None if indent else (',', ':')))

@@ -17,7 +17,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from common import CACHE, clean, load, now_iso, save
+from common import CLOSE, UNIVERSE, CACHE, clean, load, now_iso, save
 
 # Estrella-Mishkin / New York Fed: P(recession in 12 months) = N(a + b * spread)
 PROBIT_A, PROBIT_B = -0.5333, -0.6330
@@ -42,7 +42,7 @@ def pct_rank(series, value):
 
 
 def main():
-    close = pd.read_pickle(CACHE / 'close.pkl')
+    close = pd.read_pickle(CLOSE)
     members = load('universe.json')['members']
     spy = close['SPY'].dropna()
     daily = close.pct_change(fill_method=None)
@@ -83,6 +83,9 @@ def main():
     rets['SPY'] = [round(float(v), 4) for v in wr['SPY'].fillna(0).values]
     save('returns.json', {'generated': now_iso(), 'freq': 'haftalık (cuma)', 'dates': [d.date().isoformat() for d in wr.index], 'r': rets})
 
+    if UNIVERSE != 'sp500':
+        print(f'{len(out)} risk records, {len(rets)} return series ({UNIVERSE}; regime is S&P 500 only)')
+        return
     # Regime.
     macro = load('macro.json')['series']
     def hist(sid):

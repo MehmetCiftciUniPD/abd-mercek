@@ -14,7 +14,7 @@ import pandas as pd
 import pandas_datareader.data as web
 import yfinance as yf
 
-from common import CACHE, clean, load, now_iso, save
+from common import CLOSE, CACHE, clean, load, now_iso, save
 
 NAMES = {'Mkt-RF': 'Piyasa', 'SMB': 'Küçük ölçek', 'HML': 'Değer', 'RMW': 'Kârlılık', 'CMA': 'Muhafazakâr yatırım', 'Mom': 'Momentum'}
 WINDOW = 756  # about three years of trading days
@@ -31,7 +31,7 @@ def factor_frame():
 
 
 def closes():
-    path = CACHE / 'close.pkl'
+    path = CLOSE
     if path.exists():
         return pd.read_pickle(path)
     syms = [m['yahoo'] for m in load('universe.json')['members']]

@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
-from common import CACHE, clean, load, now_iso, save
+from common import CLOSE, CACHE, clean, load, now_iso, save
 
 
 def age_days(iso):
@@ -76,7 +76,7 @@ def main():
     members = load('universe.json')['members']
     by_y = {m['yahoo']: m['symbol'] for m in members}
     prev = (load('earnings.json') or {}).get('companies', {})
-    close = pd.read_pickle(CACHE / 'close.pkl')
+    close = pd.read_pickle(CLOSE)
     spy = close['SPY']
 
     def cache(y):

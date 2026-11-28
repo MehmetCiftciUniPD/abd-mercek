@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
-from common import CACHE, clean, load, now_iso, save
+from common import CLOSE, CACHE, clean, load, now_iso, save
 
 BENCH = {'SPY': 'S&P 500 (SPY)', 'QQQ': 'Nasdaq 100 (QQQ)', 'IWM': 'Russell 2000 (IWM)',
          'XLK': 'Teknoloji', 'XLF': 'Finans', 'XLV': 'Sağlık', 'XLY': 'Tüketici (döngüsel)', 'XLP': 'Tüketici (temel)',
@@ -96,7 +96,7 @@ def main():
     syms = [m['yahoo'] for m in members]
     close, volume = download(syms + list(BENCH), args.period)
     CACHE.mkdir(parents=True, exist_ok=True)
-    close.to_pickle(CACHE / 'close.pkl')  # daily closes for factors.py
+    close.to_pickle(CLOSE)  # daily closes for factors.py
     spy = close['SPY'].dropna()
     out, hist, gaps = {}, {}, []
     for m in members:

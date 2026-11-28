@@ -60,6 +60,15 @@ def main():
         d = load(name) or {}
         n = len(d.get(key, {}))
         check(label, n >= min_n, f'{n} şirket' + (f"; {len(d.get('gaps', []))} eksik" if d.get('gaps') else ''), warn_only=True)
+    nq = load('nasdaq-universe.json') or {}
+    if nq:
+        nqp = (load('prices.json', universe='nasdaq') or {}).get('companies', {})
+        nqf = (load('fundamentals.json', universe='nasdaq') or {}).get('companies', {})
+        n = len(nq.get('members', []))
+        check('Nasdaq kapsamı', len(nqp) >= 0.9 * n and len(nqf) >= 0.8 * n, f'{n} şirket; {len(nqp)} fiyatlı, {len(nqf)} mali tablolu', warn_only=True)
+    ins, inst = load('insiders.json'), load('institutions.json')
+    check('SEC içeriden alımlar', bool(ins), f"{len(ins['tx'])} işlem, son tarama {ins['generated'][:10]}" if ins else 'SEC_USER_AGENT eklenince gelir', warn_only=True)
+    check('SEC 13F', bool(inst), f"{len(inst['funds'])} fon, son dönem {inst['funds'][0]['period'] if inst['funds'] else '–'}" if inst else 'SEC_USER_AGENT eklenince gelir', warn_only=True)
     bt = load('backtest.json') or {}
     check('Backtest', len(bt.get('strategies', [])) >= 7, f"{len(bt.get('strategies', []))} strateji, son ay {(bt.get('dates') or ['–'])[-1]}", warn_only=True)
     rg = load('regime.json') or {}

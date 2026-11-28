@@ -85,6 +85,22 @@ Aynı GICS alt sektöründeki her çift için 504 günlük log fiyatlar, en kü�
 bir gecikmeli ADF; t < −3,37 (%5, iki değişken). Getiri korelasyonu ≥ 0,5 ve yarı ömür 2-120 gün
 şartı vardır. Çoklu test nedeniyle bazı çiftler tesadüfen geçer.
 
+## Nasdaq listesi (`nasdaq-universe.py`)
+
+Nasdaq Trader sembol dizini (menkul türü, test ihracı, ETF, listeleme durumu) ve nasdaq.com
+tarayıcısı (piyasa değeri, sektör). Şirket hissesi ve ADR olup varant, unit, hak, imtiyazlı hisse,
+tahvil olmayan, listeleme durumu normal, S&P 500'de olmayan ve piyasa değeri ≥ 1 milyar $
+şirketler. Nasdaq'ın sektör adları GICS adlarına yaklaşık eşlenir. Mali tablolar günde en eski
+150 kayıttan yenilenir; skorlar yalnızca Nasdaq listesi içinde sıralanır.
+
+## SEC (`insiders.py`, `institutions.py`)
+
+Form 4: EDGAR günlük form dizinlerinden izlenen şirketlerin bildirimleri; yalnızca açık piyasa
+alımı (P) ve satışı (S). 10b5-1 planlı satışlar işaretlenir; 90 günlük toplamlar ve 30 günde en az
+iki yöneticinin alımı ("toplu alım") hesaplanır. 13F: tanınmış fonların son iki 13F-HR raporu
+CUSIP bazında karşılaştırılır (yeni, artırdı, azalttı, çıkış); hisseler ada göre eşleştirilir,
+eşleşmeyenler adıyla kalır. Her iki betik `SEC_USER_AGENT` ister; saniyede ~7 istekle sınırlıdır.
+
 ## Sağlık ve ikinci kaynaklar
 
 `health.py` kapsamı, tazeliği, boş Yahoo yanıtlarını ve (anahtar varsa) aynı tarihli ikinci kaynak
