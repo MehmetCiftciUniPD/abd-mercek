@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-27T17:43:01+00:00",
+ "generated": "2026-11-28T04:13:59+00:00",
  "ok": true,
  "checks": [
   {
@@ -10,7 +10,7 @@
   {
    "name": "Fiyat tazeliği",
    "status": "ok",
-   "detail": "son kapanış 2026-11-27 (0 gün önce)"
+   "detail": "son kapanış 2026-11-27 (1 gün önce)"
   },
   {
    "name": "Mali tablo kapsamı",
@@ -40,7 +40,7 @@
   {
    "name": "Fama-French",
    "status": "ok",
-   "detail": "pencere sonu 2026-09-30 (58 gün; kütüphane 1-2 ay gecikmeli)"
+   "detail": "pencere sonu 2026-09-30 (59 gün; kütüphane 1-2 ay gecikmeli)"
   },
   {
    "name": "Risk ölçüleri",
@@ -70,7 +70,7 @@
   {
    "name": "Çift taraması",
    "status": "ok",
-   "detail": "1453 çift test edildi, 44 geçti"
+   "detail": "1453 çift test edildi, 47 geçti"
   },
   {
    "name": "İkinci kaynak fiyat karşılaştırması",
