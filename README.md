@@ -57,7 +57,11 @@ başlıklı bir issue açar), `data/` değişikliklerini commit eder ve siteyi `
 
 ## Yerelde çalıştırma
 
+Veriler `main` dalında değil, geçmişsiz tutulan `data` dalındadır (günlük yenileme depoyu
+büyütmesin diye). Önce son kesiti indirin:
+
 ```bash
+bash research/data-branch.sh pull
 pip install -r requirements.txt
 cd research
 python universe.py && python prices.py && python fundamentals.py && python macro.py && python factors.py

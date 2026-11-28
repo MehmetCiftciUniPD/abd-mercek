@@ -4,3 +4,4 @@ __pycache__/
 /site/dist/
 .env
 .dev.vars*
+/data/

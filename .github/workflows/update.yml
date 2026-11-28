@@ -37,6 +37,8 @@ jobs:
           path: .cache
           key: mercek-${{ github.run_id }}
           restore-keys: mercek-
+      - name: Son veri kesitini data dalından al
+        run: bash research/data-branch.sh pull
       - name: S&P 500 üye listesi
         continue-on-error: true
         run: python research/universe.py
@@ -97,14 +99,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python research/health.py --issue
-      - name: Değişiklikleri kaydet
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/
-          if ! git diff --cached --quiet; then
-            git commit -m "Update market data"
-            git push origin HEAD:main
-          fi
+      - name: Veri kesitini data dalına yaz (geçmişsiz, depo büyümez)
+        run: bash research/data-branch.sh push
       - name: Siteyi yayınla
         run: bash research/publish-site.sh

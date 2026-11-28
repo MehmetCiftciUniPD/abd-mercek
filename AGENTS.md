@@ -21,7 +21,9 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
 - Anahtarlar yalnızca ortam değişkeninden okunur (GitHub secrets). Hiçbir dosyaya yazma.
 - `site/page.html` tek dosya: stil + betik. Dış metinleri `textContent` ile ekle. İlk yük
   `data.json`; şirket ayrıntısı `co/<SEMBOL>.json`.
-- `.cache/` ve `site/dist/` commit edilmez.
+- `.cache/`, `site/dist/` ve `data/` main dalına commit edilmez. Veri kesitleri `data` dalında
+  geçmişsiz tek commit olarak durur: `bash research/data-branch.sh pull` ile `data/` klasörüne
+  indirilir, iş akışı `push` ile günceller. Yerelde betik çalıştırmadan önce `pull` yapın.
 - Claude Code ajanları `.claude/agents/` altında: `veri-toplayici`, `dogrulayici`,
   `donem-guncelleyici`, `kaynak-uzlastirici`, `temel-analiz-karti`, `arayuz-gelistirici`,
   `kod-temizleyici`, `ozetleyici`, `quant-arastirmaci` ve genel analist ajanları `earnings-analyst`,
