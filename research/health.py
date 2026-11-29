@@ -14,6 +14,40 @@ from common import load, now_iso, num, save
 TITLE = 'Veri sağlığı'
 
 
+# Statuses: ok, uyarı (warning), hata (error, opens the issue) and two that are
+# neither pass nor fail: a check that did not run, and one waiting for a setting.
+NOT_VERIFIED = 'doğrulanmadı'
+CONFIG_REQUIRED = 'yapılandırma gerekli'
+# A 10-K is due 60-90 days after the fiscal year, a 10-Q 40-45 days after the
+# quarter: the latest quarter of a company that files on time is at most ~180
+# days old even with an off-calendar fiscal year.
+PERIOD_STALE_DAYS = 180
+
+
+def period_freshness(companies, members, today):
+    """(ok, detail) from the latest reported quarter end, not from when it was collected."""
+    ages = {}
+    for s in members:
+        quarters = (companies.get(s) or {}).get('quarterly') or {}
+        if quarters:
+            ages[s] = (today - date.fromisoformat(max(quarters)[:10])).days
+    stale = sorted(s for s, a in ages.items() if a > PERIOD_STALE_DAYS)
+    missing = len(members) - len(ages)
+    median = sorted(ages.values())[len(ages) // 2] if ages else None
+    ok = len(stale) + missing <= max(5, len(members) // 50)
+    detail = (f'son çeyrek ortanca {median} gün önce; {len(stale)} şirkette {PERIOD_STALE_DAYS} günden eski'
+              + (': ' + ', '.join(stale[:10]) if stale else '') + (f'; {missing} şirkette çeyreklik tablo yok' if missing else ''))
+    return ok, detail
+
+
+def secondary_status(compared, mismatches):
+    """(status, detail) of the second-source price comparison; never ok when nothing was compared."""
+    if not compared:
+        return NOT_VERIFIED, 'ikinci kaynak anahtarı tanımlı değil; karşılaştırma yapılmadı'
+    ok = len(mismatches) <= max(2, compared // 50)
+    return ('ok' if ok else 'uyarı'), f'{compared} karşılaştırma, {len(mismatches)} fark >%1' + (': ' + '; '.join(mismatches[:8]) if mismatches else '')
+
+
 def age_days(iso):
     if not iso:
         return None
@@ -31,8 +65,8 @@ def main():
     members = [m['symbol'] for m in uni['members']]
     checks = []
 
-    def check(name, ok, detail, warn_only=False):
-        checks.append({'name': name, 'status': 'ok' if ok else ('uyarı' if warn_only else 'hata'), 'detail': detail})
+    def check(name, ok, detail, warn_only=False, status=None):
+        checks.append({'name': name, 'status': status or ('ok' if ok else ('uyarı' if warn_only else 'hata')), 'detail': detail})
 
     prices = load('prices.json') or {}
     pc = prices.get('companies', {})
@@ -46,7 +80,8 @@ def main():
     thin = [s for s, x in fc.items() if not (x.get('info') or {}).get('marketCap')]
     check('Değerleme alanları', len(thin) <= 5, f'{len(thin)} kayıtta piyasa değeri yok' + (': ' + ', '.join(thin[:10]) if thin else ''))
     old = sum(1 for x in fc.values() if (age_days(x.get('fetched')) or 99) > 14)
-    check('Mali tablo tazeliği', old <= 25, f'{old} kayıt 14 günden eski', warn_only=True)
+    check('Mali tablo toplama tazeliği', old <= 25, f'{old} kayıt 14 günden önce toplandı', warn_only=True)
+    check('Raporlama dönemi tazeliği', *period_freshness(fc, members, date.today()), warn_only=True)
     sc = (load('scorecard.json') or {}).get('companies', {})
     check('Skor kartı', len(sc) >= 0.95 * len(members), f"{len(sc)} şirket; bileşik skor {sum(1 for x in sc.values() if x.get('composite') is not None)}")
     macro = load('macro.json') or {}
@@ -67,8 +102,11 @@ def main():
         n = len(nq.get('members', []))
         check('Nasdaq kapsamı', len(nqp) >= 0.9 * n and len(nqf) >= 0.8 * n, f'{n} şirket; {len(nqp)} fiyatlı, {len(nqf)} mali tablolu', warn_only=True)
     ins, inst = load('insiders.json'), load('institutions.json')
-    check('SEC içeriden alımlar', bool(ins), f"{len(ins['tx'])} işlem, son tarama {ins['generated'][:10]}" if ins else 'SEC_USER_AGENT eklenince gelir', warn_only=True)
-    check('SEC 13F', bool(inst), f"{len(inst['funds'])} fon, son dönem {inst['funds'][0]['period'] if inst['funds'] else '–'}" if inst else 'SEC_USER_AGENT eklenince gelir', warn_only=True)
+    need = 'SEC_USER_AGENT depo değişkeni tanımlı değil ya da SEC yanıt vermedi; veri yok'
+    check('SEC içeriden alımlar', bool(ins), f"{len(ins['tx'])} işlem, son tarama {ins['generated'][:10]}" if ins else need,
+          warn_only=True, status=None if ins else CONFIG_REQUIRED)
+    check('SEC 13F', bool(inst), f"{len(inst['funds'])} fon, son dönem {inst['funds'][0]['period'] if inst['funds'] else '–'}" if inst else need,
+          warn_only=True, status=None if inst else CONFIG_REQUIRED)
     bt = load('backtest.json') or {}
     check('Backtest', len(bt.get('strategies', [])) >= 7, f"{len(bt.get('strategies', []))} strateji, son ay {(bt.get('dates') or ['–'])[-1]}", warn_only=True)
     rg = load('regime.json') or {}
@@ -87,11 +125,8 @@ def main():
             diff = x['c'] / y['close'] - 1
             if abs(diff) > 0.01:
                 mism.append(f'{s} {prov}: {x["c"]} / Yahoo {y["close"]} ({diff * 100:+.1f}%)')
-    if compared:
-        check('İkinci kaynak fiyat karşılaştırması', len(mism) <= max(2, compared // 50),
-              f'{compared} karşılaştırma, {len(mism)} fark >%1' + (': ' + '; '.join(mism[:8]) if mism else ''))
-    else:
-        check('İkinci kaynak fiyat karşılaştırması', True, 'anahtar tanımlı değil; karşılaştırma yapılmadı', warn_only=True)
+    status, detail = secondary_status(compared, mism)
+    check('İkinci kaynak fiyat karşılaştırması', status == 'ok', detail, status=status)
     for name, info in (extras.get('providers') or {}).items():
         check(f'Sağlayıcı: {name}', info.get('ok'), info.get('error') or f"{info.get('count')} kayıt", warn_only=True)
     failing = [c for c in checks if c['status'] == 'hata']

@@ -946,7 +946,8 @@ const FDESC = { 'Mkt-RF': 'Piyasanın risksiz faiz üstü getirisi', SMB: 'Küç
 
 function renderHealth() {
   const el = $('#t-health'), H = DATA.health, M = DATA.meta;
-  const icon = st => st === 'ok' ? h('span', { class: 'tag good', text: 'tamam' }) : st === 'uyarı' ? h('span', { class: 'tag warn', text: 'uyarı' }) : h('span', { class: 'tag bad', text: 'hata' });
+  const icon = st => st === 'ok' ? h('span', { class: 'tag good', text: 'tamam' }) : st === 'uyarı' ? h('span', { class: 'tag warn', text: 'uyarı' })
+    : st === 'doğrulanmadı' || st === 'yapılandırma gerekli' ? h('span', { class: 'tag', text: st }) : h('span', { class: 'tag bad', text: 'hata' });
   el.replaceChildren(h('div', { class: 'grid2' },
     h('div', { class: 'card' }, h('h3', null, 'Kontroller'), H ? h('ul', { class: 'checks' }, H.checks.map(c => h('li', null, icon(c.status), ' ', h('b', { text: c.name }), ': ', c.detail))) : h('p', { class: 'mut', text: 'Sağlık raporu yok.' }),
       H ? h('p', { class: 'note', text: 'Denetim: ' + fdate(H.generated) }) : null),
