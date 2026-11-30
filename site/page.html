@@ -15,13 +15,14 @@
   --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light;
+  --up-tile: #2468b8; --down-tile: #b8383a;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #080b12; --bg2: #0d121c; --surface: #111723; --raise: #161e2c;
     --ink: #eef1f6; --ink2: #b3bccb; --muted: #7d889a; --line: #222c3c; --grid: #1a2230;
     --brand: #f5b544; --brand-ink: #1a1203; --brand-soft: #2a2110; --glow: rgb(245 181 68 / 0.12);
-    --up: #338ced; --down: #eb6263; --mid: #2a3140; --up-t: #6aabf1; --down-t: #f08a8a;
+    --up: #338ced; --down: #eb6263; --up-tile: #2468b8; --down-tile: #b8383a; --mid: #2a3140; --up-t: #6aabf1; --down-t: #f08a8a;
     --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
     --bench: #7d889a; --good: #53c556; --good-bg: #10291a; --bad: #f08a8a; --bad-bg: #331516; --warn-bg: #2e2408; --warn-ink: #f5d58a;
     color-scheme: dark;
@@ -31,7 +32,7 @@
   --bg: #080b12; --bg2: #0d121c; --surface: #111723; --raise: #161e2c;
   --ink: #eef1f6; --ink2: #b3bccb; --muted: #7d889a; --line: #222c3c; --grid: #1a2230;
   --brand: #f5b544; --brand-ink: #1a1203; --brand-soft: #2a2110; --glow: rgb(245 181 68 / 0.12);
-  --up: #338ced; --down: #eb6263; --mid: #2a3140; --up-t: #6aabf1; --down-t: #f08a8a;
+  --up: #338ced; --down: #eb6263; --up-tile: #2468b8; --down-tile: #b8383a; --mid: #2a3140; --up-t: #6aabf1; --down-t: #f08a8a;
   --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
   --bench: #7d889a; --good: #53c556; --good-bg: #10291a; --bad: #f08a8a; --bad-bg: #331516; --warn-bg: #2e2408; --warn-ink: #f5d58a;
   color-scheme: dark;
@@ -269,6 +270,11 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
   .rings { gap: 4px; justify-content: space-between; }
   .ring { width: 62px; } .ring svg { width: 52px; height: 52px; }
 }
+.mkt { display: flex; border: 1px solid var(--line, #ccc); border-radius: 4px; overflow: hidden; font-size: 12px; flex: 0 0 auto; align-self: center; }
+.mkt a { padding: 3px 8px; color: inherit; opacity: .75; text-decoration: none; }
+.mkt a[aria-current] { background: var(--brand-soft); color: var(--ink); opacity: 1; font-weight: 700; box-shadow: inset 0 -2px 0 var(--brand); }
+.mkt a:not([aria-current]):hover { opacity: 1; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 </style>
 
 <header class="bar">
@@ -277,6 +283,7 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
       <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="14" r="10" fill="none" stroke="var(--brand)" stroke-width="3"/><path d="M21.5 21.5 L29 29" stroke="var(--brand)" stroke-width="3.5" stroke-linecap="round"/><path d="M8 17 L12 12 L15 15 L20 9" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>ABD Mercek <small>S&amp;P 500 · Nasdaq</small></span>
     </div>
+    <nav class="mkt" aria-label="Piyasa"><a href="../bist-mercek/" title="Mercek BIST: Borsa İstanbul">BIST</a><a aria-current="page">ABD</a></nav>
     <nav class="nav" role="tablist" id="tabs">
       <button role="tab" data-tab="map" aria-selected="true">Harita</button>
       <button role="tab" data-tab="watch" aria-selected="false">İzleme</button>
@@ -294,9 +301,10 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
     <button class="iconbtn" id="theme" type="button" aria-label="Temayı değiştir" title="Tema"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
 </header>
-<div class="tape" id="tape" aria-label="Büyük şirketlerin günlük değişimi"></div>
+<div class="tape" id="tape" role="region" aria-label="Büyük şirketlerin günlük değişimi"></div>
 
-<div class="wrap">
+<main class="wrap" id="main">
+  <h1 class="sr-only">ABD Mercek: S&amp;P 500 ve Nasdaq araştırma</h1>
   <section class="hero" id="hero"></section>
 
   <section id="t-map">
@@ -368,7 +376,7 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
     İsteğe bağlı ikinci kaynaklar: Finnhub, Alpha Vantage, Tiingo, Twelve Data, Polygon/Massive, marketstack, Alpaca, Nasdaq Data Link.
     Yapay zekâ analizleri yalnızca bu sitedeki verilerden üretilir. Yatırım tavsiyesi değildir. <span id="stamp"></span>
   </footer>
-</div>
+</main>
 <div class="scrim" id="scrim" hidden></div>
 <aside class="dossier" id="file" aria-label="Şirket dosyası" hidden></aside>
 
@@ -979,7 +987,8 @@ const tipRow = (k, v, c) => h('div', { class: 'r' }, h('span', { class: 'mut', t
 function tint(v, max) {
   if (!isNum(v)) return { bg: 'var(--grid)', fg: 'var(--muted)' };
   const t = Math.min(Math.abs(v) / max, 1), pct = Math.round(18 + t * 82);
-  return { bg: `color-mix(in oklab, var(${v >= 0 ? '--up' : '--down'}) ${t < 0.04 ? 0 : pct}%, var(--mid))`, fg: t > 0.45 ? '#fff' : 'var(--ink)' };
+  // Tiles use darker ends of the scale so white labels keep at least 4.5:1 contrast (WCAG AA).
+  return { bg: `color-mix(in oklab, var(${v >= 0 ? '--up-tile' : '--down-tile'}) ${t < 0.04 ? 0 : pct}%, var(--mid))`, fg: t > 0.45 ? '#fff' : 'var(--ink)' };
 }
 function seqTint(v) {
   if (!isNum(v)) return { bg: 'var(--grid)', fg: 'var(--muted)' };
