@@ -19,7 +19,9 @@ stamp="$(date -u +%Y%m%d-%H%M%S)"
 git fetch -q origin main
 git fetch -q --depth 1 origin gh-pages
 pages="$(git rev-parse FETCH_HEAD)"
-git push -q origin "$(git rev-parse origin/main):refs/heads/rollback/main-$stamp" "$pages:refs/heads/rollback/pages-$stamp"
+git fetch -q --depth 1 origin data
+data="$(git rev-parse FETCH_HEAD)"
+git push -q origin "$(git rev-parse origin/main):refs/heads/rollback/main-$stamp" "$pages:refs/heads/rollback/pages-$stamp" "$data:refs/heads/rollback/data-$stamp"
 echo "rollback points: rollback/main-$stamp rollback/pages-$stamp"
 git checkout -q "$branch"
 git merge -q origin/main -m "Merge main into $branch before release" || { echo "Merge conflict: resolve on $branch, then rerun." >&2; exit 1; }
@@ -31,5 +33,12 @@ git merge -q --ff-only origin/main
 git merge -q --ff-only "$branch"
 git push -q origin main
 git checkout -q "$branch"
-bash research/data-branch.sh pull && bash research/publish-site.sh
+# LOCAL_DATA=1: data/ was regenerated here with the released code; replace the data branch with it
+# (backed up above as rollback/data-<stamp>) instead of publishing the older snapshot.
+if [ "${LOCAL_DATA:-0}" = "1" ]; then
+  bash research/data-branch.sh push
+else
+  bash research/data-branch.sh pull
+fi
+bash research/publish-site.sh
 echo "released $stamp; undo with: bash research/rollback.sh $stamp"

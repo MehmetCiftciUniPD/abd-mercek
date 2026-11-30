@@ -9,6 +9,11 @@ companies that left the index are missing (survivorship bias); results are
 flattered, most of all for the equal-weight and reversal rules.
 
 Costs: 10 basis points per unit of one-way turnover at each rebalance.
+
+Missing returns: a holding whose next-month return is unknown (a data gap;
+the universe has no delistings) is not counted as 0%. Its weight is spread
+over the holdings with a known return, and the number of such
+position-months is reported per strategy (`missingReturns`).
 Cash earns the 3-month Treasury yield (FRED DGS3MO).
 """
 import numpy as np
@@ -60,6 +65,7 @@ def main():
     start = 13  # first formation month with 12 months of history
     results = {k: [] for k, _, _ in STRATS}
     holdings, turnover = {}, {k: [] for k, _, _ in STRATS}
+    missing = {k: 0 for k, _, _ in STRATS}
     prev_w = {k: pd.Series(dtype=float) for k, _, _ in STRATS}
     for i in range(start, len(dates) - 1):
         t, nxt = dates[i], dates[i + 1]
@@ -78,10 +84,14 @@ def main():
         for k, sel in picks.items():
             w = pd.Series(1 / len(sel), index=sel)
             to = w.subtract(prev_w[k], fill_value=0).abs().sum()
-            r = (nr.reindex(sel).fillna(0) * w).sum() - to * COST
+            ret = nr.reindex(sel)
+            known = ret.notna()
+            missing[k] += int((~known).sum())
+            wk = w[known] / w[known].sum() if known.any() else w[known]
+            r = (ret[known] * wk).sum() - to * COST
             results[k].append(r); turnover[k].append(to)
-            # drift weights to the next month end for the next turnover estimate
-            g = w * (1 + nr.reindex(sel).fillna(0))
+            # drift weights to the next month end for the next turnover estimate (unknown returns: unchanged)
+            g = w * (1 + ret.where(known, 0.0))
             prev_w[k] = g / g.sum()
             holdings[k] = sel
         spy_r = spy_me.loc[nxt] / spy_me.loc[t] - 1
@@ -100,6 +110,7 @@ def main():
         v = 100 * (1 + r).cumprod()
         dd = v / v.cummax() - 1
         rec = {'key': k, 'name': name, 'desc': desc, 'stats': stats(r, rf, bench), 'turnover': clean(np.mean(turnover[k]), 3),
+               'missingReturns': missing[k],
                'equity': [round(float(x), 2) for x in v.values], 'drawdown': [round(float(x), 4) for x in dd.values]}
         if k in holdings:
             rec['holdings'] = sorted(members[y] for y in holdings[k]) if k != 'ew' else None

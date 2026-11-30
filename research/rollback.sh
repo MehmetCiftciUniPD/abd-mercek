@@ -19,6 +19,14 @@ else
   git push -f origin "refs/rollback/pages-$stamp:refs/heads/gh-pages"
 fi
 echo "site restored to rollback/pages-$stamp"
+if git fetch -q origin "refs/heads/rollback/data-$stamp:refs/rollback/data-$stamp" 2>/dev/null; then
+  if [ -n "$header" ]; then
+    git -c http.extraheader="$header" push -f origin "refs/rollback/data-$stamp:refs/heads/data"
+  else
+    git push -f origin "refs/rollback/data-$stamp:refs/heads/data"
+  fi
+  echo "data branch restored to rollback/data-$stamp"
+fi
 if [ "${2:-}" = "--code" ]; then
   [ -z "$(git status --porcelain)" ] || { echo "Uncommitted changes; commit or stash first." >&2; exit 1; }
   git fetch -q origin main

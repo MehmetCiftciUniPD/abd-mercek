@@ -31,3 +31,8 @@ bash research/rollback.sh <stamp> --code
 Note: a code rollback also restores the data files of that moment; the next scheduled
 run refreshes them. Scheduled runs publish again on their own, so after a site-only
 rollback either roll back the code too or fix forward.
+
+ABD only: the release also backs up the `data` branch as `rollback/data-<stamp>`;
+`LOCAL_DATA=1 bash research/release.sh` publishes the data regenerated locally with the
+released code (after `data-branch.sh pull` and the relevant scripts). Rollback restores
+the data branch too.

@@ -1462,7 +1462,7 @@ const PLAIN_LAB = {
     return plainBox('Kısaca', [
       ['info', 'Bu araç normalde birlikte hareket eden iki hisseyi (ör. aynı işi yapan iki sigortacı) bulur ve aralarındaki fiyat farkı olağandışı açıldığında gösterir.'],
       ['mid', `Bugün en büyük sapma: ${t.a} / ${t.b}. ${t.a}, ${t.b}'ye göre ${t.z > 0 ? 'alışılmadık derecede pahalı' : 'alışılmadık derecede ucuz'} (z = ${t.z > 0 ? '+' : ''}${fnum(t.z, 1)}). Geçmişte böyle sapmaların yarısı ortalama ${fnum(t.halfLife, 0)} günde kapandı.`],
-      ['info', `${fnum(P.tested, 0)} çift test edildi, ${P.pairs.length}'ı geçti. Bu kadar çok testte bazıları şans eseri geçer; bu yüzden bu liste bir fikir kaynağıdır, al-sat sinyali değildir.`],
+      ['info', `${fnum(P.tested, 0)} eşbütünleşme testinden ${fnum(P.passing ?? 0, 0)} tanesi çoklu test düzeltmesinden (yanlış keşif oranı %5) geçti${P.passing ? '' : '; listedekiler yalnızca keşif amaçlıdır'}. Örneklem dışı son altı ayda ortalamaya dönmeye devam eden: ${fnum(P.outOfSample?.meanReverting ?? 0, 0)}. Bu liste bir fikir kaynağıdır, al-sat sinyali değildir.`],
     ]);
   },
 };
@@ -1821,15 +1821,18 @@ async function renderPairs(el) {
   el.replaceChildren(
     h('div', { class: 'card' }, title, chart,
       h('p', { class: 'note', text: 'z > +2: A, B\'ye göre tarihsel olarak pahalı; z < −2: ucuz. Makas = log(A) − β × log(B). Bir satıra tıklayınca grafik değişir.' })),
-    h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, `${list.length} eşbütünleşik çift (${fnum(P.tested, 0)} çift test edildi)`),
+    h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, `${list.length} çift listede: ${fnum(P.passing ?? 0, 0)} sınanmış, ${list.length - (P.passing ?? 0)} keşif (${fnum(P.tested, 0)} eşbütünleşme testi)`),
       sortTable(list, [
         { k: 'a', t: 'Çift', l: 1, f: p => h('span', null, h('b', { class: 'sym', text: `${p.a} / ${p.b}` })), sv: p => p.a },
         { k: 'industry', t: 'Alt sektör', l: 1, f: p => h('span', { class: 'secn', style: 'max-width:220px', text: p.industry }) },
         { k: 'az', t: '|z| bugün', f: p => h('span', { class: Math.abs(p.z) >= 2 ? (p.z > 0 ? 'neg' : 'pos') : '', text: (p.z > 0 ? '+' : '') + fnum(p.z, 2) }) },
         { k: 'halfLife', t: 'Yarı ömür (gün)', f: p => fnum(p.halfLife, 0) }, { k: 'corr', t: 'Korelasyon', f: p => fnum(p.corr, 2) },
         { k: 'beta', t: 'Hedge oranı β', f: p => fnum(p.beta, 2) }, { k: 'adf', t: 'ADF t', f: p => fnum(p.adf, 2), sv: p => -p.adf },
+        { k: 'q', t: 'q', f: p => fnum(p.q, 2), sv: p => -(p.q ?? 9) },
+        { k: 'status', t: 'Durum', l: 1, f: p => h('span', { class: p.status === 'tested' ? 'tag good' : 'tag', text: p.status === 'tested' ? 'sınanmış' : 'keşif' }), sv: p => p.status === 'tested' ? 1 : 0 },
+        { k: 'oos', t: 'Örneklem dışı', l: 1, f: p => h('span', { class: p.oos?.meanReverting ? 'pos' : 'mut', text: p.oos ? (p.oos.meanReverting ? 'ortalamaya dönüyor' : 'dönmüyor') : '–' }), sv: p => p.oos?.meanReverting ? 1 : 0 },
       ], 'az', -1, { onclick: show })),
-    h('p', { class: 'note', text: `Yöntem: ${fdate(P.window.start)} – ${fdate(P.window.end)} günlük log fiyatlar; aynı GICS alt sektöründeki her çift için en küçük kareler hedge oranı ve Engle-Granger testi (ADF t < ${String(P.critical).replace('.', ',')}, %5). Getiri korelasyonu ≥ 0,5, yarı ömür 2-120 gün. Bu kadar çok çift test edildiğinde %5 düzeyinde bir kısmı tesadüfen geçer; eşbütünleşme ileride bozulabilir. Bu bir tarama aracıdır, işlem sinyali değildir.` }));
+    h('p', { class: 'note', text: `Yöntem: ${fdate(P.window.start)} – ${fdate(P.window.end)} günlük log fiyatlar. Hedge oranı, ortalama ve sapma yalnızca ilk %75'lik oluşum döneminde (${fdate(P.window.formationEnd || P.window.end)} sonuna kadar) kestirilir; aynı GICS alt sektöründeki her çift için Engle-Granger testi ve MacKinnon p değeri. ${fnum(P.tested, 0)} test birlikte yapıldığı için Benjamini-Hochberg q değeri kullanılır: q ≤ 0,05 olanlar "sınanmış", ham p < 0,01 olup düzeltmeden geçemeyenler "keşif"tir. Son %25'lik dönemde (yaklaşık altı ay) makas aynı hedge oranıyla yeniden test edilir. Bugünkü z oluşum döneminin ortalama ve sapmasıyla, grafikteki z her tarihte yalnızca önceki 252 günle hesaplanır. Eşbütünleşme ileride bozulabilir; bu bir tarama aracıdır, işlem sinyali değildir.` }));
   show(list[Math.min(pairSel, list.length - 1)]);
 }
 

@@ -3,3 +3,4 @@ pandas-datareader>=0.10.0
 pandas>=2.2
 numpy>=1.26
 lxml>=5.0
+statsmodels>=0.14
