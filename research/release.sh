@@ -48,7 +48,7 @@ git checkout -q "$branch"
 # LOCAL_DATA=1: data/ was regenerated here with the released code; replace the data branch with it
 # (backed up above as rollback/data-<stamp>) instead of publishing the older snapshot.
 if [ "${LOCAL_DATA:-0}" = "1" ]; then
-  bash research/data-branch.sh push
+  DATA_LEASE="$data" bash research/data-branch.sh push
 else
   bash research/data-branch.sh pull
 fi

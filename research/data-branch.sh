@@ -27,7 +27,13 @@ case "${1:-}" in
     git add -A
     git -c user.name="${GIT_AUTHOR_NAME:-github-actions[bot]}" -c user.email="${GIT_AUTHOR_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}" \
       commit -q -m "Data snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
-    gitc push -q -f "$remote" data
+    # DATA_LEASE=<sha>: replace the branch only if it is still that commit (a hand release must not
+    # overwrite data CI pushed in the meantime). CI pushes without a lease: its collection is the newest.
+    if [ -n "${DATA_LEASE:-}" ]; then
+      gitc push -q --force-with-lease="data:${DATA_LEASE}" "$remote" data || { echo "data branch changed since $DATA_LEASE; not overwritten" >&2; exit 1; }
+    else
+      gitc push -q -f "$remote" data
+    fi
     rm -rf "$work"
     echo "data branch replaced"
     ;;
