@@ -13,7 +13,7 @@ Master status: `bist-mercek/docs/IMPLEMENTATION_STATUS.md`.
 | Backtest: missing next-month return not counted as 0% (0 cases today) | Deployed | same |
 | Reversible releases (`research/release.sh`, data branch backup) | Verified | `docs/ROLLBACK.md` |
 | Browser smoke test (every tab, company file, failed request) in CI, daily workflow and release; `#SYMBOL` opens on an open page | Deployed; live smoke test passed | rollback 20261130-153924 |
-| Point-in-time S&P 500 membership (`research/membership.py`): today's members by addition date + Wikipedia's dated changes (revision 1368675864, last with the table) + names removed after it; renames are not departures | Tested (`tests/test_membership.py`); ~505 members at every month end | see the release below |
-| Backtest on each date's members; 94 of 167 departed names priced, 96% mean coverage (min 92%); 30 unpriced listed, incl. failed banks SIVB and FRC; today's-members result kept as comparison | Verified with real data: momentum 30.1% -> 14.0%/yr, equal weight 13.0% -> 8.4%, reversal 8.0% -> 2.7% | see the release below |
+| Point-in-time S&P 500 membership (`research/membership.py`): today's members by addition date + Wikipedia's dated changes (revision 1368675864, last with the table) + names removed after it; renames are not departures | Tested (`tests/test_membership.py`); ~505 members at every month end | rollback 20261130-210507 |
+| Backtest on each date's members; 94 of 167 departed names priced, 96% mean coverage (min 92%); 30 unpriced listed, incl. failed banks SIVB and FRC; today's-members result kept as comparison | Verified with real data: momentum 30.1% -> 14.0%/yr, equal weight 13.0% -> 8.4%, reversal 8.0% -> 2.7% | rollback 20261130-210507 |
 
 Next: SEC activation once `SEC_USER_AGENT` is set; SEC Company Facts vs Yahoo validation; prices for failed members (SIVB, FRC) from a free source if one exists, otherwise keep them listed as missing.
