@@ -56,9 +56,12 @@ jobs:
       - name: Risk, getiriler ve piyasa rejimi
         continue-on-error: true
         run: python research/risk.py
-      - name: Faktör stratejisi backtest'i
+      - name: Faktör stratejisi backtest'i (her tarihin endeks üyeleriyle)
         continue-on-error: true
-        run: python research/backtest.py
+        run: |
+          # Membership history is kept in data/membership.json; only the departed names' prices are fetched.
+          python research/membership.py --prices || echo "membership step failed; backtest falls back to today's members"
+          python research/backtest.py
       - name: İstatistiksel arbitraj çiftleri
         continue-on-error: true
         run: python research/pairs.py

@@ -204,6 +204,9 @@ th.l, td.l { text-align: left; }
 .ftable { font-size: 12.5px; overflow-x: auto; }
 .ftable th { color: var(--muted); font-weight: 600; background: var(--raise); }
 .note { font-size: 12px; color: var(--muted); margin: 8px 0; }
+.plain .note { color: var(--ink2); }
+td.num.dim { color: var(--ink2); }
+.warnline { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
 .ai h4 { font: 600 15px var(--display); margin: 14px 0 4px; } .ai ul { margin: 0; padding-left: 18px; } .ai li { margin: 2px 0; }
 .sig { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 12px; font-size: 13px; }
 .news li { margin: 6px 0; } .news small { color: var(--muted); }
@@ -1534,7 +1537,7 @@ function renderLab() {
 try { const t = localStorage.getItem('abd-lab'); if (t) labSec = t; } catch (e) {}
 const LAB_INTRO = {
   portfolio: 'Hisseleri sepete ekleyin; dört yöntemle ağırlıkları hesaplayın. Hesap tarayıcınızda, 3 yıllık haftalık getirilerle yapılır.',
-  backtest: 'Yalnızca fiyata dayalı, her ay sonunda o gün bilinen veriyle kurulan stratejiler. Bugünkü S&P 500 üyeleriyle sınandığı için sonuçlar iyimserdir.',
+  backtest: 'Yalnızca fiyata dayalı, her ay sonunda o gün bilinen veriyle kurulan stratejiler. Evren her ay o gün S&P 500\'de olan şirketlerdir; bugünkü üyelerle yapılan eski hesap karşılaştırma için yanında durur.',
   options: 'En büyük 100 şirketin opsiyon zincirlerinden örtük oynaklık, eğim, put/call oranı ve bilanço için fiyatlanan hareket.',
   earnings: 'Son sekiz çeyrekte HBK sürprizi ve fiyat tepkisi; sürpriz sonrası fiyat kayması (PEAD).',
   regime: 'Piyasanın risk rejimi: getiri eğrisiyle resesyon olasılığı, trend, piyasa genişliği, VIX ve kredi farkları.',
@@ -1693,6 +1696,19 @@ async function renderPortfolio(el) {
 }
 
 /* ---------- backtest ---------- */
+// Which companies the backtest could use: point-in-time membership and price coverage.
+function universeCard(B) {
+  const U = B.universe;
+  if (!U) return null;
+  if (!U.pointInTime) return h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Evren'), h('p', { text: 'Üyelik geçmişi okunamadı; bu çalışmada bugünkü üyeler kullanıldı (sonuçlar iyimser).' }));
+  const failed = U.unpriced.filter(u => /receivership|bankrupt|FDIC/i.test(u.reason || ''));
+  return h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Evren: her tarihin endeks üyeleri'),
+    h('p', { text: `Her ay sonunda yalnızca o gün S&P 500'de olan şirketler kullanılır. Endeksten sonra çıkan şirketler Yahoo fiyatı varsa dahildir; üyelerin ortalama ${fpct(U.coverageMean, 0)} kadarının fiyatı var (en düşük ay ${fpct(U.coverageMin, 0)}).` }),
+    failed.length ? h('p', { class: 'warnline', text: `Fiyatı olmayan ve batan şirketler: ${failed.map(u => u.symbol).join(', ')}. Bu kayıplar hesapta yok; o aylarda eşit ağırlıklı sonuçları biraz iyi gösterir.` }) : null,
+    h('details', null, h('summary', { text: `Fiyatı olmayan ${U.unpriced.length} eski üye (çoğu satın alındı)` }),
+      h('ul', null, U.unpriced.map(u => h('li', { text: `${u.symbol}${u.removed ? ' · ' + fdate(u.removed) : ''}${u.reason ? ' · ' + u.reason : ''}` })))),
+    U.source ? h('p', { class: 'note' }, 'Kaynak: ', h('a', { href: U.source, target: '_blank', rel: 'noreferrer', text: 'Wikipedia S&P 500 değişiklik tablosu ↗' }), ' (CC BY-SA). Çıkış tarihi yayımlanmamış son çıkanlar bugüne kadar üye sayılır.') : null);
+}
 let btShow = ['spy', 'ew', 'mom', 'lowvol'], btFocus = 'mom';
 async function renderBacktest(el) {
   const B = await labGet('backtest.json');
@@ -1703,22 +1719,24 @@ async function renderBacktest(el) {
   const eq = h('div'), dd = h('div');
   const st = B.strategies;
   const table = h('div', { class: 'ftable' }, h('table', null,
-    h('thead', null, h('tr', null, ['', 'Strateji', 'Yıllık getiri', 'Oynaklık', 'Sharpe', 'En büyük düşüş', 'Beta', 'SPY\'dan iyi ay*', 'Aylık devir', 'Toplam'].map((t, i) => h('th', { class: i < 2 ? 'l' : '' }, t)))),
+    h('thead', null, h('tr', null, ['', 'Strateji', 'Yıllık getiri', 'Bugünkü üyelerle**', 'Oynaklık', 'Sharpe', 'En büyük düşüş', 'Beta', 'SPY\'dan iyi ay*', 'Aylık devir', 'Toplam'].map((t, i) => h('th', { class: i < 2 ? 'l' : '' }, t || h('span', { class: 'sr-only', text: 'Grafikte' }))))),
     h('tbody', null, st.map(x => h('tr', { style: 'cursor:pointer;' + (x.key === btFocus ? 'background:var(--raise)' : ''), onclick: () => { btFocus = x.key; renderLab(); } },
       h('td', { class: 'l' }, h('input', { type: 'checkbox', checked: btShow.includes(x.key), 'aria-label': x.name + ' grafikte', onclick: e => { e.stopPropagation(); btShow = e.target.checked ? [...btShow, x.key] : btShow.filter(k => k !== x.key); renderLab(); } })),
       h('td', { class: 'l' }, h('i', { class: 'key', style: `background:var(${col(x.key)})` }), ' ', h('b', { text: x.name })),
-      h('td', { class: 'num ' + cls(x.stats.cagr), text: fsign(x.stats.cagr) }), h('td', { class: 'num', text: fpct(x.stats.vol) }), h('td', { class: 'num', text: fnum(x.stats.sharpe, 2) }),
+      h('td', { class: 'num ' + cls(x.stats.cagr), text: fsign(x.stats.cagr) }), h('td', { class: 'num dim', text: x.currentMembers ? fsign(x.currentMembers.cagr) : '–' }), h('td', { class: 'num', text: fpct(x.stats.vol) }), h('td', { class: 'num', text: fnum(x.stats.sharpe, 2) }),
       h('td', { class: 'num neg', text: fpct(x.stats.mdd) }), h('td', { class: 'num', text: fnum(x.stats.beta, 2) }), h('td', { class: 'num', text: x.key === 'spy' ? '–' : fpct(x.stats.beatSpy, 0) }),
       h('td', { class: 'num', text: fpct(x.turnover, 0) }), h('td', { class: 'num ' + cls(x.stats.total), text: fsign(x.stats.total, 0) }))))));
   const f = st.find(x => x.key === btFocus) || st[0];
   el.replaceChildren(
     h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', null, `Büyüme: 100 dolar (${fdate(B.start)} – ${fdate(B.dates[B.dates.length - 1])}, aylık)`)), eq),
     h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Stratejiler'), h('p', { class: 'note', text: 'Kutucukla grafiğe ekleyin, satıra tıklayarak ayrıntısını görün.' }), table,
-      h('p', { class: 'note', text: '*SPY\'dan iyi ay: SPY\'dan farklı getiri verdiği aylar içinde SPY\'ı geçtiği ayların oranı (trend stratejisinin SPY\'da olduğu aylar sayılmaz).' })),
+      h('p', { class: 'note', text: '*SPY\'dan iyi ay: SPY\'dan farklı getiri verdiği aylar içinde SPY\'ı geçtiği ayların oranı (trend stratejisinin SPY\'da olduğu aylar sayılmaz).' }),
+      h('p', { class: 'note', text: '**Aynı kural, bugünkü S&P 500 üyeleriyle (eski hesap). Aradaki fark, sonradan endekse giren (çoğu zaman yükseldiği için giren) şirketleri geçmişte de tutmanın yarattığı iyimserliktir.' })),
+    universeCard(B),
     h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('h3', null, 'Düşüşler (zirveden)'), dd),
       h('div', { class: 'card' }, h('h3', null, f.name), h('p', { text: f.desc }),
-        f.holdings ? h('div', null, h('p', { class: 'note', text: `Bu ayın ${f.holdings.length} hissesi (son yeniden dengeleme):` }), h('div', { class: 'chips' }, f.holdings.map(s => h('button', { class: 'pill', type: 'button', style: 'cursor:pointer', onclick: () => openFile(s) }, s)))) : null,
+        f.holdings ? h('div', null, h('p', { class: 'note', text: `Bu ayın ${f.holdings.length} hissesi (son yeniden dengeleme):` }), h('div', { class: 'chips' }, f.holdings.map(s => rows.some(r => r.s === s) ? h('button', { class: 'pill', type: 'button', style: 'cursor:pointer', onclick: () => openFile(s) }, s) : h('span', { class: 'pill', title: 'Artık endekste değil' }, s)))) : null,
         f.key === 'trend' ? h('p', null, 'Şu anki konum: ', h('b', { text: f.inMarket ? 'SPY (piyasada)' : 'Nakit (hazine bonosu)' })) : null)),
     h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Bu sonuçları okurken'), h('ul', null, B.caveats.map(c => h('li', { text: c })))));
   const ser = st.filter(x => btShow.includes(x.key));
