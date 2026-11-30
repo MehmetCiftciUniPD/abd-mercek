@@ -1,0 +1,32 @@
+# Releases and rollback
+
+Changes are developed on `feature/mercek-research-upgrade` and released with
+
+```bash
+bash research/release.sh
+```
+
+which, before changing anything, pushes two tags:
+
+- `rollback/main-<stamp>`: main before the release
+- `rollback/pages-<stamp>`: the site that was live
+
+It then merges main into the branch, runs the syntax check and `pytest`, fast-forwards
+main (never force-pushes it) and publishes. List releases with
+`git ls-remote --tags origin 'rollback/*'`.
+
+Undo the site only (instant, gh-pages is a build output):
+
+```bash
+bash research/rollback.sh <stamp>
+```
+
+Undo the site and the code (adds one commit whose tree equals the tagged main; history kept):
+
+```bash
+bash research/rollback.sh <stamp> --code
+```
+
+Note: a code rollback also restores the data files of that moment; the next scheduled
+run refreshes them. Scheduled runs publish again on their own, so after a site-only
+rollback either roll back the code too or fix forward.
