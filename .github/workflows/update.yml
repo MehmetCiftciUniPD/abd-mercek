@@ -131,5 +131,17 @@ jobs:
         run: python research/health.py --issue
       - name: Veri kesitini data dalına yaz (geçmişsiz, depo büyümez)
         run: bash research/data-branch.sh push
+      - name: Testler (sözdizimi, birim, tarayıcı smoke testi)
+        id: tests
+        continue-on-error: true
+        run: |
+          pip install -q pytest || true
+          python -m py_compile research/*.py
+          python -m pytest -q tests
+          python research/site.py
+          mkdir -p /tmp/pw && (cd /tmp/pw && npm init -y >/dev/null && npm i -q playwright@1.63.0 && npx playwright install --with-deps chromium >/dev/null)
+          (python -m http.server 8799 -d site/dist >/dev/null 2>&1 &) ; sleep 2
+          NODE_PATH=/tmp/pw/node_modules node tests/frontend/smoke.cjs
       - name: Siteyi yayınla
+        if: steps.tests.outcome == 'success'
         run: bash research/publish-site.sh

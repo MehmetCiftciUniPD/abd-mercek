@@ -27,6 +27,18 @@ git checkout -q "$branch"
 git merge -q origin/main -m "Merge main into $branch before release" || { echo "Merge conflict: resolve on $branch, then rerun." >&2; exit 1; }
 python3 -m py_compile research/*.py
 python3 -m pytest -q tests
+# Frontend smoke test on the site about to be published (skipped only when Playwright is absent).
+python3 research/site.py >/dev/null
+if node -e "require('playwright')" 2>/dev/null; then
+  python3 -m http.server 8798 -d site/dist >/dev/null 2>&1 & server=$!
+  sleep 1
+  if ! BASE_URL=http://127.0.0.1:8798 node tests/frontend/smoke.cjs; then
+    kill $server; echo "Frontend smoke test failed: nothing was released." >&2; exit 1
+  fi
+  kill $server
+else
+  echo "Playwright not installed: frontend smoke test skipped (CI runs it)."
+fi
 git push -q origin "$branch"
 git checkout -q main
 git merge -q --ff-only origin/main

@@ -2146,6 +2146,12 @@ $('#tabs').addEventListener('click', e => { const b = e.target.closest('button')
   selectTab(start);
   const hash = decodeURIComponent(location.hash.slice(1));
   if (hash && rows.some(r => r.s === hash)) openFile(hash, false);
+  // A link to #SYMBOL on the open page (no reload) opens that file; an empty hash closes it.
+  addEventListener('hashchange', () => {
+    const s = decodeURIComponent(location.hash.slice(1));
+    if (!s) closeFile();
+    else if (s !== openSym && rows.concat(nqRows).some(r => r.s === s)) openFile(s, false);
+  });
 })();
 })();
 </script>
