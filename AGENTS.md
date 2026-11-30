@@ -5,8 +5,17 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
 `research/publish-site.sh` `gh-pages` dalına gönderir. Sunucu yok.
 
 - Python 3.12, `pip install -r requirements.txt`. Sözdizimi denetimi: `python -m py_compile research/*.py`.
+- Testler: `python -m pytest -q tests` (çevrimdışı) ve tarayıcı smoke testi `node tests/frontend/smoke.cjs`
+  (`BASE_URL` ile sunulan `site/dist`, Playwright). İkisi de CI'da ve yayından önce çalışır.
+- Yayın yalnızca `bash research/release.sh` ile yapılır. Önce `rollback/main-`, `rollback/pages-` ve `rollback/data-<damga>` dallarını
+  iter, testleri çalıştırır, `main`'i ileri sarar (zorla push yok) ve yayımlar. `LOCAL_DATA=1`
+  yerel `data/`'yı veri dalına yazar; veri dalı bu arada değiştiyse yazmaz. Geri almak için
+  `bash research/rollback.sh <damga>` (`docs/ROLLBACK.md`).
+- Yayın korumaları: `research/publish_guard.py`, şirket sayısı %10'dan ya da klasör başına dosya sayısı
+  %20'den fazla düşmüş bir derlemeyi yayımlamaz; canlı site kalır. CI, derlemeden önce en son
+  `main`'e ileri sarar.
 - Betik sırası: `universe.py` → `prices.py` → `fundamentals.py` → `macro.py` → `factors.py` →
-  `risk.py` → `backtest.py` → `pairs.py` → `earnings.py` → `options.py` → `providers.py` →
+  `risk.py` → `membership.py` → `backtest.py` → `pairs.py` → `earnings.py` → `options.py` → `providers.py` →
   `scorecard.py` → `ai-analyses.py` → `health.py` → `site.py`. `risk.py`, `backtest.py`, `pairs.py`
   ve `earnings.py` günlük kapanışları `.cache/close.pkl` dosyasından okur (`prices.py` yazar).
 - İki evren: S&P 500 (varsayılan) ve Nasdaq (S&P 500 dışı, ≥ 1 milyar $, `nasdaq-universe.py`).
@@ -17,6 +26,9 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   `SEC_USER_AGENT` ortam değişkenini ister (GitHub depo değişkeni). Bu değer iletişim e-postası
   içerir; hiçbir dosyaya, loga ya da commit'e yazma.
 - İzleme listesi ve uyarılar tamamen tarayıcıda (`localStorage`) çalışır; sunucuya veri gitmez.
+- Backtest, her ay sonunda o gün S&P 500'de olan şirketlerle yapılır. Üyelik geçmişini `membership.py` kurar
+  (Wikipedia değişiklik tablosunun son revizyonu; sembol değişikliği çıkış sayılmaz). Fiyatı olmayan eski üyeler
+  sitede listelenir; bugünkü üyelerle yapılan eski hesap karşılaştırma için durur.
 - Quant Lab (sitede **Lab** sekmesi): portföy optimizasyonu tarayıcıda `lab/returns.json` ile yapılır
   (Ledoit-Wolf kovaryans, izdüşümlü gradyan). Backtest yalnızca fiyata dayalı kurallar içerir ve
   hayatta kalanlar yanlılığı uyarısı sitede gösterilir; bu uyarıları kaldırma.
