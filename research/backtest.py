@@ -20,6 +20,8 @@ is spread over the holdings with a known return, and the number of such
 position-months is reported per strategy (`missingReturns`).
 Cash earns the 3-month Treasury yield (FRED DGS3MO).
 """
+import re
+
 import numpy as np
 import pandas as pd
 
@@ -156,9 +158,12 @@ def main():
         rec['currentMembers'] = {x: sc[x] for x in ('cagr', 'sharpe', 'mdd', 'total')}
         out.append(rec)
     cov = [a / b for a, b in coverage if b]
+    failed = [u for u in unpriced if re.search(r'receivership|bankrupt|FDIC', (reasons.get(u) or (None, ''))[1] or '', re.I)]
+    failed_txt = f", batan {' ve '.join(failed)} dahil" if failed else ''
     pit_note = ('Evren her ay sonunda o gün endekste olan şirketlerdir (bugünkü üyeler eklenme tarihlerinden, çıkanlar Wikipedia değişiklik tablosundan). '
                 f'Endeksten çıkan şirketler Yahoo fiyatı varsa dahildir; üyelerin ortalama %{np.mean(cov) * 100:.0f} kadarının fiyatı var '
-                f'(en düşük %{min(cov) * 100:.0f}). Fiyatı olmayan {len(unpriced)} şirket, çoğu satın alınanlar, dışarıda kalır; bu, sonuçları biraz iyi gösterebilir.'
+                f'(en düşük %{min(cov) * 100:.0f}). Fiyatı olmayan {len(unpriced)} şirket, çoğu satın alınanlar{failed_txt}, dışarıda kalır: '
+                'hayatta kalanlar yanlılığı azaldı ama tamamen kalkmadı, sonuçlar biraz iyi görünebilir.'
                 if record else 'Evren bugünkü S&P 500 üyeleridir; endeksten çıkan şirketler yok (hayatta kalanlar yanlılığı). Sonuçlar olduğundan iyi görünür.')
     save('backtest.json', {'generated': now_iso(), 'dates': [d.date().isoformat() for d in idx], 'start': idx[0].date().isoformat(),
                            'cost': COST, 'n': N, 'strategies': out,
