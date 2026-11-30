@@ -4,7 +4,8 @@
 #   bash research/release.sh            # release feature/mercek-research-upgrade
 #   bash research/rollback.sh <stamp>   # undo (see docs/ROLLBACK.md)
 #
-# Before anything changes, two tags are pushed:
+# Before anything changes, two branches are pushed (the session's git proxy
+# refuses tag pushes, so rollback points are branches):
 #   rollback/main-<stamp>   the main commit before the merge
 #   rollback/pages-<stamp>  the gh-pages commit that was live
 # main is only fast-forwarded or merged (never force-pushed); the site is
@@ -18,10 +19,8 @@ stamp="$(date -u +%Y%m%d-%H%M%S)"
 git fetch -q origin main
 git fetch -q --depth 1 origin gh-pages
 pages="$(git rev-parse FETCH_HEAD)"
-git tag "rollback/main-$stamp" origin/main
-git tag "rollback/pages-$stamp" "$pages"
-git push -q origin "rollback/main-$stamp" "rollback/pages-$stamp"
-echo "rollback tags: rollback/main-$stamp rollback/pages-$stamp"
+git push -q origin "$(git rev-parse origin/main):refs/heads/rollback/main-$stamp" "$pages:refs/heads/rollback/pages-$stamp"
+echo "rollback points: rollback/main-$stamp rollback/pages-$stamp"
 git checkout -q "$branch"
 git merge -q origin/main -m "Merge main into $branch before release" || { echo "Merge conflict: resolve on $branch, then rerun." >&2; exit 1; }
 python3 -m py_compile research/*.py
