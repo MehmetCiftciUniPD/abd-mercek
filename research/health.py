@@ -10,6 +10,7 @@ import subprocess
 from datetime import date, datetime, timezone
 
 from common import load, now_iso, num, save
+import contract
 
 TITLE = 'Veri sağlığı'
 
@@ -112,7 +113,8 @@ def main():
     rg = load('regime.json') or {}
     check('Piyasa rejimi', bool(rg.get('label')), f"{rg.get('label')} (puan {rg.get('score')})", warn_only=True)
     pr = load('pairs.json') or {}
-    check('Çift taraması', 'pairs' in pr, f"{pr.get('tested', 0)} çift test edildi, {len(pr.get('pairs', []))} geçti", warn_only=True)
+    check('Çift taraması', 'pairs' in pr, f"{pr.get('tested', 0)} çift test edildi, {pr.get('passing', 0)} çift FDR'den geçti, "
+                                          f"{len(pr.get('pairs', []))} keşif amaçlı listede", warn_only=True)
     # Cross-source closes: compare on the same date only.
     extras = load('extras.json') or {}
     mism, compared = [], 0
@@ -130,7 +132,11 @@ def main():
     for name, info in (extras.get('providers') or {}).items():
         check(f'Sağlayıcı: {name}', info.get('ok'), info.get('error') or f"{info.get('count')} kayıt", warn_only=True)
     failing = [c for c in checks if c['status'] == 'hata']
-    save('health.json', {'generated': now_iso(), 'ok': not failing, 'checks': checks}, indent=1)
+    meta = contract.envelope('US', as_of=date.today(), sources=['data/*.json (veri dalındaki kesitler)'],
+                             coverage={'checks': len(checks), 'ok': sum(c['status'] == 'ok' for c in checks), 'errors': len(failing)},
+                             validation='failed' if len(failing) > len(checks) / 4 else 'partial' if failing else 'passed',
+                             methodology='health@2', limitations=['Tazelik ve boyut denetimidir; değerlerin doğruluğunu ölçmez.'])
+    save('health.json', {**meta, 'generated': now_iso(), 'ok': not failing, 'checks': checks}, indent=1)
     for c in checks:
         print(f"[{c['status']}] {c['name']}: {c['detail']}")
     if args.issue and os.environ.get('GH_TOKEN'):

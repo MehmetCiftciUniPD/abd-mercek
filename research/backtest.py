@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 
 import membership
+import contract
 from common import CACHE, clean, load, now_iso, save
 
 N = 50
@@ -165,7 +166,12 @@ def main():
                 f'(en düşük %{min(cov) * 100:.0f}). Fiyatı olmayan {len(unpriced)} şirket, çoğu satın alınanlar{failed_txt}, dışarıda kalır: '
                 'hayatta kalanlar yanlılığı azaldı ama tamamen kalkmadı, sonuçlar biraz iyi görünebilir.'
                 if record else 'Evren bugünkü S&P 500 üyeleridir; endeksten çıkan şirketler yok (hayatta kalanlar yanlılığı). Sonuçlar olduğundan iyi görünür.')
-    save('backtest.json', {'generated': now_iso(), 'dates': [d.date().isoformat() for d in idx], 'start': idx[0].date().isoformat(),
+    meta = contract.envelope('US', as_of=idx[-1].date(), sources=['Yahoo Finance (yfinance)', 'Wikipedia S&P 500 değişiklik tablosu', 'FRED DGS3MO'],
+                             coverage={'months': len(idx), 'coverageMean': round(float(np.mean(cov)), 3), 'unpricedFormerMembers': len(unpriced)},
+                             validation='passed' if record and min(cov) >= 0.9 else 'partial', methodology='backtest@2',
+                             limitations=['Fiyatı olmayan eski üyeler dışarıda (hayatta kalanlar yanlılığı azaldı ama kalkmadı).',
+                                          'Yalnızca fiyata dayalı kurallar; maliyet tek yönlü devir başına %0,1.'])
+    save('backtest.json', {**meta, 'generated': now_iso(), 'dates': [d.date().isoformat() for d in idx], 'start': idx[0].date().isoformat(),
                            'cost': COST, 'n': N, 'strategies': out,
                            'universe': {'pointInTime': bool(record), 'coverageMean': clean(np.mean(cov), 3), 'coverageMin': clean(min(cov), 3),
                                         'membersLast': coverage[-1][1], 'unpriced': [{'symbol': u, 'removed': reasons.get(u, (None, None))[0],

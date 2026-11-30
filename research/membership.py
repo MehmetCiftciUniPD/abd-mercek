@@ -32,6 +32,7 @@ import urllib.request
 from datetime import date, datetime
 
 from common import CACHE, load, now_iso, save
+import contract
 
 REVISION = 1368675864            # 2026-08-10, last revision with the changes table
 URL = f'https://en.wikipedia.org/w/index.php?title=List_of_S%26P_500_companies&oldid={REVISION}'
@@ -162,6 +163,12 @@ def main():
         have = set(pd.read_pickle(DEPARTED).columns)
         for d in record['departed']:
             d['prices'] = d['yahoo'] in have
+    record.update(contract.envelope('US', as_of=date.today(), sources=[URL, 'data/universe.json'],
+                                    coverage={'changes': len(record['changes']), 'departed': len(record['departed']),
+                                              'departedPriced': sum(1 for d in record['departed'] if d.get('prices')),
+                                              'lateRemoved': len(record['lateRemoved'])},
+                                    validation='partial' if record['lateRemoved'] else 'passed', methodology='membership@1',
+                                    limitations=[record['note'], 'Wikipedia değişiklik tablosu seçilmiş değişiklikleri içerir; resmi S&P kaydı değildir.']))
     save('membership.json', record, indent=1)
     n = len(record['departed'])
     priced = sum(1 for d in record['departed'] if d.get('prices'))

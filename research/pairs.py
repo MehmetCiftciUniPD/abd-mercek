@@ -30,6 +30,7 @@ from statsmodels.tsa.adfvalues import mackinnonp
 import pandas as pd
 
 from common import CACHE, clean, load, now_iso, save
+import contract
 
 CRIT = -3.37
 DAYS = 504
@@ -133,7 +134,11 @@ def main():
             zs = rolling_z(x['ya'], x['yb'], x['idx'])
             zs = [(d, v) for d, v in zs if d > zs[-1][0] - pd.Timedelta(days=365)] if zs else []
             f['zh'] = {'d': [d.date().isoformat() for d, _ in zs], 'v': [round(float(v), 2) for _, v in zs]}
-    save('pairs.json', {'generated': now_iso(), 'window': {'start': lp.index[0].date().isoformat(), 'end': lp.index[-1].date().isoformat(),
+    meta = contract.envelope('US', as_of=lp.index[-1].date(), sources=['Yahoo Finance (yfinance)'],
+                             coverage={'tested': tested, 'listed': len(found), 'passing': sum(f['status'] == 'tested' for f in found)},
+                             validation='passed', methodology='pairs@2',
+                             limitations=['Bugünkü S&P 500 üyeleri arasında aranır.', 'Örneklem dışı sınama son %25 ile sınırlı.'])
+    save('pairs.json', {**meta, 'generated': now_iso(), 'window': {'start': lp.index[0].date().isoformat(), 'end': lp.index[-1].date().isoformat(),
                                                            'formationEnd': lp.index[FORM - 1].date().isoformat()},
                         'tested': tested, 'qMax': Q_MAX, 'critical': CRIT,
                         'method': 'Engle-Granger, MacKinnon p, Benjamini-Hochberg q; out-of-sample ADF on the last 25%',
