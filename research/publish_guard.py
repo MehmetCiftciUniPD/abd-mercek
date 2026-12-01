@@ -88,6 +88,9 @@ def main(argv):
         print('publish guard: the new build is smaller than the live site; keeping the live site.')
         for p in problems:
             print('  ' + p)
+        if os.environ.get('GITHUB_STEP_SUMMARY'):
+            with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:
+                f.write('**Yayın koruması:** yeni derleme canlı siteden belirgin küçük; yayımlanmadı: ' + '; '.join(problems) + '\n\n')
         return 1
     print('publish guard: ok ' + ', '.join(f'{k} {old.get(k)}->{new.get(k)}' for k in sorted(set(new) | set(old))))
     return 0

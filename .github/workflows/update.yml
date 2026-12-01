@@ -136,6 +136,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python research/health.py --issue
       - name: Veri kesitini data dalına yaz (geçmişsiz, depo büyümez)
+        id: commit
         run: bash research/data-branch.sh push
       - name: Testler (sözdizimi, birim, tarayıcı smoke testi)
         id: tests
@@ -149,5 +150,13 @@ jobs:
           (python -m http.server 8799 -d site/dist >/dev/null 2>&1 &) ; sleep 2
           NODE_PATH=/tmp/pw/node_modules node tests/frontend/smoke.cjs
       - name: Siteyi yayınla
+        id: publish
         if: steps.tests.outcome == 'success'
         run: bash research/publish-site.sh
+      - name: Çalışma özeti (toplama, kayıt, doğrulama, yayın)
+        if: always()
+        env:
+          COMMIT: ${{ steps.commit.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          PUBLISH: ${{ steps.publish.outcome }}
+        run: python research/run_summary.py >> "$GITHUB_STEP_SUMMARY"
