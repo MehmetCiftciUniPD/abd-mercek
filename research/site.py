@@ -48,6 +48,8 @@ def build(u, extras, ai, opts, ins=None, inst=None):
         p, c, f, x = prices['companies'].get(s, {}), sc['companies'].get(s, {}), fund.get(s, {}), fx['companies'].get(s, {})
         info = f.get('info', {})
         row = {'s': s, 'n': info.get('longName') or m['name'], 'sec': m['sector'], 'ind': m['industry']}
+        if m.get('cik'):
+            row['cik'] = m['cik']   # stable SEC id; tickers change and are reused
         row.update({k: p.get(k) for k in ROW_PRICE})
         row.update({k: c.get(k) for k in ROW_SCORE})
         if row.get('mcap') is None and m.get('screenCap'):
