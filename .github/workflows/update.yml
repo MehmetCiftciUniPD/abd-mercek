@@ -87,6 +87,7 @@ jobs:
           python research/risk.py || true
           python research/earnings.py --workers 2 --limit 150 || true
           python research/scorecard.py
+          python research/confidence.py || true
       - name: "SEC: içeriden alımlar (Form 4) ve büyük fonlar (13F)"
         continue-on-error: true
         env:
@@ -115,8 +116,10 @@ jobs:
           NASDAQ_DATA_LINK_API_KEY: ${{ secrets.NASDAQ_DATA_LINK_API_KEY }}
           NASDAQ_DATASETS: ${{ vars.NASDAQ_DATASETS }}
         run: python research/providers.py
-      - name: Skor kartı
-        run: python research/scorecard.py
+      - name: Skor kartı ve veri güveni
+        run: |
+          python research/scorecard.py
+          python research/confidence.py
       - name: Yapay zekâ analizleri (ücretsiz OpenRouter kotası)
         continue-on-error: true
         env:

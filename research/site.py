@@ -39,6 +39,7 @@ def build(u, extras, ai, opts, ins=None, inst=None):
     fx = L('factors.json') or {'companies': {}}
     risk = (L('risk.json') or {}).get('companies', {})
     earn = (L('earnings.json') or {}).get('companies', {})
+    conf = (L('confidence.json') or {}).get('companies', {})
     rows = []
     for m in uni['members']:
         s = m['symbol']
@@ -65,6 +66,8 @@ def build(u, extras, ai, opts, ins=None, inst=None):
         fl = ((inst or {}).get('flows') or {}).get(s)
         if fl:
             row['fb'], row['fs'] = len(fl['buy']), len(fl['sell'])
+        if conf.get(s):
+            row['dc'] = conf[s]['score']
         if u != 'sp500':
             row['u'] = u
         rows.append({k: v for k, v in row.items() if v is not None})
@@ -76,7 +79,7 @@ def build(u, extras, ai, opts, ins=None, inst=None):
                   'news': (extras.get('news') or {}).get(s), 'trends': (extras.get('trends') or {}).get(s),
                   'analysis': ai.get(s), 'risk': risk.get(s), 'options': opts.get(s), 'earnings': ea.get('events'),
                   'insiders': [t for t in (ins or {}).get('tx', []) if t['s'] == s][:40] or None, 'insiderSum': isum or None,
-                  'funds': fl}
+                  'funds': fl, 'confidence': conf.get(s)}
         write(OUT / 'co' / f'{s}.json', detail)
     meta = {'asOf': prices.get('asOf'), 'priceSource': prices.get('source'), 'pricesRetrieved': prices.get('retrieved'),
             'fundRetrieved': (L('fundamentals.json') or {}).get('retrieved'), 'scoreGenerated': sc.get('generated'),

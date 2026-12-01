@@ -719,6 +719,8 @@ function renderFile(d) {
       kf('52 hafta', `${fnum(p.lo52, 0)}–${fnum(p.hi52, 0)}`), kf('Yılbaşından beri', fsign(p.ytd), cls(p.ytd)), kf('1 yıl', fsign(p.y1), cls(p.y1)),
       kf('Analist hedefi', isNum(tgt) ? fnum(tgt, 0) + ' $ (' + fsign(sc.targetUpside, 0) + ')' : '–'),
       kf('Sonraki bilanço', d.nextEarnings && d.nextEarnings[0] ? fdate(d.nextEarnings[0]) : '–')),
+    d.confidence ? h('p', { class: 'note' }, 'Veri güveni ', h('b', { text: `${d.confidence.score}/100` }),
+      ` (eksiksizlik, tazelik, iç tutarlılık; ikinci kaynak karşılaştırması yok)${d.confidence.reasons.filter(r => !/SEC/.test(r)).length ? ': ' + d.confidence.reasons.filter(r => !/SEC/.test(r)).join('; ') : ''}.`) : null,
     h('div', { id: 'pchart' }),
     h('div', { class: 'subtabs', role: 'tablist' }),
     h('div', { id: 'fpanel' }));
