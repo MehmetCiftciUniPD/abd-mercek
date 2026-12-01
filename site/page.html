@@ -390,18 +390,18 @@ const $ = s => document.querySelector(s);
 const NF = d => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const nf = [NF(0), NF(1), NF(2), NF(3)];
 const isNum = v => typeof v === 'number' && isFinite(v);
-const fnum = (v, d = 1) => isNum(v) ? nf[d].format(v) : '–';
-const fpct = (v, d = 1) => isNum(v) ? (v < 0 && Math.abs(v * 100) >= 0.5 * Math.pow(10, -d) ? '−' : '') + '%' + nf[d].format(Math.abs(v * 100)) : '–';
-const fsign = (v, d = 1) => isNum(v) ? (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + nf[d].format(Math.abs(v * 100)) : '–';
+const fnum = (v, d = 1) => isNum(v) ? nf[d].format(v) : '—';
+const fpct = (v, d = 1) => isNum(v) ? (v < 0 && Math.abs(v * 100) >= 0.5 * Math.pow(10, -d) ? '−' : '') + '%' + nf[d].format(Math.abs(v * 100)) : '—';
+const fsign = (v, d = 1) => isNum(v) ? (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + nf[d].format(Math.abs(v * 100)) : '—';
 const fmoney = v => { // input in millions
-  if (!isNum(v)) return '–';
+  if (!isNum(v)) return '—';
   const a = Math.abs(v), s = v < 0 ? '−' : '';
   if (a >= 1e6) return s + nf[2].format(a / 1e6) + ' Tn';
   if (a >= 1e3) return s + nf[1].format(a / 1e3) + ' Mr';
   return s + nf[0].format(a) + ' Mn';
 };
 const fmoneyAxis = v => { const a = Math.abs(v), s = v < 0 ? '−' : ''; return a >= 1e6 ? s + nf[1].format(a / 1e6) + ' Tn' : a >= 1e3 ? s + nf[0].format(a / 1e3) + ' Mr' : s + nf[0].format(a) + ' Mn'; };
-const fdate = iso => iso ? new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }) : '–';
+const fdate = iso => iso ? new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 const cls = v => isNum(v) ? (v > 0 ? 'pos' : v < 0 ? 'neg' : '') : 'mut';
 
 function h(tag, attrs, ...kids) {
@@ -587,8 +587,8 @@ const SECTOR_TR = { 'Information Technology': 'Bilgi teknolojisi', 'Financials':
   'Consumer Staples': 'Tüketici (temel)', 'Energy': 'Enerji', 'Industrials': 'Sanayi', 'Materials': 'Hammadde', 'Utilities': 'Kamu hizmetleri',
   'Real Estate': 'Gayrimenkul', 'Communication Services': 'İletişim hizmetleri' };
 const sec = x => SECTOR_TR[x] || x;
-const REC_TR = { strong_buy: 'Güçlü al', buy: 'Al', hold: 'Tut', underperform: 'Endeks altı', sell: 'Sat', none: '–' };
-const meter = v => isNum(v) ? h('span', { class: 'meter' }, h('i', null, h('b', { style: `width:${v}%` })), h('span', { class: 'num', text: String(v) })) : h('span', { class: 'mut', text: '–' });
+const REC_TR = { strong_buy: 'Güçlü al', buy: 'Al', hold: 'Tut', underperform: 'Endeks altı', sell: 'Sat', none: '—' };
+const meter = v => isNum(v) ? h('span', { class: 'meter' }, h('i', null, h('b', { style: `width:${v}%` })), h('span', { class: 'num', text: String(v) })) : h('span', { class: 'mut', text: '—' });
 
 const COLS = {
   s: { t: 'Sembol', l: 1, f: r => h('span', { class: 'sym', text: r.s }) },
@@ -604,17 +604,17 @@ const COLS = {
   shareholderYield: { t: 'Hissedar get.', f: r => fpct(r.shareholderYield) },
   roic: { t: 'ROIC', f: r => fpct(r.roic) }, roe: { t: 'ROE', f: r => fpct(r.roe) }, opMargin: { t: 'Faal. marjı', f: r => fpct(r.opMargin) },
   revCagr3: { t: '3y büyüme', c: 1, f: r => fsign(r.revCagr3) }, netDebtEbitda: { t: 'Net borç/FAVÖK', f: r => fnum(r.netDebtEbitda, 2) },
-  fScore: { t: 'F-Skor', f: r => isNum(r.fScore) ? h('span', { class: 'tag ' + (r.fScore >= 7 ? 'good' : r.fScore <= 3 ? 'bad' : ''), text: r.fScore + '/9' }) : '–' },
-  altmanZ: { t: 'Altman Z', f: r => isNum(r.altmanZ) ? h('span', { class: r.altmanZ < 1.81 ? 'neg' : '', text: fnum(r.altmanZ, 2) }) : '–' },
-  greenblatt: { t: 'Greenblatt sırası', asc: 1, f: r => isNum(r.greenblatt) ? String(r.greenblatt) : '–' },
+  fScore: { t: 'F-Skor', f: r => isNum(r.fScore) ? h('span', { class: 'tag ' + (r.fScore >= 7 ? 'good' : r.fScore <= 3 ? 'bad' : ''), text: r.fScore + '/9' }) : '—' },
+  altmanZ: { t: 'Altman Z', f: r => isNum(r.altmanZ) ? h('span', { class: r.altmanZ < 1.81 ? 'neg' : '', text: fnum(r.altmanZ, 2) }) : '—' },
+  greenblatt: { t: 'Greenblatt sırası', asc: 1, f: r => isNum(r.greenblatt) ? String(r.greenblatt) : '—' },
   value: { t: 'Değer', f: r => meter(r.value) }, quality: { t: 'Kalite', f: r => meter(r.quality) },
   momentum: { t: 'Momentum', f: r => meter(r.momentum) }, lowVol: { t: 'Düşük oyn.', f: r => meter(r.lowVol) },
   composite: { t: 'Bileşik', f: r => meter(r.composite) },
   targetUpside: { t: 'Hedefe uzaklık', c: 1, f: r => fsign(r.targetUpside) },
   vol: { t: 'Oynaklık', f: r => fpct(r.vol, 0) }, beta: { t: 'Beta', f: r => fnum(r.beta, 2) }, rsi: { t: 'RSI', f: r => fnum(r.rsi, 0) },
   ma200: { t: '200g ort. farkı', c: 1, f: r => fsign(r.ma200) }, alpha: { t: 'FF alfa (yıllık)', c: 1, f: r => fsign(r.alpha) },
-  rec: { t: 'Analist', f: r => REC_TR[r.rec] || '–', sortv: r => ({ strong_buy: 1, buy: 2, hold: 3, underperform: 4, sell: 5 })[r.rec] },
-  ne: { t: 'Bilanço tarihi', asc: 1, f: r => r.ne ? fdate(r.ne) : '–', sortv: r => r.ne || '9' },
+  rec: { t: 'Analist', f: r => REC_TR[r.rec] || '—', sortv: r => ({ strong_buy: 1, buy: 2, hold: 3, underperform: 4, sell: 5 })[r.rec] },
+  ne: { t: 'Bilanço tarihi', asc: 1, f: r => r.ne ? fdate(r.ne) : '—', sortv: r => r.ne || '9' },
 };
 const VIEWS = {
   genel: ['s', 'n', 'sec', 'close', 'd1', 'ytd', 'y1', 'mcap', 'pe', 'fScore', 'composite', 'rec'],
@@ -703,7 +703,7 @@ function ring(label, v) {
   svg.append(s('circle', { cx: 30, cy: 30, r, fill: 'none', stroke: css('--grid'), 'stroke-width': 6 }));
   if (isNum(v)) svg.append(s('circle', { cx: 30, cy: 30, r, fill: 'none', stroke: css('--brand'), 'stroke-width': 6, 'stroke-linecap': 'round',
     'stroke-dasharray': `${c * v / 100} ${c}`, transform: 'rotate(-90 30 30)' }));
-  const t = s('text', { x: 30, y: 36, 'text-anchor': 'middle' }); t.textContent = isNum(v) ? v : '–'; svg.append(t);
+  const t = s('text', { x: 30, y: 36, 'text-anchor': 'middle' }); t.textContent = isNum(v) ? v : '—'; svg.append(t);
   return h('div', { class: 'ring' }, svg, h('span', { text: label }));
 }
 
@@ -717,8 +717,8 @@ function renderFile(d) {
       kf('Piyasa değeri $', fmoney(sc.mcap)), kf('F/K', fnum(sc.pe)), kf('İleri F/K', fnum(info.forwardPE)), kf('FD/FAVÖK', fnum(sc.evEbitda)),
       kf('FCF getirisi', fpct(sc.fcfYield)), kf('Temettü getirisi', fpct(sc.divYield)), kf('Beta (1 yıl)', fnum(p.beta, 2)),
       kf('52 hafta', `${fnum(p.lo52, 0)}–${fnum(p.hi52, 0)}`), kf('Yılbaşından beri', fsign(p.ytd), cls(p.ytd)), kf('1 yıl', fsign(p.y1), cls(p.y1)),
-      kf('Analist hedefi', isNum(tgt) ? fnum(tgt, 0) + ' $ (' + fsign(sc.targetUpside, 0) + ')' : '–'),
-      kf('Sonraki bilanço', d.nextEarnings && d.nextEarnings[0] ? fdate(d.nextEarnings[0]) : '–')),
+      kf('Analist hedefi', isNum(tgt) ? fnum(tgt, 0) + ' $ (' + fsign(sc.targetUpside, 0) + ')' : '—'),
+      kf('Sonraki bilanço', d.nextEarnings && d.nextEarnings[0] ? fdate(d.nextEarnings[0]) : '—')),
     d.confidence ? h('p', { class: 'note' }, 'Veri güveni ', h('b', { text: `${d.confidence.score}/100` }),
       ` (eksiksizlik, tazelik, iç tutarlılık; ikinci kaynak karşılaştırması yok)${d.confidence.reasons.filter(r => !/SEC/.test(r)).length ? ': ' + d.confidence.reasons.filter(r => !/SEC/.test(r)).join('; ') : ''}.`) : null,
     h('div', { id: 'pchart' }),
@@ -785,7 +785,7 @@ const PANELS = {
       h('p', { class: 'note', text: 'Değer: kazanç, FCF ve defter getirisi. Kalite: ROIC (finansallarda ROE), brüt marj, F-Skor, düşük tahakkuk. Momentum: 12-1 ay getirisi. 0 en zayıf, 100 en güçlü.' }),
       h('div', { class: 'kf' }, [['Çalışan', fnum(d.info.fullTimeEmployees, 0)], ['Kurumsal sahiplik', fpct(d.info.heldPercentInstitutions)],
         ['Açığa satış / halka açık', fpct(d.info.shortPercentOfFloat)], ['Ödeme oranı', fpct(d.info.payoutRatio, 0)], ['Temettü tarihi', fdate(d.exDividendDate)],
-        ['S&P 500\'e eklenme', d.m.added || '–']].map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
+        ['S&P 500\'e eklenme', d.m.added || '—']].map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
       d.info.website ? h('p', null, h('a', { href: d.info.website, target: '_blank', rel: 'noopener' }, d.info.website.replace(/^https?:\/\//, ''))) : null);
   },
   tablo(d, el) {
@@ -820,7 +820,7 @@ const PANELS = {
     const SIG = { roa: 'Aktif kârlılığı > 0', ocf: 'İşletme nakit akışı > 0', droa: 'Aktif kârlılığı arttı', accrual: 'Nakit akışı > net kâr',
       dlev: 'Uzun vadeli borç oranı artmadı', dcr: 'Cari oran arttı', nodil: 'Hisse sayısı artmadı', dgm: 'Brüt marj arttı', dat: 'Aktif devir hızı arttı' };
     el.replaceChildren(
-      h('p', { class: 'note', text: `Dayanak: ${sc.basis || '–'}. Sağ sütun sektör medyanı (${sec(d.m.sector)}).` }),
+      h('p', { class: 'note', text: `Dayanak: ${sc.basis || '—'}. Sağ sütun sektör medyanı (${sec(d.m.sector)}).` }),
       h('div', { class: 'ftable' }, h('table', null, h('tbody', null,
         line('F/K', sc.pe, med.pe, v => fnum(v)), line('FD/FAVÖK', sc.evEbitda, med.evEbitda, v => fnum(v)), line('PD/DD', sc.pb, med.pb, v => fnum(v, 2)),
         line('FCF getirisi', sc.fcfYield, med.fcfYield, v => fpct(v)), line('ROIC', sc.roic, med.roic, v => fpct(v)), line('ROE', sc.roe, med.roe, v => fpct(v)),
@@ -829,7 +829,7 @@ const PANELS = {
         line('Net borç / FAVÖK', sc.netDebtEbitda, undefined, v => fnum(v, 2)), line('Faiz karşılama', sc.interestCover, undefined, v => fnum(v)),
         line('Borç / özkaynak', sc.debtEquity, undefined, v => fnum(v, 2)), line('Cari oran', sc.currentRatio, undefined, v => fnum(v, 2)),
         line('Tahakkuk oranı', sc.accruals, undefined, v => fpct(v)), line('Hissedar getirisi', sc.shareholderYield, undefined, v => fpct(v)),
-        line('Altman Z', sc.altmanZ, undefined, v => fnum(v, 2)), line('Greenblatt sırası', sc.greenblatt, undefined, v => isNum(v) ? String(v) : '–')))),
+        line('Altman Z', sc.altmanZ, undefined, v => fnum(v, 2)), line('Greenblatt sırası', sc.greenblatt, undefined, v => isNum(v) ? String(v) : '—')))),
       h('h3', null, 'Piotroski F-Skor: ' + (isNum(sc.fScore) ? sc.fScore + '/9' : `hesaplanmadı (${sc.fParts ?? 0}/9 sinyal mevcut)`)),
       h('div', { class: 'sig' }, Object.entries(SIG).map(([k, t]) => { const v = (sc.fSignals || {})[k]; return h('span', null, h('span', { class: v === 1 ? 'pos' : v === 0 ? 'neg' : 'mut', text: v === 1 ? '✓ ' : v === 0 ? '✗ ' : '– ' }), t); })),
       h('p', { class: 'note', text: 'Altman Z 1,81 altı sıkıntı, 2,99 üstü güvenli bölgedir; finans, gayrimenkul ve kamu hizmetlerinde hesaplanmaz. Eksik girdiden ölçüt üretilmez.' }));
@@ -864,12 +864,12 @@ const PANELS = {
   analist(d, el) {
     const info = d.info || {}, r = d.ratings || [];
     el.replaceChildren(
-      h('div', { class: 'kf' }, [['Öneri', REC_TR[info.recommendationKey] || '–'], ['Öneri ortalaması (1 güçlü al – 5 sat)', fnum(info.recommendationMean, 1)],
+      h('div', { class: 'kf' }, [['Öneri', REC_TR[info.recommendationKey] || '—'], ['Öneri ortalaması (1 güçlü al – 5 sat)', fnum(info.recommendationMean, 1)],
         ['Analist sayısı', fnum(info.numberOfAnalystOpinions, 0)], ['Ortalama hedef', fnum(info.targetMeanPrice, 2)], ['En düşük – en yüksek', `${fnum(info.targetLowPrice, 0)} – ${fnum(info.targetHighPrice, 0)}`],
         ['Bilanço HBK beklentisi', fnum(d.epsEstimate, 2)]].map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
       d.trends ? h('div', null, h('h3', null, 'Öneri dağılımı (Finnhub)'), h('div', { class: 'ftable' }, h('table', null,
         h('thead', null, h('tr', null, ['Dönem', 'Güçlü al', 'Al', 'Tut', 'Sat', 'Güçlü sat'].map((t, i) => h('th', { class: i ? '' : 'l' }, t)))),
-        h('tbody', null, d.trends.map(t => h('tr', null, h('td', { class: 'l' }, t.period), ['strongBuy', 'buy', 'hold', 'sell', 'strongSell'].map(k => h('td', { class: 'num', text: String(t[k] ?? '–') })))))))) : null,
+        h('tbody', null, d.trends.map(t => h('tr', null, h('td', { class: 'l' }, t.period), ['strongBuy', 'buy', 'hold', 'sell', 'strongSell'].map(k => h('td', { class: 'num', text: String(t[k] ?? '—') })))))))) : null,
       h('h3', null, 'Son not değişiklikleri'),
       r.length ? h('div', { class: 'ftable' }, h('table', null,
         h('thead', null, h('tr', null, ['Tarih', 'Kurum', 'Not', 'Hedef $'].map((t, i) => h('th', { class: i < 3 ? 'l' : '' }, t)))),
@@ -919,7 +919,7 @@ async function renderMacro() {
   };
   const groups = {};
   Object.entries(S).forEach(([id, x]) => (groups[x.group] = groups[x.group] || []).push([id, x]));
-  const delta = (x, base) => isNum(base) ? (x.value - base > 0 ? '+' : x.value - base < 0 ? '−' : '') + fnum(Math.abs(x.value - base), 2) : '–';
+  const delta = (x, base) => isNum(base) ? (x.value - base > 0 ? '+' : x.value - base < 0 ? '−' : '') + fnum(Math.abs(x.value - base), 2) : '—';
   el.replaceChildren(
     h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', null, 'Faizler (%)'), segs), rates),
@@ -966,7 +966,7 @@ function renderHealth() {
       H ? h('p', { class: 'note', text: 'Denetim: ' + fdate(H.generated) }) : null),
     h('div', { class: 'card' }, h('h3', null, 'Veri tarihleri'), h('div', { class: 'ftable' }, h('table', null, h('tbody', null,
       [['Son kapanış', fdate(M.asOf)], ['Fiyatlar alındı', fdate(M.pricesRetrieved)], ['Mali tablolar alındı', fdate(M.fundRetrieved)], ['Skor kartı', fdate(M.scoreGenerated)],
-       ['Faktör penceresi', M.factorWindow ? `${fdate(M.factorWindow.start)} – ${fdate(M.factorWindow.end)}` : '–'], ['Üye listesi', fdate(M.universeRetrieved)],
+       ['Faktör penceresi', M.factorWindow ? `${fdate(M.factorWindow.start)} – ${fdate(M.factorWindow.end)}` : '—'], ['Üye listesi', fdate(M.universeRetrieved)],
        ['Yapay zekâ analizi', `${M.aiCount} şirket`]].map(([k, v]) => h('tr', null, h('td', { class: 'l', text: k }), h('td', { class: 'num', text: v })))))),
       h('h3', null, 'İsteğe bağlı sağlayıcılar'),
       Object.keys(M.providers || {}).length ? h('ul', { class: 'checks' }, Object.entries(M.providers).map(([k, v]) => h('li', null, icon(v.ok ? 'ok' : 'hata'), ' ', k, ': ', v.ok ? `${v.count} kayıt` : v.error)))
@@ -1032,7 +1032,7 @@ function renderHero() {
     for (const [id, label] of add) {
       const x = S[id]; if (!x) continue;
       const d = isNum(x.m1) ? x.value - x.m1 : null;
-      const el = tile(label, fnum(x.value, 2) + (x.unit === '%' ? '%' : ''), `1 ayda ${isNum(d) ? (d > 0 ? '+' : d < 0 ? '−' : '') + fnum(Math.abs(d), 2) : '–'}`);
+      const el = tile(label, fnum(x.value, 2) + (x.unit === '%' ? '%' : ''), `1 ayda ${isNum(d) ? (d > 0 ? '+' : d < 0 ? '−' : '') + fnum(Math.abs(d), 2) : '—'}`);
       el.title = `${x.label} · ${fdate(x.date)} · FRED ${id}`;
       $('#mtiles').append(el);
     }
@@ -1418,7 +1418,7 @@ function plainCompany(d) {
   else if (isNum(o.ivRv)) out.push(o.ivRv > 1.25 ? ['mid', 'Opsiyonlar son günlerin hareketine göre pahalı: piyasa yakında daha dalgalı bir dönem bekliyor.'] : null);
   const beats = ev.filter(e => isNum(e.surprise));
   if (beats.length >= 4) { const b = beats.filter(e => e.surprise > 0).length; out.push([b / beats.length >= 0.75 ? 'good' : b / beats.length < 0.5 ? 'bad' : 'info', `Son ${beats.length} bilançonun ${b}'inde analist kâr beklentisini aştı.`]); }
-  if (isNum(sc.composite)) out.push(['info', `Bileşik skor ${sc.composite}/100: değer ${sc.value ?? '–'}, kalite ${sc.quality ?? '–'}, momentum ${sc.momentum ?? '–'}. (100 = ${uname} en iyisi)`]);
+  if (isNum(sc.composite)) out.push(['info', `Bileşik skor ${sc.composite}/100: değer ${sc.value ?? '—'}, kalite ${sc.quality ?? '—'}, momentum ${sc.momentum ?? '—'}. (100 = ${uname} en iyisi)`]);
   return plainBox('Kısaca', out, 'Rakamlardan kurallarla üretilen otomatik özet; yatırım tavsiyesi değildir.');
 }
 
@@ -1725,8 +1725,8 @@ async function renderBacktest(el) {
     h('tbody', null, st.map(x => h('tr', { style: 'cursor:pointer;' + (x.key === btFocus ? 'background:var(--raise)' : ''), onclick: () => { btFocus = x.key; renderLab(); } },
       h('td', { class: 'l' }, h('input', { type: 'checkbox', checked: btShow.includes(x.key), 'aria-label': x.name + ' grafikte', onclick: e => { e.stopPropagation(); btShow = e.target.checked ? [...btShow, x.key] : btShow.filter(k => k !== x.key); renderLab(); } })),
       h('td', { class: 'l' }, h('i', { class: 'key', style: `background:var(${col(x.key)})` }), ' ', h('b', { text: x.name })),
-      h('td', { class: 'num ' + cls(x.stats.cagr), text: fsign(x.stats.cagr) }), h('td', { class: 'num dim', text: x.currentMembers ? fsign(x.currentMembers.cagr) : '–' }), h('td', { class: 'num', text: fpct(x.stats.vol) }), h('td', { class: 'num', text: fnum(x.stats.sharpe, 2) }),
-      h('td', { class: 'num neg', text: fpct(x.stats.mdd) }), h('td', { class: 'num', text: fnum(x.stats.beta, 2) }), h('td', { class: 'num', text: x.key === 'spy' ? '–' : fpct(x.stats.beatSpy, 0) }),
+      h('td', { class: 'num ' + cls(x.stats.cagr), text: fsign(x.stats.cagr) }), h('td', { class: 'num dim', text: x.currentMembers ? fsign(x.currentMembers.cagr) : '—' }), h('td', { class: 'num', text: fpct(x.stats.vol) }), h('td', { class: 'num', text: fnum(x.stats.sharpe, 2) }),
+      h('td', { class: 'num neg', text: fpct(x.stats.mdd) }), h('td', { class: 'num', text: fnum(x.stats.beta, 2) }), h('td', { class: 'num', text: x.key === 'spy' ? '—' : fpct(x.stats.beatSpy, 0) }),
       h('td', { class: 'num', text: fpct(x.turnover, 0) }), h('td', { class: 'num ' + cls(x.stats.total), text: fsign(x.stats.total, 0) }))))));
   const f = st.find(x => x.key === btFocus) || st[0];
   el.replaceChildren(
@@ -1764,10 +1764,10 @@ async function renderOptions(el) {
       sortTable(list, [
         { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s },
         { k: 'iv30', t: 'Beklenen dalgalanma', f: r => fpct(r.iv30) }, { k: 'ivRv', t: 'Opsiyon pahalılığı', f: r => fnum(r.ivRv, 2) },
-        { k: 'skew', t: 'Düşüş korkusu', f: r => isNum(r.skew) ? fnum(r.skew * 100, 1) + ' puan' : '–' }, { k: 'pcVol', t: 'Put/call', f: r => fnum(r.pcVol, 2) },
-        { k: 'ne', t: 'Bilanço', f: r => r.ne ? fdate(r.ne) : '–', sv: r => r.ne || '9' }, { k: 'expMove', t: 'Bilanço için beklenen', f: r => isNum(r.expMove) ? '±' + fpct(r.expMove) : '–' },
+        { k: 'skew', t: 'Düşüş korkusu', f: r => isNum(r.skew) ? fnum(r.skew * 100, 1) + ' puan' : '—' }, { k: 'pcVol', t: 'Put/call', f: r => fnum(r.pcVol, 2) },
+        { k: 'ne', t: 'Bilanço', f: r => r.ne ? fdate(r.ne) : '—', sv: r => r.ne || '9' }, { k: 'expMove', t: 'Bilanço için beklenen', f: r => isNum(r.expMove) ? '±' + fpct(r.expMove) : '—' },
         { k: 'avgMove', t: 'Geçmiş ort. hareket', f: r => fpct(r.avgMove) },
-        { k: 'mr', t: 'Beklenen / geçmiş', f: r => isNum(r.eventMove) && isNum(r.avgMove) ? fnum(r.eventMove / r.avgMove, 2) + '×' : '–', sv: r => isNum(r.eventMove) && isNum(r.avgMove) ? r.eventMove / r.avgMove : null },
+        { k: 'mr', t: 'Beklenen / geçmiş', f: r => isNum(r.eventMove) && isNum(r.avgMove) ? fnum(r.eventMove / r.avgMove, 2) + '×' : '—', sv: r => isNum(r.eventMove) && isNum(r.avgMove) ? r.eventMove / r.avgMove : null },
         { k: 'yorum', t: 'Yorum', l: 1, f: r => h('span', { style: 'display:inline-flex;gap:4px;flex-wrap:wrap' }, optVerdicts(r)), sv: r => optVerdicts(r).length },
       ], 'iv30', -1, { onclick: r => openFile(r.s) })),
     h('p', { class: 'note', text: `IV 30g: ~30 günlük vadede başabaş kullanım fiyatındaki call ve put örtük oynaklığının ortalaması. Gerçekleşen: son 21 işlem gününün yıllık oynaklığı. Eğim: %90 kullanım fiyatlı put ile %110 call arasındaki IV farkı; yüksekse piyasa düşüşe karşı korunmaya daha çok ödüyor. Beklenen hareket: bilanço sonrasındaki ilk vadede başabaş straddle fiyatı / hisse fiyatı. Kaynak: Yahoo opsiyon zincirleri, gecikmeli; ${fdate(DATA.meta.optionsGenerated)}.` }));
@@ -1799,7 +1799,7 @@ async function renderEarnings(el) {
     h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('h3', null, 'Önümüzdeki 21 gün'), upcoming.length ? sortTable(upcoming, [
         { k: 'ne', t: 'Tarih', l: 1, f: r => fdate(r.ne), sv: r => r.ne }, { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s },
-        { k: 'expMove', t: 'Beklenen', f: r => isNum(r.eventMove) ? '±' + fpct(r.eventMove) : isNum(r.expMove) ? '±' + fpct(r.expMove) + ' (vadeye kadar)' : '–', sv: r => r.eventMove ?? r.expMove }, { k: 'avgMove', t: 'Geçmiş ort.', f: r => fpct(r.avgMove) },
+        { k: 'expMove', t: 'Beklenen', f: r => isNum(r.eventMove) ? '±' + fpct(r.eventMove) : isNum(r.expMove) ? '±' + fpct(r.expMove) + ' (vadeye kadar)' : '—', sv: r => r.eventMove ?? r.expMove }, { k: 'avgMove', t: 'Geçmiş ort.', f: r => fpct(r.avgMove) },
         { k: 'beatRate', t: 'Aşma oranı', f: r => fpct(r.beatRate, 0) }], 'ne', 1, { onclick: r => openFile(r.s) }) : h('p', { class: 'mut', text: 'Bu dönemde açıklama yok.' })),
       h('div', { class: 'card' }, h('h3', null, 'Neredeyse her çeyrek beklentiyi aşanlar'), sortTable(steady, [
         { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s }, { k: 'beatRate', t: 'Aşma oranı', f: r => fpct(r.beatRate, 0) }, { k: 'avgMove', t: 'Ort. tepki (mutlak)', f: r => fpct(r.avgMove) }], 'beatRate', -1, { onclick: r => openFile(r.s) }))));
@@ -1859,7 +1859,7 @@ async function renderPairs(el) {
         { k: 'beta', t: 'Hedge oranı β', f: p => fnum(p.beta, 2) }, { k: 'adf', t: 'ADF t', f: p => fnum(p.adf, 2), sv: p => -p.adf },
         { k: 'q', t: 'q', f: p => fnum(p.q, 2), sv: p => -(p.q ?? 9) },
         { k: 'status', t: 'Durum', l: 1, f: p => h('span', { class: p.status === 'tested' ? 'tag good' : 'tag', text: p.status === 'tested' ? 'sınanmış' : 'keşif' }), sv: p => p.status === 'tested' ? 1 : 0 },
-        { k: 'oos', t: 'Örneklem dışı', l: 1, f: p => h('span', { class: p.oos?.meanReverting ? 'pos' : 'mut', text: p.oos ? (p.oos.meanReverting ? 'ortalamaya dönüyor' : 'dönmüyor') : '–' }), sv: p => p.oos?.meanReverting ? 1 : 0 },
+        { k: 'oos', t: 'Örneklem dışı', l: 1, f: p => h('span', { class: p.oos?.meanReverting ? 'pos' : 'mut', text: p.oos ? (p.oos.meanReverting ? 'ortalamaya dönüyor' : 'dönmüyor') : '—' }), sv: p => p.oos?.meanReverting ? 1 : 0 },
       ], 'az', -1, { onclick: show })),
     h('p', { class: 'note', text: `Yöntem: ${fdate(P.window.start)} – ${fdate(P.window.end)} günlük log fiyatlar. Hedge oranı, ortalama ve sapma yalnızca ilk %75'lik oluşum döneminde (${fdate(P.window.formationEnd || P.window.end)} sonuna kadar) kestirilir; aynı GICS alt sektöründeki her çift için Engle-Granger testi ve MacKinnon p değeri. ${fnum(P.tested, 0)} test birlikte yapıldığı için Benjamini-Hochberg q değeri kullanılır: q ≤ 0,05 olanlar "sınanmış", ham p < 0,01 olup düzeltmeden geçemeyenler "keşif"tir. Son %25'lik dönemde (yaklaşık altı ay) makas aynı hedge oranıyla yeniden test edilir. Bugünkü z oluşum döneminin ortalama ve sapmasıyla, grafikteki z her tarihte yalnızca önceki 252 günle hesaplanır. Eşbütünleşme ileride bozulabilir; bu bir tarama aracıdır, işlem sinyali değildir.` }));
   show(list[Math.min(pairSel, list.length - 1)]);
@@ -1893,8 +1893,8 @@ Object.assign(PANELS, {
         isNum(o.ivRv) ? (o.ivRv > 1.25 ? ['mid', `Opsiyonlar son bir ayın hareketine göre pahalı (${fnum(o.ivRv, 2)} kat): piyasa yakında daha dalgalı bir dönem bekliyor.`] : o.ivRv < 0.85 ? ['info', `Opsiyonlar son bir ayın hareketine göre ucuz (${fnum(o.ivRv, 2)} kat): piyasa sakinleşme bekliyor.`] : ['info', 'Opsiyon fiyatları son bir ayın hareketiyle uyumlu.']) : null,
         isNum(o.skew) ? (o.skew > 0.15 ? ['bad', 'Yatırımcılar düşüşe karşı belirgin şekilde sigorta alıyor.'] : o.skew < 0.03 ? ['good', 'Düşüşe karşı korunma talebi düşük; yükseliş tarafı da benzer fiyatlanıyor.'] : ['info', 'Düşüşe karşı korunma talebi olağan seviyede.']) : null,
         isNum(o.expMove) ? ['info', `${fdate(o.earnExp)} vadesine kadar ±${pctTxt(o.expMove, 1)} hareket fiyatlanıyor` + (isNum(o.eventMove) ? `; bunun ${fdate(o.earnDate)} bilanço gününe düşen payı yaklaşık ±${pctTxt(o.eventMove, 1)}.` : ` (${fdate(o.earnDate)} bilançosu dahil).`) + ' Yönü bilinmez.'] : null]),
-      h('div', { class: 'kf' }, [['Beklenen dalgalanma', fpct(o.iv30)], ['Yaşanan dalgalanma', fpct(o.rv30)], ['Opsiyon pahalılığı', fnum(o.ivRv, 2)], ['Düşüş korkusu', isNum(o.skew) ? fnum(o.skew * 100, 1) + ' puan' : '–'],
-        ['Put/call', fnum(o.pcVol, 2)], ['Put/call açık pozisyon', fnum(o.pcOi, 2)], ['Bilanço beklenen hareket', isNum(o.expMove) ? '±' + fpct(o.expMove) : '–'], ['Vade', `${fdate(o.exp30)} (${o.days30} gün)`]]
+      h('div', { class: 'kf' }, [['Beklenen dalgalanma', fpct(o.iv30)], ['Yaşanan dalgalanma', fpct(o.rv30)], ['Opsiyon pahalılığı', fnum(o.ivRv, 2)], ['Düşüş korkusu', isNum(o.skew) ? fnum(o.skew * 100, 1) + ' puan' : '—'],
+        ['Put/call', fnum(o.pcVol, 2)], ['Put/call açık pozisyon', fnum(o.pcOi, 2)], ['Bilanço beklenen hareket', isNum(o.expMove) ? '±' + fpct(o.expMove) : '—'], ['Vade', `${fdate(o.exp30)} (${o.days30} gün)`]]
         .map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
       isNum(o.expMove) ? h('p', null, `Opsiyon piyasası ${fdate(o.earnDate)} bilançosu için yaklaşık ±${fpct(o.expMove)} hareket fiyatlıyor (${fdate(o.earnExp)} vadeli başabaş straddle).`) : null,
       h('p', { class: 'note', text: `Kaynak: Yahoo opsiyon zincirleri, gecikmeli; ${fdate(o.date)}.` }));
@@ -1947,7 +1947,7 @@ function drawNasdaqTable() {
     { k: 'ytd', t: 'Yılbaşı', c: 1, f: r => fsign(r.ytd) }, { k: 'y1', t: '1 yıl', c: 1, f: r => fsign(r.y1) },
     { k: 'mcap', t: 'Piy. değeri $', f: r => fmoney(r.mcap) }, { k: 'pe', t: 'F/K', f: r => fnum(r.pe) },
     { k: 'revCagr3', t: '3y büyüme', c: 1, f: r => fsign(r.revCagr3) }, { k: 'vol', t: 'Oynaklık', f: r => fpct(r.vol, 0) },
-    { k: 'fScore', t: 'F-Skor', f: r => isNum(r.fScore) ? r.fScore + '/9' : '–' }, { k: 'composite', t: 'Bileşik', f: r => meter(r.composite) },
+    { k: 'fScore', t: 'F-Skor', f: r => isNum(r.fScore) ? r.fScore + '/9' : '—' }, { k: 'composite', t: 'Bileşik', f: r => meter(r.composite) },
   ], 'mcap', -1, { onclick: r => openFile(r.s), limit: 400 }),
     list.length > 400 ? h('p', { class: 'note', text: 'İlk 400 gösteriliyor; arama ya da sektörle daraltın.' }) : null);
 }
@@ -1955,7 +1955,7 @@ function drawNasdaqTable() {
 /* ---------- smart money: insiders (Form 4) and funds (13F) ---------- */
 const NO_SEC = 'SEC verisi henüz yok. GitHub\'da depo değişkeni SEC_USER_AGENT eklendikten sonraki ilk günlük çalışmada gelir (ayrıntı: README).';
 let smartSec = 'insiders', insFilter = 'buy';
-const fmoneyUsd = v => isNum(v) ? (v >= 1e9 ? fnum(v / 1e9, 2) + ' Mr $' : v >= 1e6 ? fnum(v / 1e6, 1) + ' Mn $' : fnum(v / 1e3, 0) + ' bin $') : '–';
+const fmoneyUsd = v => isNum(v) ? (v >= 1e9 ? fnum(v / 1e9, 2) + ' Mr $' : v >= 1e6 ? fnum(v / 1e6, 1) + ' Mn $' : fnum(v / 1e3, 0) + ' bin $') : '—';
 const nameOf = s => (rows.find(r => r.s === s) || nqRows.find(r => r.s === s) || {}).n || '';
 async function renderSmart() {
   const el = $('#t-smart');
@@ -1990,7 +1990,7 @@ async function smartInsiders() {
     { k: 'role', t: 'Görevi', l: 1, f: t => h('span', { class: 'secn', style: 'max-width:180px', title: t.role, text: t.role }) },
     { k: 'code', t: 'İşlem', l: 1, f: t => t.code === 'P' ? badge('alım', 'good') : badge(t.plan ? 'planlı satış' : 'satış', t.plan ? 'info' : 'bad') },
     { k: 'value', t: 'Tutar', f: t => fmoneyUsd(t.value) }, { k: 'price', t: 'Fiyat $', f: t => fnum(t.price, 2) },
-    { k: 'chg', t: 'Payını değiştirdi', f: t => isNum(t.chg) ? (t.code === 'P' ? '+' : '−') + fpct(t.chg, 0) : '–' },
+    { k: 'chg', t: 'Payını değiştirdi', f: t => isNum(t.chg) ? (t.code === 'P' ? '+' : '−') + fpct(t.chg, 0) : '—' },
   ], 'd', -1, { onclick: t => openFile(t.s), limit: 300 }));
   draw();
   const chips = h('div', { class: 'chips', style: 'margin-bottom:10px' }, [['buy', `Alımlar (${buys.length})`], ['sell', `Planlanmamış satışlar (${sells.length})`], ['cluster', 'Toplu alım yapılanlar']].map(([k, t]) =>
@@ -2114,7 +2114,7 @@ async function renderWatch() {
       { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s }, { k: 'close', t: 'Fiyat $', f: r => fnum(r.close, 2) },
       { k: 'd1', t: 'Gün', c: 1, f: r => fsign(r.d1) }, { k: 'ytd', t: 'Yılbaşı', c: 1, f: r => fsign(r.ytd) }, { k: 'y1', t: '1 yıl', c: 1, f: r => fsign(r.y1) },
       { k: 'pe', t: 'F/K', f: r => fnum(r.pe) }, { k: 'composite', t: 'Bileşik', f: r => meter(r.composite) },
-      { k: 'ne', t: 'Bilanço', f: r => r.ne ? fdate(r.ne) : '–', sv: r => r.ne || '9' }, { k: 'al', t: 'Uyarı', f: r => String(r.al) },
+      { k: 'ne', t: 'Bilanço', f: r => r.ne ? fdate(r.ne) : '—', sv: r => r.ne || '9' }, { k: 'al', t: 'Uyarı', f: r => String(r.al) },
       { k: 'x', t: '', f: r => h('button', { class: 'chip', type: 'button', onclick: e => { e.stopPropagation(); toggleWatch(r.s); } }, 'Çıkar'), sv: () => 0 },
     ], 'al', -1, { onclick: r => openFile(r.s) })));
 }
