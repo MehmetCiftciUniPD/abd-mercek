@@ -81,6 +81,16 @@ def check(doc):
     return out
 
 
+def store_envelope(market, records, date_key, *, sources, methodology, limitations=(), coverage=None,
+                   validation='passed'):
+    """Envelope for an accumulating store of dated records (KAP notices and the like): asOf is the
+    newest record's date, coverage counts the records (plus any extra counts given)."""
+    dates = [str(r.get(date_key))[:10] for r in records if r.get(date_key)]
+    as_of = max(dates) if dates else datetime.now(ISTANBUL).date()
+    return envelope(market, as_of=as_of, sources=sources, coverage={'records': len(dates), **(coverage or {})},
+                    validation=validation, methodology=methodology, limitations=limitations)
+
+
 def kap_id(profile_url):
     """KAP member id from a KAP company profile URL ('.../ozet/1303-a1-capital-...' -> '1303')."""
     m = re.search(r'/ozet/(\d+)-', profile_url or '')
