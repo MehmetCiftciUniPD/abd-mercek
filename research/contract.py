@@ -14,8 +14,9 @@ Every research output carries the same top-level metadata, next to its own keys:
 
 Adding these keys is backward compatible: consumers keep reading their own keys.
 A file that is a top-level map keyed by company code (or code:period) cannot take extra keys,
-because readers would take them for codes. Such a file gets a sidecar `<name>.meta.json` with
-the same keys (write_sidecar / meta); the data file itself is unchanged.
+because readers would take them for codes; a file whose own keys already use a contract name
+with another meaning (`sources`, `asOf`) cannot either. Such a file gets a sidecar
+`<name>.meta.json` with the same keys (write_sidecar / meta); the data file itself is unchanged.
 Stable company ids next to tickers: BIST uses the KAP member id (kap_id), US the SEC CIK.
 """
 import json
