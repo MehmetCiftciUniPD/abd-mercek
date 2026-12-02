@@ -1684,9 +1684,13 @@ async function renderPortfolio(el) {
       h('span', null, h('i', { class: 'key', style: 'background:var(--brand)' }), 'Etkin sınır'), h('span', null, h('i', { class: 'key', style: 'background:var(--muted);height:6px;width:6px;border-radius:50%' }), 'Rastgele portföyler')));
   };
   rerender.add(drawF); drawF();
-  const spyPts = (() => { let v = 100; return idx.map(t => { v *= 1 + R.r.SPY[t]; return [new Date(R.dates[t] + 'T12:00:00'), v]; }); })();
-  lineChart(hbox, [{ name: PF_METHODS.find(m => m[0] === pfMethod)[1], color: '--brand', pts: methStats[pfMethod].pts }, { name: 'S&P 500 (SPY)', color: '--bench', pts: spyPts, dash: '4 3', width: 1.5 }],
+  // SPY is drawn only when every week of the window has a return (a missing week is null, never 0).
+  const spyOk = idx.every(t => R.r.SPY?.[t] != null);
+  const spyPts = spyOk ? (() => { let v = 100; return idx.map(t => { v *= 1 + R.r.SPY[t]; return [new Date(R.dates[t] + 'T12:00:00'), v]; }); })() : null;
+  lineChart(hbox, [{ name: PF_METHODS.find(m => m[0] === pfMethod)[1], color: '--brand', pts: methStats[pfMethod].pts },
+    ...(spyPts ? [{ name: 'S&P 500 (SPY)', color: '--bench', pts: spyPts, dash: '4 3', width: 1.5 }] : [])],
     { height: 240, fy: v => fnum(v, 0), ft: v => fnum(v, 1) });
+  if (!spyOk) hbox.append(h('p', { class: 'note', text: 'Bu dönemde SPY getirisi eksik haftalar olduğu için karşılaştırma çizgisi gösterilmiyor.' }));
   // correlation heatmap
   const sd = basket.map((_, i) => Math.sqrt(S[i][i]));
   const corr = S.map((r, i) => r.map((v, j) => v / (sd[i] * sd[j])));

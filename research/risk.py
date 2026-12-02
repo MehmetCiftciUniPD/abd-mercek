@@ -85,9 +85,9 @@ def main():
         y = m['yahoo']
         if y in wr and wr[y].notna().sum() >= 100:
             rets[m['symbol']] = [None if pd.isna(v) else round(float(v), 4) for v in wr[y].values]
-    rets['SPY'] = [round(float(v), 4) for v in wr['SPY'].fillna(0).values]
+    rets['SPY'] = [None if pd.isna(v) else round(float(v), 4) for v in wr['SPY'].values]   # missing stays null
     save('returns.json', {**envelope(as_of=wr.index[-1].date(), sources=['Yahoo düzeltilmiş kapanışlar (haftalık, cuma)'], coverage={'series': len(rets), 'weeks': len(wr)},
-                                     methodology='returns@2', limitations=['Yalnızca tamamlanmış haftalar; süren hafta dışarıda.', 'SPY haftası eksikse 0 yazılır; hisselerde eksik hafta boş (null) kalır.']),
+                                     methodology='returns@3', limitations=['Yalnızca tamamlanmış haftalar; süren hafta dışarıda.', 'Eksik hafta boş (null) kalır, SPY dahil.']),
                           'generated': now_iso(), 'freq': 'haftalık (cuma)', 'dates': [d.date().isoformat() for d in wr.index], 'r': rets})
 
     if UNIVERSE != 'sp500':
