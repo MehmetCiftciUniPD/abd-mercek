@@ -10,7 +10,7 @@ import datetime as dt
 import pandas as pd
 import pandas_datareader.data as web
 
-from common import clean, now_iso, save, envelope
+from common import clean, now_iso, save, envelope, weekly
 
 SERIES = [
     # (id, label, unit, transform, group)
@@ -69,7 +69,7 @@ def main():
         span = (s.index[-1] - s.index[0]).days / max(len(s) - 1, 1)
         h = s[s.index >= last - pd.Timedelta(days=365 * 10)]
         if span < 5:  # daily data: sample weekly for the chart
-            h = h.resample('W-FRI').last().dropna()
+            h = weekly(h)[0].dropna()   # an unfinished week keeps its last observation's date
         out[sid] = {'label': label, 'unit': unit, 'group': group, 'transform': tr,
                     'date': last.date().isoformat(), 'value': clean(s.iloc[-1], 3),
                     'm1': at(s, last - pd.Timedelta(days=30)), 'y1': at(s, last - pd.Timedelta(days=365)),

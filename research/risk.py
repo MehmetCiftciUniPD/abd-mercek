@@ -17,7 +17,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from common import CLOSE, UNIVERSE, CACHE, clean, load, now_iso, save, envelope
+from common import CLOSE, UNIVERSE, CACHE, clean, load, now_iso, save, envelope, weekly
 
 # Estrella-Mishkin / New York Fed: P(recession in 12 months) = N(a + b * spread)
 PROBIT_A, PROBIT_B = -0.5333, -0.6330
@@ -67,7 +67,7 @@ def main():
         both.columns = ['a', 'b']
         both = both[both.index > last - pd.Timedelta(days=365 * 3 + 90)]
         beta = (both['a'].rolling(63).cov(both['b']) / both['b'].rolling(63).var()).dropna()
-        beta = beta[beta.index > last - pd.Timedelta(days=365 * 3)].resample('W-FRI').last().dropna()
+        beta = weekly(beta[beta.index > last - pd.Timedelta(days=365 * 3)])[0].dropna()
         rec['betaRoll'] = {'d': [d.date().isoformat() for d in beta.index], 'v': [round(float(v), 2) for v in beta.values]}
         out[m['symbol']] = rec
     save('risk.json', {**envelope(as_of=last.date(), sources=['Yahoo düzeltilmiş günlük kapanışlar'], coverage={'companies': len(out)}, methodology='risk@1',
@@ -75,7 +75,10 @@ def main():
                        'generated': now_iso(), 'asOf': last.date().isoformat(), 'method': 'Tarihsel simülasyon, son bir yılın (≈252 işlem günü) günlük getirileri; düşüş 3 yıl', 'companies': out})
 
     # Weekly returns for the portfolio lab.
-    wk = close[close.index > last - pd.Timedelta(days=365 * 3 + 7)].resample('W-FRI').last()
+    # Complete weeks only: an unfinished week's return is a shorter-horizon return, so it is left out.
+    wk, unfinished = weekly(close[close.index > last - pd.Timedelta(days=365 * 3 + 7)])
+    if unfinished:
+        wk = wk.iloc[:-1]
     wr = wk.pct_change(fill_method=None).iloc[1:]
     rets = {}
     for m in members:
@@ -84,7 +87,7 @@ def main():
             rets[m['symbol']] = [None if pd.isna(v) else round(float(v), 4) for v in wr[y].values]
     rets['SPY'] = [round(float(v), 4) for v in wr['SPY'].fillna(0).values]
     save('returns.json', {**envelope(as_of=wr.index[-1].date(), sources=['Yahoo düzeltilmiş kapanışlar (haftalık, cuma)'], coverage={'series': len(rets), 'weeks': len(wr)},
-                                     methodology='returns@1', limitations=['SPY haftası eksikse 0 yazılır; hisselerde eksik hafta boş (null) kalır.']),
+                                     methodology='returns@2', limitations=['Yalnızca tamamlanmış haftalar; süren hafta dışarıda.', 'SPY haftası eksikse 0 yazılır; hisselerde eksik hafta boş (null) kalır.']),
                           'generated': now_iso(), 'freq': 'haftalık (cuma)', 'dates': [d.date().isoformat() for d in wr.index], 'r': rets})
 
     if UNIVERSE != 'sp500':
@@ -104,7 +107,7 @@ def main():
     valid = ma.notna() & px.notna()
     n = valid.sum(axis=1).replace(0, np.nan)
     breadth = (((px > ma) & valid).sum(axis=1) / n * 100).dropna()
-    breadth = breadth[breadth.index > last - pd.Timedelta(days=365 * 3)].resample('W-FRI').last()
+    breadth = weekly(breadth[breadth.index > last - pd.Timedelta(days=365 * 3)])[0]
     vix, hy = hist('VIXCLS'), hist('BAMLH0A0HYM2')
     trend = spy.iloc[-1] / ma200.iloc[-1] - 1
     sahm = macro.get('SAHMREALTIME', {}).get('value')

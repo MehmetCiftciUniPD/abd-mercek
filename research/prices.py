@@ -16,6 +16,7 @@ import pandas as pd
 import yfinance as yf
 
 from common import CLOSE, CACHE, clean, load, now_iso, save, envelope
+from common import weekly as weekly_last
 
 BENCH = {'SPY': 'S&P 500 (SPY)', 'QQQ': 'Nasdaq 100 (QQQ)', 'IWM': 'Russell 2000 (IWM)',
          'XLK': 'Teknoloji', 'XLF': 'Finans', 'XLV': 'Sağlık', 'XLY': 'Tüketici (döngüsel)', 'XLP': 'Tüketici (temel)',
@@ -84,7 +85,8 @@ def measures(s, vol, spy):
 
 
 def weekly(s):
-    w = s.dropna().resample('W-FRI').last().dropna()
+    """Weekly closes for charts and the portfolio ledger; an unfinished week carries its last close's date."""
+    w = weekly_last(s)[0].dropna()
     return {'d': [d.date().isoformat() for d in w.index], 'c': [round(float(x), 2) for x in w.values]}
 
 

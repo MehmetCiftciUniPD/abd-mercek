@@ -49,6 +49,23 @@ def envelope(*, as_of, sources, coverage, methodology, limitations=(), validatio
                              methodology=methodology, limitations=limitations)
 
 
+def weekly(obj, today=None):
+    """Last close of each week ('W-FRI'), without inventing a date: a week still in progress (its Friday
+    is today or later) is labelled with the day of its last close, not the coming Friday.
+    Returns (weekly frame/series, whether the last week is unfinished)."""
+    import pandas as pd
+    obj = obj.dropna(how='all') if hasattr(obj, 'columns') else obj.dropna()
+    if obj.empty:
+        return obj, False
+    w = obj.resample('W-FRI').last()
+    last_close = obj.index[-1]
+    today = pd.Timestamp(today or datetime.now(timezone.utc).date())
+    unfinished = w.index[-1] > last_close and w.index[-1] >= today
+    if unfinished:
+        w.index = w.index[:-1].append(pd.DatetimeIndex([last_close]))
+    return w, unfinished
+
+
 def clean(v, digits=None):
     """A finite float (optionally rounded) or None. NaN and inf become None."""
     try:
