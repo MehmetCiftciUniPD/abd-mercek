@@ -13,8 +13,12 @@ Every research output carries the same top-level metadata, next to its own keys:
   limitations         list of plain-language limitations shown or implied on the site
 
 Adding these keys is backward compatible: consumers keep reading their own keys.
+A file that is a top-level map keyed by company code (or code:period) cannot take extra keys,
+because readers would take them for codes. Such a file gets a sidecar `<name>.meta.json` with
+the same keys (write_sidecar / meta); the data file itself is unchanged.
 Stable company ids next to tickers: BIST uses the KAP member id (kap_id), US the SEC CIK.
 """
+import json
 import re
 from datetime import date, datetime, timedelta, timezone
 
@@ -89,6 +93,31 @@ def store_envelope(market, records, date_key, *, sources, methodology, limitatio
     as_of = max(dates) if dates else datetime.now(ISTANBUL).date()
     return envelope(market, as_of=as_of, sources=sources, coverage={'records': len(dates), **(coverage or {})},
                     validation=validation, methodology=methodology, limitations=limitations)
+
+
+def sidecar(path):
+    """Path of the metadata sidecar of a data file: data/x.json -> data/x.meta.json."""
+    return path.with_name(path.name[:-len('.json')] + '.meta.json')
+
+
+def write_sidecar(path, doc):
+    """Write the contract keys of a code-keyed map file next to it (validated)."""
+    problems = check(doc)
+    if problems:
+        raise ValueError('; '.join(problems))
+    sidecar(path).write_text(json.dumps({k: doc[k] for k in REQUIRED}, ensure_ascii=False, indent=1) + '\n')
+
+
+def meta(path):
+    """The contract keys of a data file: from the file itself, else from its sidecar, else None."""
+    side = sidecar(path)
+    if side.exists():
+        return json.loads(side.read_text())
+    if path.exists():
+        doc = json.loads(path.read_text())
+        if isinstance(doc, dict) and any(k in doc for k in ('methodologyVersion', 'validationStatus')):
+            return {k: doc.get(k) for k in REQUIRED if k in doc}
+    return None
 
 
 def kap_id(profile_url):
