@@ -10,7 +10,7 @@ import datetime as dt
 import pandas as pd
 import pandas_datareader.data as web
 
-from common import clean, now_iso, save
+from common import clean, now_iso, save, envelope
 
 SERIES = [
     # (id, label, unit, transform, group)
@@ -75,7 +75,10 @@ def main():
                     'm1': at(s, last - pd.Timedelta(days=30)), 'y1': at(s, last - pd.Timedelta(days=365)),
                     'url': f'https://fred.stlouisfed.org/series/{sid}',
                     'h': {'d': [d.date().isoformat() for d in h.index], 'v': [clean(v, 3) for v in h.values]}}
-    save('macro.json', {'source': 'FRED (St. Louis Fed) / pandas-datareader', 'retrieved': now_iso(), 'series': out, 'gaps': gaps})
+    save('macro.json', {**envelope(as_of=max((v['date'] for v in out.values()), default=now_iso()[:10]), sources=['FRED (St. Louis Fed)'],
+                                   coverage={'series': len(out), 'gaps': len(gaps)}, methodology='macro@1', shared=True,
+                                   limitations=['Revize edilmiş son değerler (vintage değil); seriler farklı sıklıkta ve gecikmeyle yayımlanır.']),
+                        'source': 'FRED (St. Louis Fed) / pandas-datareader', 'retrieved': now_iso(), 'series': out, 'gaps': gaps})
     print(f'{len(out)} series, {len(gaps)} gaps')
 
 

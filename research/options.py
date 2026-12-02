@@ -28,7 +28,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
-from common import CACHE, clean, load, now_iso, save
+from common import CACHE, clean, load, now_iso, save, envelope
 
 
 def mid(row):
@@ -135,7 +135,10 @@ def main():
                 gaps.append({'symbol': s, 'reason': err})
                 if s in prev:
                     out[s] = prev[s]
-    save('options.json', {'generated': now_iso(), 'source': 'Yahoo Finance opsiyon zincirleri (yfinance), gecikmeli', 'top': args.top,
+    save('options.json', {**envelope(as_of=now_iso()[:10], sources=['Yahoo Finance opsiyon zincirleri (yfinance), gecikmeli'],
+                                     coverage={'companies': len(out), 'gaps': len(gaps)}, methodology='options@1',
+                                     limitations=['Gecikmeli kotasyon; düşük hacimli kontratlarda örtük oynaklık güvenilmez.']),
+                          'generated': now_iso(), 'source': 'Yahoo Finance opsiyon zincirleri (yfinance), gecikmeli', 'top': args.top,
                           'companies': out, 'gaps': gaps})
     print(f'{len(out)} with options data, {len(gaps)} gaps')
 

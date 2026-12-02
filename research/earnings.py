@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
-from common import CLOSE, CACHE, clean, load, now_iso, save
+from common import CLOSE, CACHE, clean, load, now_iso, save, envelope
 
 
 def age_days(iso):
@@ -132,7 +132,10 @@ def main():
                                              'drift20': clean(x['drift20'].mean(), 4) if 'drift20' in x else None, 'n': len(x)} for q, x in g],
                   'beat': clean((df['surprise'] > 0).mean(), 3),
                   'ab1Beat': clean(df.loc[df['surprise'] > 0, 'ab1'].mean(), 4), 'ab1Miss': clean(df.loc[df['surprise'] < 0, 'ab1'].mean(), 4)}
-    save('earnings.json', {'generated': now_iso(), 'source': 'Yahoo Finance (yfinance get_earnings_dates) ve düzeltilmiş kapanışlar',
+    save('earnings.json', {**envelope(as_of=now_iso()[:10], sources=['Yahoo Finance (yfinance) bilanço tarihleri, beklenti ve gerçekleşen EPS', 'Yahoo düzeltilmiş kapanışlar'],
+                                      coverage={'companies': len(out), 'gaps': len(gaps), 'events': (pooled or {}).get('n', 0)}, methodology='earnings@1',
+                                      limitations=['Sürpriz Yahoo beklentisine göredir; tepki piyasaya (SPY) göre ayarlı, olay günü saat bilgisi yaklaşık.']),
+                           'generated': now_iso(), 'source': 'Yahoo Finance (yfinance get_earnings_dates) ve düzeltilmiş kapanışlar',
                            'companies': dict(sorted(out.items())), 'pooled': pooled, 'gaps': gaps})
     print(f'{len(todo)} fetched, {len(out)} companies, {len(gaps)} gaps, pooled events {pooled and pooled["n"]}')
 

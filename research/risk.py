@@ -17,7 +17,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from common import CLOSE, UNIVERSE, CACHE, clean, load, now_iso, save
+from common import CLOSE, UNIVERSE, CACHE, clean, load, now_iso, save, envelope
 
 # Estrella-Mishkin / New York Fed: P(recession in 12 months) = N(a + b * spread)
 PROBIT_A, PROBIT_B = -0.5333, -0.6330
@@ -70,7 +70,9 @@ def main():
         beta = beta[beta.index > last - pd.Timedelta(days=365 * 3)].resample('W-FRI').last().dropna()
         rec['betaRoll'] = {'d': [d.date().isoformat() for d in beta.index], 'v': [round(float(v), 2) for v in beta.values]}
         out[m['symbol']] = rec
-    save('risk.json', {'generated': now_iso(), 'asOf': last.date().isoformat(), 'method': 'Tarihsel simülasyon, son bir yılın (≈252 işlem günü) günlük getirileri; düşüş 3 yıl', 'companies': out})
+    save('risk.json', {**envelope(as_of=last.date(), sources=['Yahoo düzeltilmiş günlük kapanışlar'], coverage={'companies': len(out)}, methodology='risk@1',
+                                  limitations=['Tarihsel simülasyon: geçmiş bir yıl tekrarlanır varsayımı; kuyruk olayları eksik temsil edilebilir.']),
+                       'generated': now_iso(), 'asOf': last.date().isoformat(), 'method': 'Tarihsel simülasyon, son bir yılın (≈252 işlem günü) günlük getirileri; düşüş 3 yıl', 'companies': out})
 
     # Weekly returns for the portfolio lab.
     wk = close[close.index > last - pd.Timedelta(days=365 * 3 + 7)].resample('W-FRI').last()
@@ -81,7 +83,9 @@ def main():
         if y in wr and wr[y].notna().sum() >= 100:
             rets[m['symbol']] = [None if pd.isna(v) else round(float(v), 4) for v in wr[y].values]
     rets['SPY'] = [round(float(v), 4) for v in wr['SPY'].fillna(0).values]
-    save('returns.json', {'generated': now_iso(), 'freq': 'haftalık (cuma)', 'dates': [d.date().isoformat() for d in wr.index], 'r': rets})
+    save('returns.json', {**envelope(as_of=wr.index[-1].date(), sources=['Yahoo düzeltilmiş kapanışlar (haftalık, cuma)'], coverage={'series': len(rets), 'weeks': len(wr)},
+                                     methodology='returns@1', limitations=['SPY haftası eksikse 0 yazılır; hisselerde eksik hafta boş (null) kalır.']),
+                          'generated': now_iso(), 'freq': 'haftalık (cuma)', 'dates': [d.date().isoformat() for d in wr.index], 'r': rets})
 
     if UNIVERSE != 'sp500':
         print(f'{len(out)} risk records, {len(rets)} return series ({UNIVERSE}; regime is S&P 500 only)')
@@ -118,7 +122,10 @@ def main():
     signals = [{'name': n, 'signal': 1 if good else -1 if bad else 0, 'detail': d} for n, good, bad, d in rules]
     score = sum(s['signal'] for s in signals)
     label = 'Risk iştahı' if score >= 3 else 'Riskten kaçış' if score <= -2 else 'Karışık, temkinli'
-    save('regime.json', {'generated': now_iso(), 'now': now, 'signals': signals, 'score': score, 'label': label,
+    save('regime.json', {**envelope(as_of=last.date(), sources=['FRED (T10Y3M, VIXCLS, BAMLH0A0HYM2, SAHMREALTIME)', 'Yahoo kapanışlar (SPY, S&P 500 üyeleri)'],
+                                    coverage={'signals': len(signals)}, methodology='regime@1', shared=True,
+                                    limitations=['Kural tabanlı özet; tahmin değildir. Resesyon olasılığı Estrella-Mishkin (1996) probit katsayılarıyla.']),
+                         'generated': now_iso(), 'now': now, 'signals': signals, 'score': score, 'label': label,
                          'probit': {'a': PROBIT_A, 'b': PROBIT_B, 'source': 'Estrella ve Mishkin (1996), New York Fed getiri eğrisi modeli'},
                          'recession': {'d': [d.date().isoformat() for d in prob.index], 'v': [round(float(v), 1) for v in prob.values]},
                          'breadth': {'d': [d.date().isoformat() for d in breadth.index], 'v': [round(float(v), 1) for v in breadth.values]}})

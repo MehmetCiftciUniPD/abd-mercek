@@ -29,7 +29,7 @@ import urllib.parse
 import urllib.request
 from datetime import date, timedelta
 
-from common import clean, load, now_iso, save
+from common import clean, load, now_iso, save, envelope
 
 UA = {'User-Agent': 'abd-mercek/1.0'}
 
@@ -192,7 +192,10 @@ def main():
         extras['datasets'] = run('Nasdaq Data Link', nasdaq, env('NASDAQ_DATA_LINK_API_KEY'), codes) or {}
     if not extras['providers']:
         print('Anahtar tanımlı değil; yalnızca ücretsiz kaynaklar (yfinance, pandas-datareader) kullanıldı.')
-    save('extras.json', extras)
+    save('extras.json', {**envelope(as_of=now_iso()[:10], sources=['yfinance', 'pandas-datareader'] + list(extras['providers']),
+                                    coverage={'providers': len(extras['providers'])}, methodology='providers@1', shared=True,
+                                    validation='passed' if extras['providers'] else 'partial',
+                                    limitations=['Anahtarlı sağlayıcılar yalnızca anahtar tanımlıysa çalışır; boş bölüm veri yok demektir.']), **extras})
     print({k: v for k, v in extras['providers'].items()})
 
 

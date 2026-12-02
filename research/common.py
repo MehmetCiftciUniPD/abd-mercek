@@ -41,6 +41,14 @@ def save(name, obj, indent=None):
     tmp.replace(DATA / name)
 
 
+def envelope(*, as_of, sources, coverage, methodology, limitations=(), validation='passed', shared=False):
+    """Data-contract keys (contract.py) for a file of the current universe; shared files are 'US'."""
+    import contract
+    market = 'US' if shared or UNIVERSE == 'sp500' else 'US-NASDAQ'
+    return contract.envelope(market, as_of=as_of, sources=sources, coverage=coverage, validation=validation,
+                             methodology=methodology, limitations=limitations)
+
+
 def clean(v, digits=None):
     """A finite float (optionally rounded) or None. NaN and inf become None."""
     try:

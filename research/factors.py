@@ -14,7 +14,7 @@ import pandas as pd
 import pandas_datareader.data as web
 import yfinance as yf
 
-from common import CLOSE, CACHE, clean, load, now_iso, save
+from common import CLOSE, CACHE, clean, load, now_iso, save, envelope
 
 NAMES = {'Mkt-RF': 'Piyasa', 'SMB': 'Küçük ölçek', 'HML': 'Değer', 'RMW': 'Kârlılık', 'CMA': 'Muhafazakâr yatırım', 'Mom': 'Momentum'}
 WINDOW = 756  # about three years of trading days
@@ -77,7 +77,10 @@ def main():
         s = f[c]
         perf[c] = {'name': NAMES[c], 'm1': clean((1 + s.iloc[-21:]).prod() - 1, 4), 'y1': clean((1 + s.iloc[-252:]).prod() - 1, 4),
                    'y5': clean((1 + s.iloc[-1260:]).prod() - 1, 4), 'h': [round(float(v), 4) for v in weekly[c].values]}
-    save('factors.json', {'source': 'Kenneth R. French Data Library (F-F 5 faktör 2x3 ve momentum, günlük) / pandas-datareader',
+    save('factors.json', {**envelope(as_of=window.index[-1].date(), sources=['Kenneth R. French Data Library (pandas-datareader)', 'Yahoo düzeltilmiş kapanışlar'],
+                                     coverage={'companies': len(out), 'gaps': len(gaps), 'factors': len(perf)}, methodology='factors@1',
+                                     limitations=['Faktör yüklemeleri geçmiş günlük getirilerden OLS; French verisi birkaç hafta gecikmeli yayımlanır.']),
+                          'source': 'Kenneth R. French Data Library (F-F 5 faktör 2x3 ve momentum, günlük) / pandas-datareader',
                           'retrieved': now_iso(), 'window': {'start': window.index[0].date().isoformat(), 'end': window.index[-1].date().isoformat()},
                           'names': NAMES, 'factors': perf, 'dates': [d.date().isoformat() for d in weekly.index],
                           'companies': out, 'gaps': gaps})

@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
-from common import CLOSE, CACHE, clean, load, now_iso, save
+from common import CLOSE, CACHE, clean, load, now_iso, save, envelope
 
 BENCH = {'SPY': 'S&P 500 (SPY)', 'QQQ': 'Nasdaq 100 (QQQ)', 'IWM': 'Russell 2000 (IWM)',
          'XLK': 'Teknoloji', 'XLF': 'Finans', 'XLV': 'Sağlık', 'XLY': 'Tüketici (döngüsel)', 'XLP': 'Tüketici (temel)',
@@ -123,6 +123,11 @@ def main():
             bench[b] = {'label': label, **(measures(close[b], volume[b], spy) or {}), 'weekly': weekly(close[b].iloc[-260 * 5:])}
     meta = {'source': 'Yahoo Finance (yfinance), düzeltilmiş kapanış', 'retrieved': now_iso(),
             'asOf': max(v['date'] for v in out.values()) if out else None}
+    if out:   # data contract (contract.py); asOf above is the same newest close date
+        meta = {**envelope(as_of=meta['asOf'], sources=['Yahoo Finance (yfinance) düzeltilmiş kapanış ve hacim'],
+                           coverage={'companies': len(out), 'gaps': len(gaps)}, methodology='prices@1',
+                           validation='passed' if len(out) >= 0.9 * (len(out) + len(gaps)) else 'partial',
+                           limitations=['Bölünme ve temettüye göre düzeltilmiş kapanış (Yahoo); gecikmeli, gün sonu.']), **meta}
     save('prices.json', {**meta, 'companies': out, 'benchmarks': {k: {x: y for x, y in v.items() if x != 'weekly'} for k, v in bench.items()},
                          'sectorEtf': SECTOR_ETF, 'gaps': gaps})
     save('price-history.json', {**meta, 'companies': hist, 'benchmarks': {k: {'label': v['label'], **v['weekly']} for k, v in bench.items()}})

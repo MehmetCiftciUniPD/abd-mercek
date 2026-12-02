@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 import pandas as pd
 import yfinance as yf
 
-from common import CACHE, clean, load, now_iso, save
+from common import CACHE, clean, load, now_iso, save, envelope
 
 ROWS = {
     'revenue': ['Total Revenue', 'Operating Revenue'], 'grossProfit': ['Gross Profit'],
@@ -210,7 +210,10 @@ def main():
             out[code] = normalize(code, c)
         elif code in prev:
             out[code] = prev[code]
-    save('fundamentals.json', {'source': 'Yahoo Finance (yfinance): income_stmt, balance_sheet, cashflow, info, calendar, upgrades_downgrades',
+    save('fundamentals.json', {**envelope(as_of=now_iso()[:10], sources=['Yahoo Finance (yfinance) mali tablolar ve şirket bilgisi'],
+                                         coverage={'companies': len(out), 'gaps': len(gaps)}, methodology='fundamentals@1', validation='partial' if gaps else 'passed',
+                                         limitations=['Tek kaynak (Yahoo); SEC karşılaştırması SEC_USER_AGENT tanımlanınca eklenecek. TTM yalnızca dört ardışık çeyrekle.']),
+                               'source': 'Yahoo Finance (yfinance): income_stmt, balance_sheet, cashflow, info, calendar, upgrades_downgrades',
                                'unit': 'milyon, raporlama para birimi; hisse başı değerler birim', 'retrieved': now_iso(),
                                'companies': dict(sorted(out.items())), 'gaps': gaps})
     print(f'{len(todo)} fetched, {len(out)} companies, {len(gaps)} gaps')

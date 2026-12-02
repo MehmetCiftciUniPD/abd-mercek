@@ -15,7 +15,7 @@ Rules, as in the BIST project:
 """
 import statistics
 
-from common import load, now_iso, num, ratio, save
+from common import load, now_iso, num, ratio, save, envelope
 
 FIN = {'Financials'}
 NO_ALTMAN = {'Financials', 'Real Estate', 'Utilities'}
@@ -182,7 +182,10 @@ def main():
         x['lowVol'] = g('vol')
         parts = [x['value'], x['quality'], x['momentum'], x['lowVol']]
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
-    save('scorecard.json', {'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
+    save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
+                                       coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
+                                       methodology='scorecard@1', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                            'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')
 

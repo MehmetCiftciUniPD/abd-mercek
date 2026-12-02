@@ -17,7 +17,8 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
-from common import DATA, load, num
+import contract
+from common import DATA, envelope, load, num
 
 OUT = DATA / 'ai-analyses.json'
 API = 'https://openrouter.ai/api/v1/chat/completions'
@@ -44,6 +45,18 @@ RULES = [
     'Gelecek dönem tahmini yapma. Al, sat, tut önerisi ve hedef fiyat verme; analist hedefini yalnızca verilmiş bir bilgi olarak an.',
 ]
 
+
+
+def save(done):
+    """The analyses (a map keyed by symbol) and their contract sidecar, ai-analyses.meta.json."""
+    OUT.write_text(json.dumps(dict(sorted(done.items())), ensure_ascii=False, indent=1) + '\n')
+    contract.write_sidecar(OUT, envelope(
+        as_of=max(a['generatedAt'] for a in done.values())[:10], shared=True,
+        sources=['OpenRouter ücretsiz modeller', 'Yahoo mali tabloları (fundamentals.json)'],
+        coverage={'companies': len(done), 'models': len({a['model'] for a in done.values()})},
+        validation='not_validated', methodology='ai-analyses@1',
+        limitations=['Yapay zekâ metnidir; sayılar girdideki tablolardan alınır ama metin denetlenmez.',
+                     'Her şirketin metni kendi üretim tarihindeki dönemlere dayanır; yatırım tavsiyesi değildir.']))
 
 def fmt(v, d=1):
     return f'{v:,.{d}f}'.replace(',', ' ') if num(v) else 'eksik'
@@ -172,7 +185,7 @@ def main():
             continue
         answer = re.sub(r' ?\[(?:TTM|Mali yıl sonu)[^\]\n]*\]', '', answer)
         done[s] = {'text': answer, 'model': used, 'generatedAt': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'periods': stamp(s)}
-        OUT.write_text(json.dumps(dict(sorted(done.items())), ensure_ascii=False, indent=1) + '\n')
+        save(done)
         made += 1
         print(f'{made}/{args.limit} · {s} · {len(answer)} karakter · {used}', flush=True)
         time.sleep(args.pause)

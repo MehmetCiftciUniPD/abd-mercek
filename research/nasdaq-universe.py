@@ -17,7 +17,7 @@ import io
 import json
 import urllib.request
 
-from common import load, now_iso, save
+from common import load, now_iso, save, envelope
 
 DIR = 'https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt'
 SCREENER = 'https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=10000&exchange=nasdaq&download=true'
@@ -70,7 +70,10 @@ def main():
         print(f'Yalnızca {len(members)} şirket bulundu; önceki liste korunuyor.')
         return
     members.sort(key=lambda m: -m['screenCap'])
-    save('nasdaq-universe.json', {'source': [DIR, 'nasdaq.com screener'], 'retrieved': now_iso(), 'minCap': args.min_cap,
+    save('nasdaq-universe.json', {**envelope(as_of=now_iso()[:10], sources=[DIR, 'nasdaq.com screener'], coverage={'companies': len(members)},
+                                            methodology='nasdaq-universe@1', shared=True,
+                                            limitations=['Bugünkü liste; geçmiş üyelik yok. Sektörler GICS adlarına yaklaşık eşlenir.']),
+                                  'source': [DIR, 'nasdaq.com screener'], 'retrieved': now_iso(), 'minCap': args.min_cap,
                                   'note': 'Sektörler Nasdaq sınıflamasından GICS adlarına yaklaşık eşlenmiştir.',
                                   'count': len(members), 'members': members}, indent=1)
     print(f'{len(members)} Nasdaq companies >= ${args.min_cap / 1e9:g}B outside the S&P 500')

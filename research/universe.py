@@ -7,7 +7,7 @@ import urllib.request
 
 import pandas as pd
 
-from common import now_iso, save
+from common import now_iso, save, envelope
 
 URL = 'https://en.wikipedia.org/wiki/List_of_S%26P_500_companies'
 
@@ -25,7 +25,9 @@ def main():
                      'cik': str(r[6]).zfill(10) if str(r[6]) != 'nan' else None})
     if len(rows) < 480:
         raise SystemExit(f'Only {len(rows)} members parsed; refusing to overwrite.')
-    save('universe.json', {'source': URL, 'retrieved': now_iso(), 'count': len(rows), 'members': rows}, indent=1)
+    save('universe.json', {**envelope(as_of=now_iso()[:10], sources=[URL], coverage={'companies': len(rows)}, methodology='universe@1',
+                                      limitations=['Bugünkü üyeler; geçmiş üyelik membership.json içinde.']),
+                           'source': URL, 'retrieved': now_iso(), 'count': len(rows), 'members': rows}, indent=1)
     print(f'{len(rows)} members')
 
 
