@@ -28,7 +28,8 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
 - İzleme listesi ve uyarılar tamamen tarayıcıda (`localStorage`) çalışır; sunucuya veri gitmez.
 - Backtest, her ay sonunda o gün S&P 500'de olan şirketlerle yapılır. Üyelik geçmişini `membership.py` kurar
   (Wikipedia değişiklik tablosunun son revizyonu; sembol değişikliği çıkış sayılmaz). Fiyatı olmayan eski üyeler
-  sitede listelenir; bugünkü üyelerle yapılan eski hesap karşılaştırma için durur.
+  sitede listelenir (üyelik döneminde ay sonu fiyatı olmayanlar dahil; çıkıştan sonra başlayan Yahoo serisi başka bir
+  menkul kıymettir ve kullanılmaz); bugünkü üyelerle yapılan eski hesap karşılaştırma için durur.
 - Quant Lab (sitede **Lab** sekmesi): portföy optimizasyonu tarayıcıda `lab/returns.json` ile yapılır
   (Ledoit-Wolf kovaryans, izdüşümlü gradyan). Backtest yalnızca fiyata dayalı kurallar içerir ve
   hayatta kalanlar yanlılığı uyarısı sitede gösterilir; bu uyarıları kaldırma.

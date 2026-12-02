@@ -14,6 +14,12 @@ missing names. The same rules on today's members are kept as a comparison
 
 Costs: 10 basis points per unit of one-way turnover at each rebalance.
 
+Usable prices: a former member counts as priced only if it has a month-end price in a month
+it was a member. A departed name whose Yahoo series starts after its removal (later than the
+download start) is another security under a reused symbol (e.g. SBNY, INFO, ANSS); that series is
+dropped. Names whose series holds only a quote or two (Yahoo deleted the history) are therefore
+listed as unpriced with the acquired names.
+
 Missing returns: a holding whose next-month return is unknown (a data gap, or a
 company that left the market during the month) is not counted as 0%. Its weight
 is spread over the holdings with a known return, and the number of such
@@ -53,6 +59,36 @@ def stats(r, rf, bench):
             'sharpe': clean(ex.mean() / r.std() * np.sqrt(12), 2) if r.std() else None, 'mdd': clean(dd.min(), 4),
             'best': clean(r.max(), 4), 'worst': clean(r.min(), 4), 'beta': clean(beta, 2),
             'beatSpy': clean((lambda d: (d > 1e-9).sum() / max((d.abs() > 1e-9).sum(), 1))(joined.iloc[:, 0] - joined.iloc[:, 1]), 3), 'total': clean(v.iloc[-1] - 1, 4)}
+
+
+def foreign_series(px, names, removed_on, current, start, min_obs=20):
+    """Columns of departed names whose series begins after their removal date and after `start`
+    (the frame's first day) and runs for at least `min_obs` days: the symbol now trades as a
+    different security. A shorter stub is a lone quote left after Yahoo deleted the history."""
+    out = []
+    for col in px.columns:
+        sym = names.get(col)
+        rem = removed_on.get(sym)
+        first = px[col].first_valid_index()
+        if col in current or not rem or first is None:
+            continue
+        if first > start + pd.Timedelta(days=7) and first.date().isoformat() > rem and px[col].count() >= min_obs:
+            out.append(col)
+    return sorted(out)
+
+
+def unpriced_members(me, formation, members_on, yahoo):
+    """Members during the formation months that never had a month-end price while a member,
+    with the reason: 'no_series' (no Yahoo column) or 'no_price_while_member'."""
+    window, priced = set(), set()
+    for t in formation:
+        mem = members_on(t)
+        window |= mem
+        for s in mem:
+            y = yahoo(s)
+            if y in me.columns and pd.notna(me.at[t, y]):
+                priced.add(s)
+    return {s: ('no_series' if yahoo(s) not in me.columns else 'no_price_while_member') for s in sorted(window - priced)}
 
 
 def simulate(me, monthly, vol, spy_me, spy_ma, rf, universe):
@@ -115,7 +151,9 @@ def main():
     px_all = pd.concat([close, departed[extra]], axis=1, sort=True) if extra else close
     members = {m['yahoo']: m['symbol'] for m in current if m['yahoo'] in close}
     names = {**{d['yahoo']: d['symbol'] for d in (record or {}).get('departed', [])}, **members}
-    px = px_all.loc[px_all.index >= close.index[0], [c for c in px_all.columns if c in names]]   # same window as the main cache
+    removed_on = {c['removed']: c['date'] for c in (record or {}).get('changes', []) if c.get('removed') and not c.get('rename')}
+    reused = foreign_series(px_all[[c for c in px_all.columns if c in names]], names, removed_on, set(members), px_all.index[0])
+    px = px_all.loc[px_all.index >= close.index[0], [c for c in px_all.columns if c in names and c not in reused]]   # same window as the main cache
     daily = px.pct_change(fill_method=None)
     me = px.resample('ME').last()
     me = me[me.index <= close.index[-1]]
@@ -133,12 +171,9 @@ def main():
         pit = lambda t: today
     results, holdings, turnover, missing, coverage, idx = simulate(me, monthly, vol, spy_me, spy_ma, rf, pit)
     comp = simulate(me, monthly, vol, spy_me, spy_ma, rf, lambda t: today)
-    # Members during the test window that have no usable price (reported, never filled in).
-    window = set()
-    if record:
-        for t in idx:
-            window |= membership.members_at(t.date(), record, current)
-    unpriced = sorted(s for s in window if membership.yahoo(s) not in px.columns)
+    # Members during the test window that never had a usable price while a member (reported, never filled in).
+    why = unpriced_members(me, me.index[13:-1], lambda t: membership.members_at(t.date(), record, current), membership.yahoo) if record else {}
+    unpriced = sorted(why)
     reasons = {c['removed']: (c['date'], c['reason']) for c in (record or {}).get('changes', []) if c['removed']}
     bench = pd.Series(results['spy'], index=idx)
     out = []
@@ -160,22 +195,24 @@ def main():
         out.append(rec)
     cov = [a / b for a, b in coverage if b]
     failed = [u for u in unpriced if re.search(r'receivership|bankrupt|FDIC', (reasons.get(u) or (None, ''))[1] or '', re.I)]
-    failed_txt = f", batan {' ve '.join(failed)} dahil" if failed else ''
+    failed_txt = f", batan {', '.join(failed[:-1]) + ' ve ' + failed[-1] if len(failed) > 1 else failed[0]} dahil" if failed else ''
     pit_note = ('Evren her ay sonunda o gün endekste olan şirketlerdir (bugünkü üyeler eklenme tarihlerinden, çıkanlar Wikipedia değişiklik tablosundan). '
                 f'Endeksten çıkan şirketler Yahoo fiyatı varsa dahildir; üyelerin ortalama %{np.mean(cov) * 100:.0f} kadarının fiyatı var '
                 f'(en düşük %{min(cov) * 100:.0f}). Fiyatı olmayan {len(unpriced)} şirket, çoğu satın alınanlar{failed_txt}, dışarıda kalır: '
                 'hayatta kalanlar yanlılığı azaldı ama tamamen kalkmadı, sonuçlar biraz iyi görünebilir.'
                 if record else 'Evren bugünkü S&P 500 üyeleridir; endeksten çıkan şirketler yok (hayatta kalanlar yanlılığı). Sonuçlar olduğundan iyi görünür.')
     meta = contract.envelope('US', as_of=idx[-1].date(), sources=['Yahoo Finance (yfinance)', 'Wikipedia S&P 500 değişiklik tablosu', 'FRED DGS3MO'],
-                             coverage={'months': len(idx), 'coverageMean': round(float(np.mean(cov)), 3), 'unpricedFormerMembers': len(unpriced)},
-                             validation='passed' if record and min(cov) >= 0.9 else 'partial', methodology='backtest@2',
+                             coverage={'months': len(idx), 'coverageMean': round(float(np.mean(cov)), 3), 'unpricedFormerMembers': len(unpriced),
+                                       'reusedTickers': len(reused)},
+                             validation='passed' if record and min(cov) >= 0.9 else 'partial', methodology='backtest@3',
                              limitations=['Fiyatı olmayan eski üyeler dışarıda (hayatta kalanlar yanlılığı azaldı ama kalkmadı).',
                                           'Yalnızca fiyata dayalı kurallar; maliyet tek yönlü devir başına %0,1.'])
     save('backtest.json', {**meta, 'generated': now_iso(), 'dates': [d.date().isoformat() for d in idx], 'start': idx[0].date().isoformat(),
                            'cost': COST, 'n': N, 'strategies': out,
                            'universe': {'pointInTime': bool(record), 'coverageMean': clean(np.mean(cov), 3), 'coverageMin': clean(min(cov), 3),
                                         'membersLast': coverage[-1][1], 'unpriced': [{'symbol': u, 'removed': reasons.get(u, (None, None))[0],
-                                                                                      'reason': reasons.get(u, (None, None))[1]} for u in unpriced],
+                                                                                      'reason': reasons.get(u, (None, None))[1], 'why': why[u]} for u in unpriced],
+                                        'reusedTickers': [names[c] for c in reused],
                                         'source': (record or {}).get('source')},
                            'caveats': [pit_note,
                                        'Getiriler temettü ve bölünmeye göre düzeltilmiş kapanışlardan hesaplanır; vergi yoktur.',
@@ -185,7 +222,7 @@ def main():
         s = x['stats']
         c = x.get('currentMembers') or {}
         print(f"{x['key']:7} CAGR {s['cagr']:.3f} (bugünkü üyelerle {c.get('cagr')}) Sharpe {s['sharpe']} ({c.get('sharpe')}) MDD {s['mdd']:.3f} turnover {x['turnover']} missing {x['missingReturns']}")
-    print(f"coverage mean {np.mean(cov):.3f} min {min(cov):.3f} · unpriced {len(unpriced)}")
+    print(f"coverage mean {np.mean(cov):.3f} min {min(cov):.3f} · unpriced {len(unpriced)} · reused tickers {[names[c] for c in reused]}")
 
 
 if __name__ == '__main__':
