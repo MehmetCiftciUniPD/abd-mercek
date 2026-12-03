@@ -26,6 +26,7 @@ is spread over the holdings with a known return, and the number of such
 position-months is reported per strategy (`missingReturns`).
 Cash earns the 3-month Treasury yield (FRED DGS3MO).
 """
+import math
 import re
 
 import numpy as np
@@ -59,6 +60,49 @@ def stats(r, rf, bench):
             'sharpe': clean(ex.mean() / r.std() * np.sqrt(12), 2) if r.std() else None, 'mdd': clean(dd.min(), 4),
             'best': clean(r.max(), 4), 'worst': clean(r.min(), 4), 'beta': clean(beta, 2),
             'beatSpy': clean((lambda d: (d > 1e-9).sum() / max((d.abs() > 1e-9).sum(), 1))(joined.iloc[:, 0] - joined.iloc[:, 1]), 3), 'total': clean(v.iloc[-1] - 1, 4)}
+
+
+def nw_t(x, lags=3):
+    """Newey-West (Bartlett) t of a mean; None when too short or flat."""
+    x = np.asarray(x, float)
+    n = len(x)
+    if n < 12:
+        return None
+    u = x - x.mean()
+    s = u @ u / n
+    for l in range(1, lags + 1):
+        s += 2 * (1 - l / (lags + 1)) * (u[l:] @ u[:-l]) / n
+    return float(x.mean() / np.sqrt(s / n)) if s > 0 else None
+
+
+def p_two(t):
+    return math.erfc(abs(t) / math.sqrt(2)) if t is not None else None
+
+
+def bh(pvalues):
+    """Benjamini-Hochberg adjusted p-values in input order."""
+    m = len(pvalues)
+    order = sorted(range(m), key=lambda i: pvalues[i])
+    out, running = [0.0] * m, 1.0
+    for rank in range(m, 0, -1):
+        i = order[rank - 1]
+        running = min(running, pvalues[i] * m / rank)
+        out[i] = running
+    return out
+
+
+def research_class(ex, q, high_cost, q_max=0.05, min_months=24):
+    """Research class (master prompt §14) of a rule's monthly excess over SPY: the rules come from the
+    literature, so the later half acts as the holdout; robust when doubled costs keep the sign."""
+    if len(ex) < min_months:
+        return 'Insufficient data'
+    if q is None or q > q_max:
+        return 'Exploratory'
+    sign = 1 if ex.mean() >= 0 else -1
+    first, second = ex[:len(ex) // 2], ex[len(ex) // 2:]
+    if sign * second.mean() <= 0:
+        return 'In-sample tested'
+    return 'Robustness tested' if sign * first.mean() > 0 and sign * high_cost.mean() > 0 else 'Out-of-sample tested'
 
 
 def foreign_series(px, names, removed_on, current, start, min_obs=20):
@@ -192,7 +236,23 @@ def main():
         rc = pd.Series(comp[0][k], index=comp[5])
         sc = stats(rc, rf, pd.Series(comp[0]['spy'], index=comp[5]))
         rec['currentMembers'] = {x: sc[x] for x in ('cagr', 'sharpe', 'mdd', 'total')}
+        if k != 'spy':
+            ex = (r - bench).to_numpy()
+            half = len(ex) // 2
+            t = nw_t(ex)
+            rec['vsSpy'] = {'months': len(ex), 'excess': clean(ex.mean(), 5), 't': clean(t, 2), 'p': p_two(t),
+                            'halves': [{'from': idx[0].date().isoformat(), 'excess': clean(ex[:half].mean(), 5)},
+                                       {'from': idx[half].date().isoformat(), 'excess': clean(ex[half:].mean(), 5)}],
+                            '_ex': ex, '_high': ex - np.array(turnover[k]) * COST}
         out.append(rec)
+    tested = [x for x in out if x.get('vsSpy') and x['vsSpy']['p'] is not None]
+    for x, q in zip(tested, bh([x['vsSpy']['p'] for x in tested])):
+        x['vsSpy']['q'] = round(q, 4)
+    for x in out:
+        v = x.get('vsSpy')
+        if v:
+            v['class'] = research_class(v.pop('_ex'), v.get('q'), v.pop('_high'))
+            v['p'] = round(v['p'], 4) if v['p'] is not None else None
     cov = [a / b for a, b in coverage if b]
     failed = [u for u in unpriced if re.search(r'receivership|bankrupt|FDIC', (reasons.get(u) or (None, ''))[1] or '', re.I)]
     failed_txt = f", batan {', '.join(failed[:-1]) + ' ve ' + failed[-1] if len(failed) > 1 else failed[0]} dahil" if failed else ''
@@ -204,7 +264,7 @@ def main():
     meta = contract.envelope('US', as_of=idx[-1].date(), sources=['Yahoo Finance (yfinance)', 'Wikipedia S&P 500 değişiklik tablosu', 'FRED DGS3MO'],
                              coverage={'months': len(idx), 'coverageMean': round(float(np.mean(cov)), 3), 'unpricedFormerMembers': len(unpriced),
                                        'reusedTickers': len(reused)},
-                             validation='passed' if record and min(cov) >= 0.9 else 'partial', methodology='backtest@3',
+                             validation='passed' if record and min(cov) >= 0.9 else 'partial', methodology='backtest@4',
                              limitations=['Fiyatı olmayan eski üyeler dışarıda (hayatta kalanlar yanlılığı azaldı ama kalkmadı).',
                                           'Yalnızca fiyata dayalı kurallar; maliyet tek yönlü devir başına %0,1.'])
     save('backtest.json', {**meta, 'generated': now_iso(), 'dates': [d.date().isoformat() for d in idx], 'start': idx[0].date().isoformat(),

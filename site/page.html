@@ -1471,7 +1471,11 @@ const PLAIN_LAB = {
       ['info', `${fdate(B.start)} tarihinde 100 dolar yatırsaydınız, endeks fonu (SPY) ile bugün ${fnum(end(spy), 0)} dolarınız olurdu (yaklaşık ${fnum(yrs, 1)} yıl).`],
       [best.key === 'spy' ? 'info' : 'good', `En çok kazandıran: ${best.name}, ${fnum(end(best), 0)} dolar. Ama en kötü anında ${pctTxt(-best.stats.mdd)} değer kaybetti (SPY: ${pctTxt(-spy.stats.mdd)}).`],
       ['info', `En az düşen: ${calm.name} (en kötü an ${pctTxt(-calm.stats.mdd)}), karşılığında ${fnum(end(calm), 0)} dolara ulaştı. Daha az risk genelde daha az getiri demek.`],
-      ['mid', 'Bu test bugünkü S&P 500 şirketleriyle yapıldı; arada batan ya da endeksten düşen şirketler yok. Bu yüzden sonuçlar gerçekte olacağından iyi görünür, özellikle momentum için.'],
+      ...(() => { const t = st.filter(x => x.vsSpy); const sig = t.filter(x => isNum(x.vsSpy.q) && x.vsSpy.q <= 0.05);
+        return t.length ? [[sig.length ? 'good' : 'mid', sig.length ? `SPY'dan farkı istatistiksel olarak anlamlı olan kural: ${sig.map(x => x.name).join(', ')}.` : `Hiçbir kuralın SPY'dan farkı istatistiksel olarak anlamlı değil (çoklu test düzeltmesinden sonra q > 0,05); aradaki farklar şans olabilir.`]] : []; })(),
+      B.universe?.pointInTime
+        ? ['mid', `Evren her ay sonunda o gün endekste olan şirketlerdir; ama fiyatı bulunamayan ${fnum(B.universe.unpriced?.length ?? 0, 0)} eski üye (çoğu satın alınan, bazıları batan) dışarıda. Bu yüzden sonuçlar biraz iyi görünebilir.`]
+        : ['mid', 'Bu test bugünkü S&P 500 şirketleriyle yapıldı; arada batan ya da endeksten düşen şirketler yok. Bu yüzden sonuçlar gerçekte olacağından iyi görünür, özellikle momentum için.'],
     ], 'Sharpe: risk başına getiri; 1 üstü çok iyi. Devir: her ay portföyün ne kadarı değişiyor (yüksekse işlem maliyeti artar).');
   },
   async options() {
@@ -1764,18 +1768,21 @@ async function renderBacktest(el) {
   const eq = h('div'), dd = h('div');
   const st = B.strategies;
   const table = h('div', { class: 'ftable' }, h('table', null,
-    h('thead', null, h('tr', null, ['', 'Strateji', 'Yıllık getiri', 'Bugünkü üyelerle**', 'Oynaklık', 'Sharpe', 'En büyük düşüş', 'Beta', 'SPY\'dan iyi ay*', 'Aylık devir', 'Toplam'].map((t, i) => h('th', { class: i < 2 ? 'l' : '' }, t || h('span', { class: 'sr-only', text: 'Grafikte' }))))),
+    h('thead', null, h('tr', null, ['', 'Strateji', 'Yıllık getiri', 'Bugünkü üyelerle**', 'Oynaklık', 'Sharpe', 'En büyük düşüş', 'Beta', 'SPY\'dan iyi ay*', 'Aylık devir', 'Toplam', 'SPY\'ya göre aylık (t, q)***', 'Sınıf'].map((t, i) => h('th', { class: i < 2 ? 'l' : '' }, t || h('span', { class: 'sr-only', text: 'Grafikte' }))))),
     h('tbody', null, st.map(x => h('tr', { style: 'cursor:pointer;' + (x.key === btFocus ? 'background:var(--raise)' : ''), onclick: () => { btFocus = x.key; renderLab(); } },
       h('td', { class: 'l' }, h('input', { type: 'checkbox', checked: btShow.includes(x.key), 'aria-label': x.name + ' grafikte', onclick: e => { e.stopPropagation(); btShow = e.target.checked ? [...btShow, x.key] : btShow.filter(k => k !== x.key); renderLab(); } })),
       h('td', { class: 'l' }, h('i', { class: 'key', style: `background:var(${col(x.key)})` }), ' ', h('b', { text: x.name })),
       h('td', { class: 'num ' + cls(x.stats.cagr), text: fsign(x.stats.cagr) }), h('td', { class: 'num dim', text: x.currentMembers ? fsign(x.currentMembers.cagr) : '—' }), h('td', { class: 'num', text: fpct(x.stats.vol) }), h('td', { class: 'num', text: fnum(x.stats.sharpe, 2) }),
       h('td', { class: 'num neg', text: fpct(x.stats.mdd) }), h('td', { class: 'num', text: fnum(x.stats.beta, 2) }), h('td', { class: 'num', text: x.key === 'spy' ? '—' : fpct(x.stats.beatSpy, 0) }),
-      h('td', { class: 'num', text: fpct(x.turnover, 0) }), h('td', { class: 'num ' + cls(x.stats.total), text: fsign(x.stats.total, 0) }))))));
+      h('td', { class: 'num', text: fpct(x.turnover, 0) }), h('td', { class: 'num ' + cls(x.stats.total), text: fsign(x.stats.total, 0) }),
+      h('td', { class: 'num ' + cls(x.vsSpy?.excess), text: x.vsSpy ? `${fsign(x.vsSpy.excess, 2)} (t ${fnum(x.vsSpy.t, 1)}, q ${fnum(x.vsSpy.q, 2)})` : '—' }),
+      h('td', { class: 'l' }, x.vsSpy?.class ? h('span', { class: ['Robustness tested', 'Out-of-sample tested'].includes(x.vsSpy.class) ? 'tag good' : 'tag', text: PAIR_LABEL[x.vsSpy.class] || x.vsSpy.class }) : null))))));
   const f = st.find(x => x.key === btFocus) || st[0];
   el.replaceChildren(
     h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', null, `Büyüme: 100 dolar (${fdate(B.start)} – ${fdate(B.dates[B.dates.length - 1])}, aylık)`)), eq),
     h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Stratejiler'), h('p', { class: 'note', text: 'Kutucukla grafiğe ekleyin, satıra tıklayarak ayrıntısını görün.' }), table,
       h('p', { class: 'note', text: '*SPY\'dan iyi ay: SPY\'dan farklı getiri verdiği aylar içinde SPY\'ı geçtiği ayların oranı (trend stratejisinin SPY\'da olduğu aylar sayılmaz).' }),
+      h('p', { class: 'note', text: '***Maliyet sonrası aylık getirinin SPY\'dan farkının ortalaması; t Newey-West (3 gecikme), q stratejiler arasında Benjamini-Hochberg. Sınıf: q ≤ 0,05 değilse keşif; anlamlıysa dönemin ikinci yarısı aynı yönü gösteriyorsa örneklem dışı, ilk yarı ve iki kat maliyetle de korunuyorsa sağlamlık sınandı.' }),
       h('p', { class: 'note', text: '**Aynı kural, bugünkü S&P 500 üyeleriyle (eski hesap). Aradaki fark, sonradan endekse giren (çoğu zaman yükseldiği için giren) şirketleri geçmişte de tutmanın yarattığı iyimserliktir.' })),
     universeCard(B),
     h('div', { class: 'grid2' },
@@ -1880,7 +1887,7 @@ async function renderRegime(el) {
 
 /* ---------- pairs ---------- */
 let pairSel = 0;
-const PAIR_LABEL = { 'Exploratory': 'keşif', 'In-sample tested': 'örneklem içi sınandı', 'Out-of-sample tested': 'örneklem dışı sınandı', 'Robustness tested': 'sağlamlık sınandı' };
+const PAIR_LABEL = { 'Exploratory': 'keşif', 'In-sample tested': 'örneklem içi sınandı', 'Out-of-sample tested': 'örneklem dışı sınandı', 'Robustness tested': 'sağlamlık sınandı', 'Insufficient data': 'veri yetersiz', 'Methodologically invalid': 'yöntemsel olarak geçersiz' };
 async function renderPairs(el) {
   const P = await labGet('pairs.json');
   if (!P || !P.pairs.length) { el.replaceChildren(h('div', { class: 'empty', text: 'Çift bulunamadı.' })); return; }

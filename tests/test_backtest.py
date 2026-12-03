@@ -31,3 +31,19 @@ def test_unpriced_counts_only_prices_while_a_member():
     out = backtest.unpriced_members(me, me.index, members, lambda s: s)
     # STUB has a column but no price while a member; GONE has no column; CUR is priced from 2021-03.
     assert out == {'GONE': 'no_series', 'STUB': 'no_price_while_member'}
+
+
+def test_nw_t_and_research_class():
+    rng = np.random.default_rng(1)
+    ex = rng.normal(0.01, 0.02, 60)
+    t = backtest.nw_t(ex)
+    assert t is not None and t > 2
+    assert backtest.nw_t(np.zeros(5)) is None
+    assert backtest.research_class(ex[:12], 0.01, ex[:12]) == 'Insufficient data'
+    assert backtest.research_class(ex, 0.2, ex) == 'Exploratory'
+    assert backtest.research_class(ex, 0.01, ex) == 'Robustness tested'
+    assert backtest.research_class(ex, 0.01, ex - 0.05) == 'Out-of-sample tested'
+    flip = np.r_[np.full(30, 0.02), np.full(30, -0.005)]
+    assert backtest.research_class(flip, 0.01, flip) == 'In-sample tested'
+    q = backtest.bh([0.01, 0.04, 0.03, 0.2])
+    assert [round(x, 4) for x in q] == [0.04, 0.0533, 0.0533, 0.2]
