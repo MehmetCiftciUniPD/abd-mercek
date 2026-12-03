@@ -37,6 +37,10 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   (Wikipedia değişiklik tablosunun son revizyonu; sembol değişikliği çıkış sayılmaz). Fiyatı olmayan eski üyeler
   sitede listelenir (üyelik döneminde ay sonu fiyatı olmayanlar dahil; çıkıştan sonra başlayan Yahoo serisi başka bir
   menkul kıymettir ve kullanılmaz); bugünkü üyelerle yapılan eski hesap karşılaştırma için durur.
+- İşlem varsayımları `research/execution.py`: sinyal ay sonu kapanışıyla, işlem bir sonraki seansın kapanışında;
+  maliyet düşük/temel/yüksek senaryo (alınan ya da satılan dolar başına %0,03 / %0,10 / %0,25, varsayım); kapasite karar
+  günündeki 60 günlük işlem hacminden (`prices.py` → `.cache/dollar-volume.pkl`, `membership.py --prices` →
+  `.cache/departed-dollar-volume.pkl`). Bugünkü likiditeyle geçmiş işlem yapılabilirliğine karar verme.
 - Quant Lab (sitede **Lab** sekmesi): portföy optimizasyonu tarayıcıda `lab/returns.json` ile yapılır
   (Ledoit-Wolf kovaryans, izdüşümlü gradyan). Backtest yalnızca fiyata dayalı kurallar içerir ve
   hayatta kalanlar yanlılığı uyarısı sitede gösterilir; bu uyarıları kaldırma.

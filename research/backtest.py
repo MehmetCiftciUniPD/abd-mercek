@@ -35,10 +35,11 @@ import pandas as pd
 import membership
 import contract
 import price_checks
-from common import CACHE, clean, load, now_iso, save
+import execution
+from common import CACHE, DOLLAR_VOLUME, clean, load, now_iso, save
 
 N = 50
-COST = 0.001
+COST = execution.SCENARIOS['base']
 STRATS = [
     ('spy', 'S&P 500 (SPY)', 'Karşılaştırma ölçütü: endeks fonu, piyasa değeri ağırlıklı.'),
     ('ew', 'Eşit ağırlıklı S&P 500', 'Fiyatı olan tüm üyeler, her ay eşit ağırlığa döndürülür.'),
@@ -189,12 +190,20 @@ def unpriced_members(me, formation, members_on, yahoo):
     return {s: ('no_series' if yahoo(s) not in me.columns else 'no_price_while_member') for s in sorted(window - priced)}
 
 
-def simulate(me, monthly, vol, spy_me, spy_ma, rf, universe):
-    """Monthly loop. universe(t) -> set of Yahoo symbols eligible at month end t."""
+def simulate(me, monthly, vol, spy_me, spy_ma, rf, universe, held=None, spy_held=None, liq=None):
+    """Monthly loop, before costs. universe(t) -> set of Yahoo symbols eligible at month end t.
+    Signals use the closes up to month end t. held: the return of each share from its entry after t to its
+    entry after the next month end (execution.next_session); None trades at the signal's own closes (the old
+    timing, kept as a comparison). liq: average daily traded value at each month end (execution.adv) for the
+    capacity of each portfolio; None skips it. Returns gross monthly returns, turnover (sum of |weight change|),
+    missing position-months, coverage, the months and the capacity and median holding ADV per month."""
+    held = monthly if held is None else held
+    spy_held = spy_me.pct_change(fill_method=None) if spy_held is None else spy_held
     dates = me.index
     start = 13  # first formation month with 12 months of history
     results = {k: [] for k, _, _ in STRATS}
     holdings, turnover = {}, {k: [] for k, _, _ in STRATS}
+    cap, liq_med = {k: [] for k, _, _ in STRATS}, {k: [] for k, _, _ in STRATS}
     missing = {k: 0 for k, _, _ in STRATS}
     prev_w = {k: pd.Series(dtype=float) for k, _, _ in STRATS}
     coverage = []
@@ -215,7 +224,7 @@ def simulate(me, monthly, vol, spy_me, spy_ma, rf, universe):
             'momlv': list((mom.rank(ascending=False).add(lv.rank(), fill_value=np.nan)).dropna().nsmallest(N).index),
             'rev': list(rev.nsmallest(N).index),
         }
-        nr = monthly.loc[nxt]
+        nr = held.loc[nxt]
         for k, sel in picks.items():
             w = pd.Series(1 / len(sel), index=sel)
             to = w.subtract(prev_w[k], fill_value=0).abs().sum()
@@ -223,21 +232,57 @@ def simulate(me, monthly, vol, spy_me, spy_ma, rf, universe):
             known = ret.notna()
             missing[k] += int((~known).sum())
             wk = w[known] / w[known].sum() if known.any() else w[known]
-            r = (ret[known] * wk).sum() - to * COST
-            results[k].append(r); turnover[k].append(to)
+            results[k].append((ret[known] * wk).sum()); turnover[k].append(to)
+            if liq is not None:
+                a = liq.loc[t].reindex(sel)
+                cap[k].append(execution.capacity(a.tolist()))
+                liq_med[k].append(float(a.median()) if a.notna().any() else None)
             # drift weights to the next month end for the next turnover estimate (unknown returns: unchanged)
             g = w * (1 + ret.where(known, 0.0))
             prev_w[k] = g / g.sum()
             holdings[k] = sel
-        spy_r = spy_me.loc[nxt] / spy_me.loc[t] - 1
+        spy_r = spy_held.loc[nxt]
         results['spy'].append(spy_r); turnover['spy'].append(0)
         on = spy_me.loc[t] > spy_ma.loc[t]
         was = turnover['trend'] and results.get('_trend_on', [None])[-1]
         to = 0 if not turnover['trend'] else (1.0 if on != was else 0)
         results.setdefault('_trend_on', []).append(on)
         # cash earns the yield known at formation (month t), not the next month's average
-        results['trend'].append((spy_r if on else rf.loc[t]) - to * COST); turnover['trend'].append(to)
-    return results, holdings, turnover, missing, coverage, dates[start + 1:]
+        results['trend'].append(spy_r if on else rf.loc[t]); turnover['trend'].append(to)
+    return results, holdings, turnover, missing, coverage, dates[start + 1:], {'capacity': cap, 'advMedian': liq_med}
+
+
+def liquidity(px, labels):
+    """Average daily traded value (USD) at each month end, on the days whose price is used (a share's price-checked
+    or reused-ticker days are left out the same way); None when prices.py / membership.py wrote no volume yet."""
+    frames = [pd.read_pickle(f) for f in (DOLLAR_VOLUME, membership.DEPARTED_VOLUME) if f.exists()]
+    if not frames or not DOLLAR_VOLUME.exists():
+        return None
+    dv = frames[0]
+    if len(frames) > 1:
+        dv = pd.concat([dv, frames[1][[c for c in frames[1].columns if c not in dv.columns]]], axis=1, sort=True)
+    dv = dv.reindex(index=px.index, columns=px.columns).astype(float).where(px.notna())
+    return execution.adv(dv, labels)
+
+
+def pct(x):
+    return f'{x * 100:.2f}'.rstrip('0').rstrip('.').replace('.', ',')
+
+
+def net(gross, turnover, scenario='base'):
+    return np.asarray(gross, dtype=float) - execution.cost(np.asarray(turnover, dtype=float), scenario)
+
+
+def capacity_summary(caps, advs):
+    """Capacity over the rebalances (USD million): the latest, the median and the lowest, over the months
+    where every holding had a known ADV."""
+    known = [c for c in caps if c is not None]
+    if not known:
+        return None
+    m = 1e6
+    return {'last': clean(caps[-1] / m, 1) if caps[-1] is not None else None, 'median': clean(np.median(known) / m, 1),
+            'min': clean(min(known) / m, 1), 'months': len(known), 'of': len(caps),
+            'advMedianLast': clean(advs[-1] / m, 1) if advs and advs[-1] is not None else None}
 
 
 def main():
@@ -256,11 +301,19 @@ def main():
     daily = px.pct_change(fill_method=None)
     me = px.resample('ME').last()
     me = me[me.index <= close.index[-1]]
+    # trades happen at the close of the session after each month end; a month end with no later session yet is dropped
+    entry = execution.next_session(px, me.index)
+    spy_entry = execution.next_session(close[['SPY']], me.index)['SPY']
+    keep = spy_entry.last_valid_index()
+    me, entry, spy_entry = me.loc[:keep], entry.loc[:keep], spy_entry.loc[:keep]
     monthly = me.pct_change(fill_method=None)
+    held = entry.pct_change(fill_method=None)
+    spy_held = spy_entry.pct_change(fill_method=None)
+    liq = liquidity(px, me.index)
     vol = daily.rolling(252, min_periods=200).std().resample('ME').last()
     spy = close['SPY']
-    spy_me = spy.resample('ME').last()
-    spy_ma = spy.rolling(200).mean().resample('ME').last()
+    spy_me = spy.resample('ME').last().reindex(me.index)
+    spy_ma = spy.rolling(200).mean().resample('ME').last().reindex(me.index)
     macro = load('macro.json')['series']['DGS3MO']['h']
     rf = (pd.Series(macro['v'], index=pd.to_datetime(macro['d'])).resample('ME').mean() / 100 / 12).reindex(me.index).ffill().fillna(0)
     today = set(members)
@@ -268,8 +321,12 @@ def main():
         pit = lambda t: {membership.yahoo(s) for s in membership.members_at(t.date(), record, current)}
     else:
         pit = lambda t: today
-    results, holdings, turnover, missing, coverage, idx = simulate(me, monthly, vol, spy_me, spy_ma, rf, pit)
-    comp = simulate(me, monthly, vol, spy_me, spy_ma, rf, lambda t: today)
+    gross, holdings, turnover, missing, coverage, idx, liqs = simulate(me, monthly, vol, spy_me, spy_ma, rf, pit, held, spy_held, liq)
+    results = {k: net(gross[k], turnover[k]) for k, _, _ in STRATS}
+    comp = simulate(me, monthly, vol, spy_me, spy_ma, rf, lambda t: today, held, spy_held)
+    comp_net = {k: net(comp[0][k], comp[2][k]) for k, _, _ in STRATS}
+    same = simulate(me, monthly, vol, spy_me, spy_ma, rf, pit)     # old timing: traded at the signal's own close
+    same_net = {k: net(same[0][k], same[2][k]) for k, _, _ in STRATS}
     # Members during the test window that never had a usable price while a member (reported, never filled in).
     why = unpriced_members(me, me.index[13:-1], lambda t: membership.members_at(t.date(), record, current), membership.yahoo) if record else {}
     unpriced = sorted(why)
@@ -286,10 +343,20 @@ def main():
         if k in holdings:
             rec['holdings'] = sorted(names[y] for y in holdings[k]) if k != 'ew' else None
         if k == 'trend':
-            rec['inMarket'] = bool(results['_trend_on'][-1])
+            rec['inMarket'] = bool(gross['_trend_on'][-1])
+        g = stats(pd.Series(gross[k], index=idx), rf, bench)
+        rec['gross'] = {x: g[x] for x in ('cagr', 'sharpe')}
+        rec['costScenarios'] = {}
+        for sc_name in execution.SCENARIOS:
+            sn = stats(pd.Series(net(gross[k], turnover[k], sc_name), index=idx), rf, bench)
+            rec['costScenarios'][sc_name] = {'cagr': sn['cagr'], 'sharpe': sn['sharpe'],
+                                             'annualCost': clean(np.mean(execution.cost(np.array(turnover[k]), sc_name)) * 12, 4)}
+        rec['capacity'] = capacity_summary(liqs['capacity'][k], liqs['advMedian'][k]) if k in holdings else None
+        sm = stats(pd.Series(same_net[k], index=same[5]), rf, pd.Series(same_net['spy'], index=same[5]))
+        rec['sameClose'] = {x: sm[x] for x in ('cagr', 'sharpe')}
         # Same rule on today's members: the gap is the survivorship / look-ahead flattering.
-        rc = pd.Series(comp[0][k], index=comp[5])
-        sc = stats(rc, rf, pd.Series(comp[0]['spy'], index=comp[5]))
+        rc = pd.Series(comp_net[k], index=comp[5])
+        sc = stats(rc, rf, pd.Series(comp_net['spy'], index=comp[5]))
         rec['currentMembers'] = {x: sc[x] for x in ('cagr', 'sharpe', 'mdd', 'total')}
         if k != 'spy':
             ex = (r - bench).to_numpy()
@@ -298,7 +365,7 @@ def main():
             rec['vsSpy'] = {'months': len(ex), 'excess': clean(ex.mean(), 5), 't': clean(t, 2), 'p': p_two(t),
                             'halves': [{'from': idx[0].date().isoformat(), 'excess': clean(ex[:half].mean(), 5)},
                                        {'from': idx[half].date().isoformat(), 'excess': clean(ex[half:].mean(), 5)}],
-                            '_ex': ex, '_high': ex - np.array(turnover[k]) * COST}
+                            '_ex': ex, '_high': (pd.Series(net(gross[k], turnover[k], 'high'), index=idx) - bench).to_numpy()}
         out.append(rec)
     tested = [x for x in out if x.get('vsSpy') and x['vsSpy']['p'] is not None]
     for x, q in zip(tested, bh([x['vsSpy']['p'] for x in tested])):
@@ -319,11 +386,13 @@ def main():
     meta = contract.envelope('US', as_of=idx[-1].date(), sources=['Yahoo Finance (yfinance)', 'Wikipedia S&P 500 değişiklik tablosu', 'FRED DGS3MO'],
                              coverage={'months': len(idx), 'coverageMean': round(float(np.mean(cov)), 3), 'unpricedFormerMembers': len(unpriced),
                                        'reusedTickers': len(reused), 'departedPriceFlags': len(departed_checks)},
-                             validation='passed' if record and min(cov) >= 0.9 else 'partial', methodology='backtest@5',
+                             validation='passed' if record and min(cov) >= 0.9 else 'partial', methodology='backtest@6',
                              limitations=['Fiyatı olmayan eski üyeler dışarıda (hayatta kalanlar yanlılığı azaldı ama kalkmadı).',
-                                          'Yalnızca fiyata dayalı kurallar; maliyet tek yönlü devir başına %0,1.'])
+                                          'Yalnızca fiyata dayalı kurallar; maliyetler varsayımdır (düşük/temel/yüksek senaryo), gerçekleşmiş işlem maliyeti değildir.'])
     save('backtest.json', {**meta, 'generated': now_iso(), 'dates': [d.date().isoformat() for d in idx], 'start': idx[0].date().isoformat(),
                            'cost': COST, 'n': N, 'strategies': out,
+                           'execution': {'entryLag': execution.ENTRY_LAG, 'scenarios': execution.SCENARIOS, 'participation': execution.PARTICIPATION,
+                                         'advDays': execution.ADV_DAYS, 'liquidity': liq is not None},
                            'universe': {'pointInTime': bool(record), 'coverageMean': clean(np.mean(cov), 3), 'coverageMin': clean(min(cov), 3),
                                         'membersLast': coverage[-1][1], 'unpriced': [{'symbol': u, 'removed': reasons.get(u, (None, None))[0],
                                                                                       'reason': reasons.get(u, (None, None))[1], 'why': why[u]} for u in unpriced],
@@ -332,7 +401,11 @@ def main():
                                         'source': (record or {}).get('source')},
                            'caveats': [pit_note,
                                        'Getiriler temettü ve bölünmeye göre düzeltilmiş kapanışlardan hesaplanır; vergi yoktur.',
-                                       'İşlem maliyeti: her yeniden dengelemede tek yönlü devir başına %' + f'{COST * 100:.1f}'.replace('.', ',') + '.',
+                                       'Sinyal ay sonu kapanışıyla hesaplanır, işlem bir sonraki seansın kapanışında yapılır (aynı kapanıştan işlem yapılamaz).',
+                                       'İşlem maliyeti varsayımdır: alınan ya da satılan her dolar için temel senaryoda %' + pct(COST)
+                                       + f" (düşük %{pct(execution.SCENARIOS['low'])}, yüksek %{pct(execution.SCENARIOS['high'])}). Bu kurallar açığa satış kullanmaz.",
+                                       f'Kapasite: eşit ağırlıkla, en az işlem gören hissede pozisyonun karar günündeki {execution.ADV_DAYS} günlük ortalama işlem hacminin '
+                                       f'%{execution.PARTICIPATION * 100:.0f} kadarını aşmadığı en büyük portföy. Bunun üstünde fiyat etkisi sonuçları kötüleştirir.',
                                        'Skor kartı ve temel veriler yalnızca bugüne ait olduğu için test edilmez; yalnızca fiyata dayalı kurallar sınanır.']})
     for x in out:
         s = x['stats']

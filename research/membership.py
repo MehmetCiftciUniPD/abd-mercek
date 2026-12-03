@@ -39,6 +39,7 @@ URL = f'https://en.wikipedia.org/w/index.php?title=List_of_S%26P_500_companies&o
 UA = {'User-Agent': 'MercekResearch/1.0 (static research site; low-volume)'}
 SINCE = date(2018, 1, 1)         # changes before this cannot affect the backtest window
 DEPARTED = CACHE / 'departed.pkl'
+DEPARTED_VOLUME = CACHE / 'departed-dollar-volume.pkl'
 
 
 def yahoo(sym):
@@ -126,15 +127,19 @@ def download_departed(record):
     import pandas as pd
     import yfinance as yf
     tickers = [d['yahoo'] for d in record['departed']]
-    frames = []
+    frames, vols = [], []
     for i in range(0, len(tickers), 50):
         df = yf.download(tickers[i:i + 50], period='7y', interval='1d', auto_adjust=True, progress=False, threads=True, group_by='column')
         if not df.empty:
-            frames.append(df['Close'] if isinstance(df.columns, pd.MultiIndex) else df[['Close']].rename(columns={'Close': tickers[i]}))
+            one = not isinstance(df.columns, pd.MultiIndex)
+            frames.append(df[['Close']].rename(columns={'Close': tickers[i]}) if one else df['Close'])
+            vols.append(df[['Volume']].rename(columns={'Volume': tickers[i]}) if one else df['Volume'])
     close = pd.concat(frames, axis=1) if frames else pd.DataFrame()
     close = close.loc[:, close.notna().any()] if not close.empty else close
     CACHE.mkdir(parents=True, exist_ok=True)
     close.to_pickle(DEPARTED)
+    if vols:   # traded value (USD) on the same days, for liquidity known at a past decision date
+        (close * pd.concat(vols, axis=1).reindex(index=close.index, columns=close.columns)).astype('float32').to_pickle(DEPARTED_VOLUME)
     return sorted(close.columns)
 
 

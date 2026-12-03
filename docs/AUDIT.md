@@ -16,6 +16,7 @@ repository: `MehmetCiftciUniPD/bist-mercek` → `docs/AUDIT.md`,
 | A8 | History-free `data` branch keeps no statement vintages. | **fixed** (`vintages.py`, 2026-12-03): append-only `statement-vintages.json` (new, filled and revised versions dated by retrieval day, `as_of()` reader); a lost store is never restarted silently and the data branch is not replaced without it. Versions exist from 2026-12-03 on; earlier restatements cannot be recovered from Yahoo |
 | A9 | No tests. | fixed: `tests/`, `.github/workflows/tests.yml` |
 | A10 | No check of the Yahoo daily series for data errors (no price limit to test against). | **fixed** (`price_checks.py`, 20261203-122759): spikes, split-like jumps (cut only with a Yahoo split record), frozen closes; SW and FERG start at their NYSE listing |
+| A11 | Backtest traded at the month-end close that produced the signal, with one fixed 0.1% cost and no liquidity or capacity check (master prompt §11). | **fixed** (`execution.py`, backtest@6): trades at the next session's close; low/base/high cost scenarios (0.03/0.10/0.25% per traded dollar, assumptions) with gross, net and annual cost per strategy; capacity from the 60-day traded value known at each decision date; the old same-close result is kept as a comparison. The robustness class uses the high scenario |
 
 Owner action for A3: Settings → Secrets and variables → Actions → **Secrets** (preferred: masked in the
 public logs) or Variables → `SEC_USER_AGENT` = an application name and a contact e-mail (SEC fair-access

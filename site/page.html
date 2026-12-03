@@ -1777,6 +1777,24 @@ function universeCard(B) {
       return h('p', { class: 'note', text: `Fiyat denetiminde işaretlenen eski üye serileri: ${txt.join('; ')}.` }); })(),
     U.source ? h('p', { class: 'note' }, 'Kaynak: ', h('a', { href: U.source, target: '_blank', rel: 'noreferrer', text: 'Wikipedia S&P 500 değişiklik tablosu ↗' }), ' (CC BY-SA). Çıkış tarihi yayımlanmamış son çıkanlar bugüne kadar üye sayılır.') : null);
 }
+function btCosts(B, f) {
+  const S = f.costScenarios, E = B.execution;
+  if (!S || !E) return null;
+  const rate = k => '%' + fnum(E.scenarios[k] * 100, 2);
+  const row = (label, x, cost) => h('tr', null, h('td', { class: 'l', text: label }), h('td', { class: 'num ' + cls(x?.cagr), text: x ? fsign(x.cagr) : '—' }),
+    h('td', { class: 'num', text: x ? fnum(x.sharpe, 2) : '—' }), h('td', { class: 'num', text: cost == null ? '—' : fpct(cost, 2) }));
+  const C = f.capacity;
+  return h('div', null,
+    h('h4', { style: 'margin:14px 0 6px', text: 'İşlem maliyeti ve kapasite' }),
+    h('div', { class: 'ftable' }, h('table', null,
+      h('thead', null, h('tr', null, ['Varsayım', 'Yıllık getiri', 'Sharpe', 'Yıllık maliyet'].map((t, i) => h('th', { class: i ? '' : 'l', text: t })))),
+      h('tbody', null, row('Maliyetsiz (brüt)', f.gross, 0), row(`Düşük maliyet (${rate('low')})`, S.low, S.low.annualCost),
+        row(`Temel maliyet (${rate('base')})`, S.base, S.base.annualCost), row(`Yüksek maliyet (${rate('high')})`, S.high, S.high.annualCost),
+        f.sameClose ? row('Temel maliyet, sinyalin kendi kapanışında işlem*', f.sameClose, null) : null))),
+    h('p', { class: 'note', text: `Oranlar alınan ya da satılan her dolar için varsayımdır, gerçekleşmiş işlem maliyeti değildir. Tablodaki ana sonuçlar temel senaryodadır; işlem, sinyalin hesaplandığı ay sonu kapanışından sonraki seansın kapanışında yapılır. *Karşılaştırma için: o kapanıştan işlem yapılamaz.` }),
+    C ? h('p', { class: 'note', text: `Kapasite (eşit ağırlık, en az işlem gören hissede ${E.advDays} günlük ortalama işlem hacminin %${fnum(E.participation * 100, 0)} kadarı): son ay ${fnum(C.last, 0)} milyon $, ortanca ${fnum(C.median, 0)} milyon $, en düşük ${fnum(C.min, 0)} milyon $ (${C.months}/${C.of} ay). Hacim karar günündeki geçmişten hesaplanır.` })
+      : (E.liquidity === false && f.holdings ? h('p', { class: 'note', text: 'Kapasite: işlem hacmi verisi henüz yok (bir sonraki veri güncellemesinde gelir).' }) : null));
+}
 let btShow = ['spy', 'ew', 'mom', 'lowvol'], btFocus = 'mom';
 async function renderBacktest(el) {
   const B = await labGet('backtest.json');
@@ -1801,14 +1819,15 @@ async function renderBacktest(el) {
     h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', null, `Büyüme: 100 dolar (${fdate(B.start)} – ${fdate(B.dates[B.dates.length - 1])}, aylık)`)), eq),
     h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Stratejiler'), h('p', { class: 'note', text: 'Kutucukla grafiğe ekleyin, satıra tıklayarak ayrıntısını görün.' }), table,
       h('p', { class: 'note', text: '*SPY\'dan iyi ay: SPY\'dan farklı getiri verdiği aylar içinde SPY\'ı geçtiği ayların oranı (trend stratejisinin SPY\'da olduğu aylar sayılmaz).' }),
-      h('p', { class: 'note', text: '***Maliyet sonrası aylık getirinin SPY\'dan farkının ortalaması; t Newey-West (3 gecikme), q stratejiler arasında Benjamini-Hochberg. Sınıf: kural dönemin ilk yarısında seçilir (kurallar arasında BH q ≤ 0,05) ve ikinci yarıda aynı yönde, seçilenler arasında yine q ≤ 0,05 ile doğrulanırsa örneklem dışı, iki kat maliyetle de korunursa sağlamlık sınandı; ilk yarıda seçilmeyip yalnızca tüm dönemde anlamlıysa örneklem içi, değilse keşif.' }),
+      h('p', { class: 'note', text: '***Maliyet sonrası aylık getirinin SPY\'dan farkının ortalaması; t Newey-West (3 gecikme), q stratejiler arasında Benjamini-Hochberg. Sınıf: kural dönemin ilk yarısında seçilir (kurallar arasında BH q ≤ 0,05) ve ikinci yarıda aynı yönde, seçilenler arasında yine q ≤ 0,05 ile doğrulanırsa örneklem dışı, yüksek maliyet senaryosunda da korunursa sağlamlık sınandı; ilk yarıda seçilmeyip yalnızca tüm dönemde anlamlıysa örneklem içi, değilse keşif.' }),
       h('p', { class: 'note', text: '**Aynı kural, bugünkü S&P 500 üyeleriyle (eski hesap). Aradaki fark, sonradan endekse giren (çoğu zaman yükseldiği için giren) şirketleri geçmişte de tutmanın yarattığı iyimserliktir.' })),
     universeCard(B),
     h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('h3', null, 'Düşüşler (zirveden)'), dd),
       h('div', { class: 'card' }, h('h3', null, f.name), h('p', { text: f.desc }),
         f.holdings ? h('div', null, h('p', { class: 'note', text: `Bu ayın ${f.holdings.length} hissesi (son yeniden dengeleme):` }), h('div', { class: 'chips' }, f.holdings.map(s => rows.some(r => r.s === s) ? h('button', { class: 'pill', type: 'button', style: 'cursor:pointer', onclick: () => openFile(s) }, s) : h('span', { class: 'pill', title: 'Artık endekste değil' }, s)))) : null,
-        f.key === 'trend' ? h('p', null, 'Şu anki konum: ', h('b', { text: f.inMarket ? 'SPY (piyasada)' : 'Nakit (hazine bonosu)' })) : null)),
+        f.key === 'trend' ? h('p', null, 'Şu anki konum: ', h('b', { text: f.inMarket ? 'SPY (piyasada)' : 'Nakit (hazine bonosu)' })) : null,
+        btCosts(B, f))),
     h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Bu sonuçları okurken'), h('ul', null, B.caveats.map(c => h('li', { text: c })))));
   const ser = st.filter(x => btShow.includes(x.key));
   lineChart(eq, ser.map(x => ({ name: x.name, color: col(x.key), pts: dates.map((d, i) => [d, x.equity[i]]), width: x.key === 'spy' ? 2.5 : 2 })), { height: 300, fy: v => fnum(v, 0), ft: v => fnum(v, 1) + ' $' });

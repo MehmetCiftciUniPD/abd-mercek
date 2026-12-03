@@ -15,6 +15,8 @@ UNIVERSE = os.environ.get('MERCEK_UNIVERSE', 'sp500')
 UNI_FILES = {'universe.json', 'price-anomalies.json', 'statement-vintages.json', 'prices.json', 'price-history.json', 'fundamentals.json', 'scorecard.json',
              'factors.json', 'risk.json', 'returns.json', 'earnings.json', 'confidence.json'}
 CLOSE = CACHE / ('close.pkl' if UNIVERSE == 'sp500' else f'close-{UNIVERSE}.pkl')
+# Daily traded value (adjusted close x volume, USD) of the same shares and days, for liquidity at a past date.
+DOLLAR_VOLUME = CACHE / ('dollar-volume.pkl' if UNIVERSE == 'sp500' else f'dollar-volume-{UNIVERSE}.pkl')
 
 
 def fname(name, universe=None):
