@@ -18,6 +18,9 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   `risk.py` → `membership.py` → `backtest.py` → `pairs.py` → `earnings.py` → `options.py` → `providers.py` →
   `scorecard.py` → `ai-analyses.py` → `health.py` → `site.py`. `risk.py`, `backtest.py`, `pairs.py`
   ve `earnings.py` günlük kapanışları `.cache/close.pkl` dosyasından okur (`prices.py` yazar).
+- Fiyat denetimi: `prices.py` her indirmede `price_checks.py` ile tek günlük geri dönen sıçramayı, düzeltilmemiş
+  bölünmeye benzeyen sıçramayı ve SPY hareket ederken donmuş kapanışları işaretler (`price-anomalies.json`);
+  işaretli hissenin serisi son işaretten sonra başlar ve `.cache/close.pkl` bu kırpılmış seriyi tutar. Doldurma yok.
 - İki evren: S&P 500 (varsayılan) ve Nasdaq (S&P 500 dışı, ≥ 1 milyar $, `nasdaq-universe.py`).
   Aynı betikler `MERCEK_UNIVERSE=nasdaq` ile Nasdaq için çalışır; o zaman evrene özgü dosyalar
   `nasdaq-` önekiyle okunur ve yazılır (`common.fname`). Opsiyon, backtest, çiftler, rejim ve yapay

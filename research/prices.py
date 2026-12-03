@@ -7,7 +7,8 @@ Writes:
   benchmark ETFs, for the charts. Dates are ISO strings.
 
 Prices are split- and dividend-adjusted (auto_adjust=True), so returns are
-total returns. Members with too little history keep null measures.
+total returns. price_checks.py flags bad stretches (one-day spikes, unadjusted splits, frozen
+closes) and each flagged series starts after them, before any measure is computed. Members with too little history keep null measures.
 """
 import argparse
 
@@ -17,6 +18,7 @@ import yfinance as yf
 
 from common import CLOSE, CACHE, clean, load, now_iso, save, envelope
 from common import weekly as weekly_last
+import price_checks
 
 BENCH = {'SPY': 'S&P 500 (SPY)', 'QQQ': 'Nasdaq 100 (QQQ)', 'IWM': 'Russell 2000 (IWM)',
          'XLK': 'Teknoloji', 'XLF': 'Finans', 'XLV': 'Sağlık', 'XLY': 'Tüketici (döngüsel)', 'XLP': 'Tüketici (temel)',
@@ -98,7 +100,8 @@ def main():
     syms = [m['yahoo'] for m in members]
     close, volume = download(syms + list(BENCH), args.period)
     CACHE.mkdir(parents=True, exist_ok=True)
-    close.to_pickle(CLOSE)  # daily closes for factors.py
+    close = price_checks.check(close)   # flags bad stretches, writes price-anomalies.json, starts each flagged series after them
+    close.to_pickle(CLOSE)  # daily closes for every later script
     spy = close['SPY'].dropna()
     out, hist, gaps = {}, {}, []
     for m in members:

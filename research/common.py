@@ -12,7 +12,7 @@ CACHE = Path(os.environ.get('MERCEK_CACHE', ROOT / '.cache'))
 # Universe: 'sp500' (default) or 'nasdaq' (Nasdaq-listed companies outside the S&P 500).
 # Universe-specific files get a 'nasdaq-' prefix; shared files (macro, regime, extras) do not.
 UNIVERSE = os.environ.get('MERCEK_UNIVERSE', 'sp500')
-UNI_FILES = {'universe.json', 'prices.json', 'price-history.json', 'fundamentals.json', 'scorecard.json',
+UNI_FILES = {'universe.json', 'price-anomalies.json', 'prices.json', 'price-history.json', 'fundamentals.json', 'scorecard.json',
              'factors.json', 'risk.json', 'returns.json', 'earnings.json', 'confidence.json'}
 CLOSE = CACHE / ('close.pkl' if UNIVERSE == 'sp500' else f'close-{UNIVERSE}.pkl')
 

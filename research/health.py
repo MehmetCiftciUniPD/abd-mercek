@@ -74,6 +74,16 @@ def main():
     check('Fiyat kapsamı', len(pc) >= 0.98 * len(members), f'{len(pc)}/{len(members)} üye fiyatlı')
     lag = (date.today() - date.fromisoformat(prices['asOf'])).days if prices.get('asOf') else 99
     check('Fiyat tazeliği', lag <= 4, f"son kapanış {prices.get('asOf')} ({lag} gün önce)")
+    anomalies = load('price-anomalies.json')
+    if anomalies is None:
+        check('Fiyat denetimi', False, 'price-anomalies.json yok (prices.py yazar)', warn_only=True)
+    else:
+        recent = sorted(t for t, v in anomalies.get('companies', {}).items()
+                        if v.get('since') is None or (date.today() - date.fromisoformat(v['since'])).days <= 365)
+        check('Fiyat denetimi', not recent and anomalies.get('asOf') == prices.get('asOf'),
+              f"{len(anomalies.get('companies', {}))} hisse işaretli, seriler sonrasından başlıyor"
+              + (f"; son bir yılda: {', '.join(recent[:10])}" if recent else '')
+              + ('' if anomalies.get('asOf') == prices.get('asOf') else f"; denetim {anomalies.get('asOf')} tarihli"), warn_only=True)
     fund = load('fundamentals.json') or {}
     fc = fund.get('companies', {})
     with_annual = sum(1 for x in fc.values() if x.get('annual'))
