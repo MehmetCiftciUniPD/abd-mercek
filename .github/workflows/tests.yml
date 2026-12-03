@@ -37,7 +37,7 @@ jobs:
         run: python research/site.py
       - name: Playwright (outside any package.json)
         run: |
-          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i -q playwright@1.63.0
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i -q playwright@1.63.0 axe-core@4.11.4
           npx playwright install --with-deps chromium
       - name: Smoke test (desktop, phone, every tab, company file, failed detail request)
         run: |

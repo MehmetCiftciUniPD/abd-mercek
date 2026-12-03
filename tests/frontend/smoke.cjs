@@ -46,6 +46,35 @@ const fail = msg => { failures.push(msg); console.log('FAIL', msg); };
   await p.goto(BASE + '/#MSFT');
   await p.waitForTimeout(2500);
   if (!/yüklenemedi/.test(await p.locator('#file').innerText())) fail('failed detail request shows no message');
+  await ctx.close();
+  // Accessibility (axe-core): every tab and a company file, desktop (light) and phone (dark).
+  // Serious and critical violations fail; moderate and minor ones are printed. Skipped when axe-core is absent.
+  let axeSrc = null;
+  try { axeSrc = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch (e) { console.log('axe-core not installed: accessibility check skipped'); }
+  if (axeSrc) {
+    for (const [name, vp, scheme] of [['desktop', { width: 1440, height: 900 }, 'light'], ['phone', { width: 390, height: 844 }, 'dark']]) {
+      const page = await b.newPage({ viewport: vp, colorScheme: scheme });
+      const check = async label => {
+        await page.addScriptTag({ content: axeSrc });
+        const found = await page.evaluate(async () => (await axe.run(document, { resultTypes: ['violations'] })).violations.map(x => [x.impact, x.id, x.nodes.length]));
+        for (const [impact, id, n] of found) {
+          if (impact === 'serious' || impact === 'critical') fail(`axe ${name} ${label}: ${impact} ${id} (${n})`);
+          else console.log(`axe note ${name} ${label}: ${impact} ${id} (${n})`);
+        }
+      };
+      await page.goto(BASE + '/');
+      await page.waitForSelector('#t-map .map *', { timeout: 20000 });
+      for (const t of TABS) {
+        await page.click(`#tabs button[data-tab="${t}"]`);
+        await page.waitForTimeout(t === 'nasdaq' || t === 'macro' || t === 'factors' || t === 'lab' ? 2500 : 800);
+        await check(t);
+      }
+      await page.goto(BASE + '/#MSFT');
+      await page.waitForTimeout(2500);
+      await check('#MSFT');
+      await page.close();
+    }
+  }
   await b.close();
   console.log(failures.length ? `${failures.length} failure(s)` : 'smoke test passed');
   process.exit(failures.length ? 1 : 0);

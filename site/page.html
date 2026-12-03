@@ -387,6 +387,15 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
+// Scrollable boxes (tables, the correlation grid) become focusable, labelled regions so keyboard users can scroll
+// them; the label is the nearest heading of the card, made unique (screen readers list regions by name).
+new MutationObserver(() => document.querySelectorAll('.ftable:not([tabindex]), [style*="overflow-x:auto"]:not([tabindex])').forEach(el => {
+  const card = el.closest('.card'), head = card?.querySelector('h2, h3, h4')?.textContent?.trim() || el.querySelector('th')?.textContent?.trim() || 'veri';
+  const used = new Set([...document.querySelectorAll('[role="region"][aria-label]')].map(x => x.getAttribute('aria-label')));
+  let label = 'Tablo: ' + head, n = 2;
+  while (used.has(label)) label = `Tablo: ${head} (${n++})`;
+  el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', label);
+})).observe(document.documentElement, { childList: true, subtree: true });
 const NF = d => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const nf = [NF(0), NF(1), NF(2), NF(3)];
 const isNum = v => typeof v === 'number' && isFinite(v);
@@ -971,6 +980,7 @@ async function renderFactors() {
   const list = (title, arr) => h('div', { class: 'card' }, h('h3', null, title), h('div', { class: 'ftable' }, h('table', null, h('tbody', null, arr.map(r =>
     h('tr', { style: 'cursor:pointer', onclick: () => openFile(r.s) }, h('td', { class: 'l sym', text: r.s }), h('td', { class: 'l' }, h('span', { class: 'cname', text: r.n })), h('td', { class: 'num ' + cls(r.alpha), text: fsign(r.alpha) })))))));
   el.replaceChildren(
+    h('h2', { class: 'sr-only', text: 'Faktörler' }),
     h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', null, 'Faktör getirileri, kümülatif (5 yıl, başlangıç = 1)'), chart,
       h('p', { class: 'note', text: `Kaynak: Kenneth R. French Data Library, günlük faktörler (pandas-datareader). Kütüphane 1-2 ay gecikmeli yayınlanır; son veri ${fdate(F.window.end)}.` })),
     h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Faktör özeti'), h('div', { class: 'ftable' }, h('table', null,
@@ -989,7 +999,7 @@ function renderHealth() {
   const el = $('#t-health'), H = DATA.health, M = DATA.meta;
   const icon = st => st === 'ok' ? h('span', { class: 'tag good', text: 'tamam' }) : st === 'uyarı' ? h('span', { class: 'tag warn', text: 'uyarı' })
     : st === 'doğrulanmadı' || st === 'yapılandırma gerekli' ? h('span', { class: 'tag', text: st }) : h('span', { class: 'tag bad', text: 'hata' });
-  el.replaceChildren(h('div', { class: 'grid2' },
+  el.replaceChildren(h('h2', { class: 'sr-only', text: 'Veri sağlığı' }), h('div', { class: 'grid2' },
     h('div', { class: 'card' }, h('h3', null, 'Kontroller'), H ? h('ul', { class: 'checks' }, H.checks.map(c => h('li', null, icon(c.status), ' ', h('b', { text: c.name }), ': ', c.detail))) : h('p', { class: 'mut', text: 'Sağlık raporu yok.' }),
       H ? h('p', { class: 'note', text: 'Denetim: ' + fdate(H.generated) }) : null),
     h('div', { class: 'card' }, h('h3', null, 'Veri tarihleri'), h('div', { class: 'ftable' }, h('table', null, h('tbody', null,
