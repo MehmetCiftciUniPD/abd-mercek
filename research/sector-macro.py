@@ -45,8 +45,11 @@ def bh(pvalues):
 
 
 def macro_weekly(series):
-    """Weekly levels of a macro.json series (its 'h' history, already Friday-sampled) as a Series."""
-    return pd.Series(series['h']['v'], index=pd.to_datetime(series['h']['d']), dtype=float).dropna()
+    """Weekly levels of a macro.json series (its 'h' history, Friday-sampled) as a Series. A point labelled after
+    the series' last observation (`date`) is a partial week from an older macro.json and is dropped."""
+    s = pd.Series(series['h']['v'], index=pd.to_datetime(series['h']['d']), dtype=float).dropna()
+    last = series.get('date')
+    return s[s.index <= pd.Timestamp(last)] if last else s
 
 
 def design(close, macro):

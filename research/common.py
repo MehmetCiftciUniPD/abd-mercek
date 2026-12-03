@@ -50,8 +50,10 @@ def envelope(*, as_of, sources, coverage, methodology, limitations=(), validatio
 
 
 def weekly(obj, today=None):
-    """Last close of each week ('W-FRI'), without inventing a date: a week still in progress (its Friday
-    is today or later) is labelled with the day of its last close, not the coming Friday.
+    """Last close of each week ('W-FRI'), without inventing a date. When the newest observation is before the
+    last week's Friday (a week in progress, a lagging series such as FRED, or a Friday holiday), that week
+    is labelled with the day of its last observation, not the Friday, and reported as unfinished: callers that
+    need full-week changes drop it (until the next observation completes the week).
     Returns (weekly frame/series, whether the last week is unfinished)."""
     import pandas as pd
     obj = obj.dropna(how='all') if hasattr(obj, 'columns') else obj.dropna()
@@ -60,7 +62,7 @@ def weekly(obj, today=None):
     w = obj.resample('W-FRI').last()
     last_close = obj.index[-1]
     today = pd.Timestamp(today or datetime.now(timezone.utc).date())
-    unfinished = w.index[-1] > last_close and w.index[-1] >= today
+    unfinished = w.index[-1] > last_close
     if unfinished:
         w.index = w.index[:-1].append(pd.DatetimeIndex([last_close]))
     return w, unfinished
