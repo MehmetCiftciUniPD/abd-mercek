@@ -15,7 +15,7 @@ FILES = {'bist': ['event-study', 'screens', 'quant', 'signal-lab', 'validation-r
          'abd': ['backtest', 'pairs', 'membership', 'health', 'confidence', 'prices', 'price-history', 'earnings', 'factors', 'fundamentals',
                  'macro', 'nasdaq-universe', 'options', 'extras', 'risk', 'returns', 'regime', 'scorecard', 'universe',
                  'nasdaq-prices', 'nasdaq-price-history', 'nasdaq-earnings', 'nasdaq-factors', 'nasdaq-fundamentals', 'nasdaq-risk',
-                 'nasdaq-returns', 'nasdaq-scorecard', 'nasdaq-confidence']}
+                 'nasdaq-returns', 'nasdaq-scorecard', 'nasdaq-confidence', 'sector-macro']}
 
 
 def good(**kw):
@@ -53,14 +53,14 @@ PRODUCERS = {'bist': ['event-study', 'screens', 'quant', 'signal-lab', 'validate
                       'broker-scorecard', 'daily-summary', 'foreign-flows', 'foreign-ratios', 'foreks-reports', 'fund-holdings',
                       'insiders', 'kap-universe', 'live', 'scorecard', 'smc', 'spk-bulletins', 'statement-update', 'takas'],
              'abd': ['backtest', 'pairs', 'membership', 'health', 'confidence', 'prices', 'earnings', 'factors', 'fundamentals', 'macro',
-                     'nasdaq-universe', 'options', 'providers', 'risk', 'scorecard', 'universe']}
+                     'nasdaq-universe', 'options', 'providers', 'risk', 'scorecard', 'universe', 'sector-macro']}
 REPO = 'bist' if (RESEARCH / 'statement-registry.py').exists() else 'abd'
 
 
 @pytest.mark.parametrize('script', PRODUCERS[REPO])
 def test_producers_write_the_contract(script):
     src = (RESEARCH / f'{script}.py').read_text()
-    assert 'contract.envelope(' in src or 'contract.store_envelope(' in src or '**envelope(' in src   # ABD: common.envelope
+    assert 'contract.envelope(' in src or 'contract.store_envelope(' in src or '**envelope(' in src or '= envelope(' in src   # ABD: common.envelope
 
 
 @pytest.mark.parametrize('name', FILES[REPO])

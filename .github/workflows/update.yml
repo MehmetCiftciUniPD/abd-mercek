@@ -56,6 +56,9 @@ jobs:
       - name: Risk, getiriler ve piyasa rejimi
         continue-on-error: true
         run: python research/risk.py
+      - name: Sektörlerin makro duyarlılığı
+        continue-on-error: true
+        run: python research/sector-macro.py
       - name: Faktör stratejisi backtest'i (her tarihin endeks üyeleriyle)
         continue-on-error: true
         run: |

@@ -921,6 +921,7 @@ async function renderMacro() {
   Object.entries(S).forEach(([id, x]) => (groups[x.group] = groups[x.group] || []).push([id, x]));
   const delta = (x, base) => isNum(base) ? (x.value - base > 0 ? '+' : x.value - base < 0 ? '−' : '') + fnum(Math.abs(x.value - base), 2) : '—';
   el.replaceChildren(
+    h('h2', { class: 'sr-only', text: 'Makro göstergeler' }),
     h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', null, 'Faizler (%)'), segs), rates),
       h('div', { class: 'card' }, title, detail, h('p', { class: 'note', text: 'Bir göstergeyi seçmek için aşağıdaki kartlara tıklayın.' }))),
@@ -932,6 +933,33 @@ async function renderMacro() {
     })))),
     h('p', { class: 'note' }, 'Kaynak: FRED, St. Louis Fed (pandas-datareader). Her kart FRED sayfasındaki seriye karşılık gelir; yıllık değişimler endeksin 12 aylık yüzde değişimidir. Alındı: ', fdate(MACRO.retrieved), '.'));
   drawRates(); drawDetail();
+  sectorMacroCard(el);
+}
+
+// Sector ETFs' weekly sensitivity to rates, VIX, oil and the dollar beyond the market (sector-macro.py).
+async function sectorMacroCard(el) {
+  let M = null;
+  try { M = await (await fetch('sector-macro.json')).json(); } catch (e) { return; }
+  if (!M?.sectors || !Object.keys(M.sectors).length) return;
+  const keys = ['y10', 'vix', 'oil', 'usd'];
+  const tnum = v => isNum(v) ? (v < 0 ? '−' : '') + fnum(Math.abs(v), 1) : '—';   // Unicode minus, as elsewhere
+  const cell = (c, k) => {
+    if (!c || !isNum(c.b)) return h('td', { class: 'num mut', text: '—' });
+    const strong = isNum(c.q) && c.q <= 0.05;
+    const td = h('td', { class: 'num ' + cls(c.b), title: `t ${tnum(c.t)}${isNum(c.q) ? ' · q ' + fnum(c.q, 3) : ''} · ilk yarı ${fsign(c.first, 1)}, ikinci yarı ${fsign(c.second, 1)}` },
+      strong ? h('b', { text: fsign(c.b, 1) }) : fsign(c.b, 1), h('span', { class: 'mut', text: ` (t ${tnum(c.t)})` }),
+      isNum(c.first) && isNum(c.second) && c.first * c.second < 0 ? h('span', { class: 'mut', title: 'İki yarıda işaret değişiyor', 'aria-label': 'iki yarıda işaret değişiyor', text: ' ↕' }) : null);
+    return td;
+  };
+  const rowsS = Object.entries(M.sectors).sort((a, b) => (a[1].coef.y10?.b ?? 0) - (b[1].coef.y10?.b ?? 0));
+  el.append(h('div', { class: 'card', style: 'margin-top:16px' },
+    h('h3', null, 'Sektörlerin makro duyarlılığı'),
+    h('div', { class: 'ftable', tabindex: '0', role: 'region', 'aria-label': 'Tablo: sektörlerin makro duyarlılığı' }, h('table', null,
+      h('thead', null, h('tr', null, h('th', { class: 'l' }, 'Sektör (ETF)'), h('th', null, 'Piyasa betası'),
+        ...keys.map(k => h('th', null, `${M.factors[k].label}, ${M.factors[k].shock}`)), h('th', { class: 'hide-s' }, 'R²'))),
+      h('tbody', null, rowsS.map(([s, v]) => h('tr', null, h('td', { class: 'l' }, h('span', { class: 'sym', text: s }), ' ', h('span', { class: 'cname', text: v.label })),
+        h('td', { class: 'num', text: fnum(v.coef.mkt?.b * 100, 2) }), ...keys.map(k => cell(v.coef[k], k)), h('td', { class: 'num hide-s', text: fnum(v.r2, 2) })))))),
+    h('p', { class: 'note', text: `Her hücre, o şok gerçekleştiği haftada sektörün SPY'ye ek olarak ortalama ne kadar hareket ettiğidir (SPY sabit tutulur). Son ${M.window.weeks} tamamlanmış hafta (${fdate(M.window.from)} – ${fdate(M.window.to)}), haftalık değişimler; Newey-West t. Kalın: tüm sektör ve faktörler arasında Benjamini-Hochberg q ≤ 0,05. ↕: pencerenin iki yarısında işaret değişiyor, ilişki kararsız (üzerine gelince iki yarının katsayıları görünür). Geçmiş eş hareketlerdir, tahmin ya da nedensellik değildir. Kaynak: Yahoo (SPDR sektör ETF'leri), FRED (DGS10, VIXCLS, DCOILWTICO, DTWEXBGS).` })));
 }
 
 async function renderFactors() {

@@ -114,6 +114,8 @@ def main():
                               'sentiment': extras.get('sentiment') or [], 'health': load('health.json')})
     if load('macro.json'):
         write(OUT / 'macro.json', load('macro.json'))
+    if load('sector-macro.json'):
+        write(OUT / 'sector-macro.json', load('sector-macro.json'))
     if fx.get('factors'):
         write(OUT / 'factors.json', {k: fx[k] for k in ('source', 'retrieved', 'window', 'names', 'factors', 'dates')})
     for name in ('returns.json', 'backtest.json', 'regime.json', 'pairs.json'):
