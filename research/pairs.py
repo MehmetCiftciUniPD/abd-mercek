@@ -18,6 +18,14 @@ Test window: the spread built with the formation hedge ratio is tested again
 (ADF with constant; the ratio is fixed, so the one-variable distribution
 applies). `oos.meanReverting` says whether it still reverts.
 
+Out-of-sample trading check (test window only, every parameter from the formation window): enter
+when |z| > 2 (short the spread above, long below), exit when |z| < 0.5 or at the window end. A
+signal at a close fills at the next close. Costs: 0.10% per side on each leg's notional (1 + |beta|
+per unit of A), and borrowing 1% a year on the short leg while a position is open. The return is
+per unit of gross notional. Hedge-ratio stability: the ratio refitted on each half of the formation
+window; a pair breaks down when it no longer reverts out of sample, the ratio moved more than 50%,
+or |z| today is above 4. Each pair gets a research label (master prompt §14).
+
 Today's z-score uses the formation mean and deviation. The weekly z history
 is computed with a rolling 252-day estimate known at each date, so the chart
 never uses later prices. A cointegrated pair can stop being one; this is a
@@ -33,6 +41,9 @@ from common import CACHE, clean, load, now_iso, save
 import contract
 
 CRIT = -3.37
+ENTRY, EXIT = 2.0, 0.5
+COST = 0.001          # per side, per unit of notional
+BORROW = 0.01         # a year, on the short leg's notional
 DAYS = 504
 FORM = int(DAYS * 0.75)
 Q_MAX = 0.05
@@ -60,6 +71,54 @@ def bh(pvalues):
         running = min(running, pvalues[i] * m / rank)
         out[i] = running
     return out
+
+
+def hedge_stability(fa, fb):
+    """Hedge ratio refitted on each half of the formation window, and the relative change."""
+    h = len(fa) // 2
+    betas = []
+    for a, b in ((fa[:h], fb[:h]), (fa[h:], fb[h:])):
+        X = np.column_stack([np.ones_like(b), b])
+        (_, beta), *_ = np.linalg.lstsq(X, a, rcond=None)
+        betas.append(float(beta))
+    ref = max(abs(np.mean(betas)), 1e-9)
+    return betas, abs(betas[1] - betas[0]) / ref
+
+
+def oos_trade(z, de, beta, entry=ENTRY, exit_=EXIT, cost=COST, borrow=BORROW):
+    """Threshold trading of the spread in the test window. z[t]: spread z-score at close t (formation mean/sd);
+    de[t]: spread change from close t-1 to t (log A - beta log B). A decision taken at close t is filled at
+    close t+1 (pending order); an open position is closed at the last close of the window.
+    Returns net and gross return per unit of gross notional, the number of trades and the days held."""
+    gross_notional = 1 + abs(beta)
+    pos, pending, held, trades, gross, costs = 0, 0, 0, 0, 0.0, 0.0
+    for t in range(1, len(z)):
+        gross += pos * de[t]                                     # earned from close t-1 to close t
+        if pos:
+            held += 1
+            costs += borrow / 252 * (1.0 if pos < 0 else abs(beta))   # short spread = short A; long spread = short beta B
+        if pending != pos:                                       # yesterday's decision fills at today's close
+            costs += cost * gross_notional * abs(pending - pos)
+            trades += pos == 0
+            pos = pending
+        if pos == 0 and abs(z[t]) > entry:                       # decide at today's close, fill tomorrow
+            pending = -1 if z[t] > 0 else 1
+        elif pos and abs(z[t]) < exit_:
+            pending = 0
+        else:
+            pending = pos
+    if pos:                                                      # window end: close at the last close
+        costs += cost * gross_notional * abs(pos)
+    return {'net': (gross - costs) / gross_notional, 'gross': gross / gross_notional, 'trades': int(trades), 'days': int(held)}
+
+
+def label(status, oos, stable):
+    """Research classification (master prompt §14)."""
+    if status != 'tested':
+        return 'Exploratory'
+    if not oos['meanReverting']:
+        return 'In-sample tested'
+    return 'Robustness tested' if stable else 'Out-of-sample tested'
 
 
 def rolling_z(ya, yb, index, window=252):
@@ -121,11 +180,19 @@ def main():
         t_oos, rho_oos = adf_t(test_e)
         p_oos = float(mackinnonp(t_oos, regression='c', N=1))
         z = (test_e[-1] - e.mean()) / e.std()
+        betas, drift = hedge_stability(x['ya'][:FORM], x['yb'][:FORM])
+        zt = (test_e - e.mean()) / e.std()
+        sim = oos_trade(zt, np.r_[0.0, np.diff(test_e)], x['beta'])
+        oos = {'adf': clean(t_oos, 2), 'p': clean(p_oos, 4), 'meanReverting': bool(p_oos < 0.05 and rho_oos < 0)}
+        status = 'tested' if x['q'] <= Q_MAX else 'exploratory'
         found.append({'a': x['a']['symbol'], 'b': x['b']['symbol'], 'industry': x['ind'], 'sector': x['a']['sector'],
                       'corr': clean(x['corr'], 2), 'beta': clean(x['beta'], 3), 'adf': clean(x['t'], 2),
                       'p': clean(x['p'], 4), 'q': clean(x['q'], 4), 'halfLife': clean(hl, 1), 'z': clean(z, 2),
-                      'oos': {'adf': clean(t_oos, 2), 'p': clean(p_oos, 4), 'meanReverting': bool(p_oos < 0.05 and rho_oos < 0)},
-                      'status': 'tested' if x['q'] <= Q_MAX else 'exploratory',
+                      'oos': oos, 'status': status,
+                      'hedge': {'firstHalf': clean(betas[0], 3), 'secondHalf': clean(betas[1], 3), 'drift': clean(drift, 3)},
+                      'trade': {'net': clean(sim['net'], 4), 'gross': clean(sim['gross'], 4), 'trades': sim['trades'], 'days': sim['days']},
+                      'breakdown': bool(not oos['meanReverting'] or drift > 0.5 or abs(z) > 4),
+                      'label': label(status, oos, drift <= 0.25),
                       '_x': x})
     found.sort(key=lambda f: (f['status'] != 'tested', not f['oos']['meanReverting'], -abs(f['z'])))
     for i, f in enumerate(found):
@@ -136,14 +203,18 @@ def main():
             f['zh'] = {'d': [d.date().isoformat() for d, _ in zs], 'v': [round(float(v), 2) for _, v in zs]}
     meta = contract.envelope('US', as_of=lp.index[-1].date(), sources=['Yahoo Finance (yfinance)'],
                              coverage={'tested': tested, 'listed': len(found), 'passing': sum(f['status'] == 'tested' for f in found)},
-                             validation='passed', methodology='pairs@2',
-                             limitations=['Bugünkü S&P 500 üyeleri arasında aranır.', 'Örneklem dışı sınama son %25 ile sınırlı.'])
+                             validation='passed', methodology='pairs@3',
+                             limitations=['Bugünkü S&P 500 üyeleri arasında aranır.', 'Örneklem dışı sınama son %25 ile sınırlı.',
+                                          'İşlem sınaması: %0,1 tek yön maliyet her bacakta, açık bacakta yıllık %1 ödünç; temettü ve vergi yok.'])
     save('pairs.json', {**meta, 'generated': now_iso(), 'window': {'start': lp.index[0].date().isoformat(), 'end': lp.index[-1].date().isoformat(),
                                                            'formationEnd': lp.index[FORM - 1].date().isoformat()},
                         'tested': tested, 'qMax': Q_MAX, 'critical': CRIT,
                         'method': 'Engle-Granger, MacKinnon p, Benjamini-Hochberg q; out-of-sample ADF on the last 25%',
                         'pExplore': P_EXPLORE, 'passing': sum(f['status'] == 'tested' for f in found),
-                        'outOfSample': {'tested': len(found), 'meanReverting': sum(f['oos']['meanReverting'] for f in found)},
+                        'outOfSample': {'tested': len(found), 'meanReverting': sum(f['oos']['meanReverting'] for f in found),
+                                        'tradeNetMedian': clean(float(np.median([f['trade']['net'] for f in found if f['trade']['trades']])) if any(f['trade']['trades'] for f in found) else None, 4),
+                                        'tradedPairs': sum(1 for f in found if f['trade']['trades'])},
+                        'rules': {'entry': ENTRY, 'exit': EXIT, 'cost': COST, 'borrow': BORROW},
                         'pairs': found})
     print(f"{tested} eşbütünleşme testi, {sum(f['status'] == 'tested' for f in found)} çift q <= {Q_MAX}, {len(found)} listede; örneklem dışında ortalamaya dönen: "
           f"{sum(f['oos']['meanReverting'] for f in found)}")

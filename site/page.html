@@ -1880,10 +1880,12 @@ async function renderRegime(el) {
 
 /* ---------- pairs ---------- */
 let pairSel = 0;
+const PAIR_LABEL = { 'Exploratory': 'keşif', 'In-sample tested': 'örneklem içi sınandı', 'Out-of-sample tested': 'örneklem dışı sınandı', 'Robustness tested': 'sağlamlık sınandı' };
 async function renderPairs(el) {
   const P = await labGet('pairs.json');
   if (!P || !P.pairs.length) { el.replaceChildren(h('div', { class: 'empty', text: 'Çift bulunamadı.' })); return; }
-  const list = P.pairs.map((p, i) => ({ ...p, i, az: Math.abs(p.z) }));
+  const list = P.pairs.map((p, i) => ({ ...p, i, az: Math.abs(p.z), tnet: p.trade?.net, drift: p.hedge?.drift }));
+  const R = P.rules, O = P.outOfSample || {};
   const chart = h('div'), title = h('h3');
   const show = p => {
     pairSel = p.i; title.textContent = `${p.a} / ${p.b}: makasın z-skoru (son 1 yıl, haftalık)`;
@@ -1901,9 +1903,12 @@ async function renderPairs(el) {
         { k: 'halfLife', t: 'Yarı ömür (gün)', f: p => fnum(p.halfLife, 0) }, { k: 'corr', t: 'Korelasyon', f: p => fnum(p.corr, 2) },
         { k: 'beta', t: 'Hedge oranı β', f: p => fnum(p.beta, 2) }, { k: 'adf', t: 'ADF t', f: p => fnum(p.adf, 2), sv: p => -p.adf },
         { k: 'q', t: 'q', f: p => fnum(p.q, 2), sv: p => -(p.q ?? 9) },
-        { k: 'status', t: 'Durum', l: 1, f: p => h('span', { class: p.status === 'tested' ? 'tag good' : 'tag', text: p.status === 'tested' ? 'sınanmış' : 'keşif' }), sv: p => p.status === 'tested' ? 1 : 0 },
-        { k: 'oos', t: 'Örneklem dışı', l: 1, f: p => h('span', { class: p.oos?.meanReverting ? 'pos' : 'mut', text: p.oos ? (p.oos.meanReverting ? 'ortalamaya dönüyor' : 'dönmüyor') : '—' }), sv: p => p.oos?.meanReverting ? 1 : 0 },
-      ], 'az', -1, { onclick: show })),
+        { k: 'status', t: 'Sınıf', l: 1, f: p => h('span', { class: p.label === 'Robustness tested' || p.label === 'Out-of-sample tested' ? 'tag good' : 'tag', text: PAIR_LABEL[p.label] || (p.status === 'tested' ? 'sınanmış' : 'keşif') }), sv: p => ['Exploratory', 'In-sample tested', 'Out-of-sample tested', 'Robustness tested'].indexOf(p.label) },
+        { k: 'oos', t: 'Örneklem dışı', l: 1, f: p => h('span', { class: p.oos?.meanReverting ? 'pos' : 'mut', text: p.oos ? (p.oos.meanReverting ? 'ortalamaya dönüyor' : 'dönmüyor') + (p.breakdown ? ' · bozuldu' : '') : '—' }), sv: p => p.oos?.meanReverting ? 1 : 0 },
+        { k: 'tnet', t: 'Sınama işlemi (net)', f: p => p.trade ? h('span', { class: cls(p.trade.net), text: p.trade.trades ? `${fsign(p.trade.net, 1)} · ${p.trade.trades} işlem` : 'işlem yok' }) : '—', sv: p => p.trade?.trades ? p.trade.net : -9 },
+        { k: 'drift', t: 'β kayması', f: p => p.hedge ? h('span', { class: p.hedge.drift > 0.5 ? 'neg' : '', title: `ilk yarı ${fnum(p.hedge.firstHalf, 2)}, ikinci yarı ${fnum(p.hedge.secondHalf, 2)}`, text: fpct(p.hedge.drift, 0) }) : '—', sv: p => -(p.hedge?.drift ?? 9) },
+      ], 'az', -1, { onclick: show }),
+      R ? h('p', { class: 'note', text: `Sınama işlemi yalnızca son %25'lik test döneminde, oluşum döneminin hedge oranı, ortalaması ve sapmasıyla: |z| > ${fnum(R.entry, 1)} olunca girilir, |z| < ${fnum(R.exit, 1)} olunca ya da dönem sonunda çıkılır; sinyal kapanışta, işlem ertesi kapanışta. Maliyet her bacakta tek yön %${fnum(R.cost * 100, 1)}, açığa satılan bacakta yıllık %${fnum(R.borrow * 100, 0)} ödünç; getiri brüt pozisyon büyüklüğüne göredir. İşlem yapılan ${fnum(O.tradedPairs ?? 0, 0)} çiftin ortanca net sonucu ${fsign(O.tradeNetMedian, 1)}; çoklu test düzeltmesinden geçmeyen (keşif) çiftlerde bu sonuç şans olabilir. β kayması: oluşum döneminin iki yarısında hedge oranının değişimi; %50'yi aşarsa, test döneminde ortalamaya dönmezse ya da bugün |z| > 4 ise çift "bozuldu" sayılır.` }) : null),
     h('p', { class: 'note', text: `Yöntem: ${fdate(P.window.start)} – ${fdate(P.window.end)} günlük log fiyatlar. Hedge oranı, ortalama ve sapma yalnızca ilk %75'lik oluşum döneminde (${fdate(P.window.formationEnd || P.window.end)} sonuna kadar) kestirilir; aynı GICS alt sektöründeki her çift için Engle-Granger testi ve MacKinnon p değeri. ${fnum(P.tested, 0)} test birlikte yapıldığı için Benjamini-Hochberg q değeri kullanılır: q ≤ 0,05 olanlar "sınanmış", ham p < 0,01 olup düzeltmeden geçemeyenler "keşif"tir. Son %25'lik dönemde (yaklaşık altı ay) makas aynı hedge oranıyla yeniden test edilir. Bugünkü z oluşum döneminin ortalama ve sapmasıyla, grafikteki z her tarihte yalnızca önceki 252 günle hesaplanır. Eşbütünleşme ileride bozulabilir; bu bir tarama aracıdır, işlem sinyali değildir.` }));
   show(list[Math.min(pairSel, list.length - 1)]);
 }
