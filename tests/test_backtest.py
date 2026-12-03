@@ -1,4 +1,5 @@
 """Backtest universe: reused tickers and series without prices while a member."""
+from pathlib import Path
 import numpy as np
 import pandas as pd
 
@@ -47,3 +48,23 @@ def test_nw_t_and_research_class():
     assert backtest.research_class(flip, 0.01, flip) == 'In-sample tested'
     q = backtest.bh([0.01, 0.04, 0.03, 0.2])
     assert [round(x, 4) for x in q] == [0.04, 0.0533, 0.0533, 0.2]
+
+
+def test_earnings_causal_quintiles_and_cohort_test():
+    import importlib.util as iu
+    import pandas as pd
+    spec = iu.spec_from_file_location('earnings', Path(__file__).resolve().parents[1] / 'research' / 'earnings.py')
+    er = iu.module_from_spec(spec); spec.loader.exec_module(er)
+    rng = np.random.default_rng(2)
+    n = 600
+    days = pd.date_range('2023-01-02', periods=n, freq='D').strftime('%Y-%m-%d')
+    sur = rng.normal(0, 0.1, n)
+    df = pd.DataFrame({'d': days, 'surprise': sur, 'drift20': 0.2 * sur + rng.normal(0, 0.01, n), 'ab1': sur})
+    q = er.causal_quintile(df)
+    assert q.iloc[:er.MIN_PRIOR].isna().all() and q.iloc[er.MIN_PRIOR:].between(1, 5).all()
+    # Each event's group uses only earlier events: changing a later surprise never changes an earlier group.
+    df2 = df.copy(); df2.loc[n - 1, 'surprise'] = 99
+    assert er.causal_quintile(df2).iloc[:n - 1].equals(q.iloc[:n - 1])
+    df['qc'] = q
+    t = er.cohort_test(df, 'drift20', lambda g: g['qc'] == 5, lambda g: g['qc'] == 1)
+    assert t['diff'] > 0 and t['t'] > 3 and t['months'] >= 10

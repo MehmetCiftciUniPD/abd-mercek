@@ -1498,7 +1498,11 @@ const PLAIN_LAB = {
     return plainBox('Kısaca', [
       ['info', `İncelenen ${fnum(P.n, 0)} bilançonun ${pctTxt(P.beat)}'ünde şirket analist kâr beklentisini aştı. Yani "beklentiyi aştı" haberi çoğu zaman sürpriz değildir.`],
       ['mid', `Beklentiyi aşan hisse ertesi gün piyasaya göre ortalama ${signTxt(P.ab1Beat, 1)}, kaçıran ise ${signTxt(P.ab1Miss, 1)} hareket etti: piyasa kötü haberi iyi haberden yaklaşık ${fnum(Math.abs(P.ab1Miss / P.ab1Beat), 0)} kat sert cezalandırıyor.`],
-      ['good', `Etki ilk günle bitmiyor: en iyi %20'lik sürprizlerden sonraki 20 günde hisseler, en kötü %20'ye göre piyasayı ${fnum((b5.drift20 - b1.drift20) * 100, 1)} puan daha fazla geçti (${signTxt(b5.drift20, 1)} ile ${signTxt(b1.drift20, 1)}). Buna "bilanço sonrası kayma" denir.`],
+      (() => { const T = P.tests?.drift20Q5Q1;
+        if (!T || !isNum(T.t)) return ['info', `En iyi %20'lik sürprizlerden sonraki 20 günde hisseler, en kötü %20'ye göre piyasayı ${fnum((b5.drift20 - b1.drift20) * 100, 1)} puan daha fazla geçti (${signTxt(b5.drift20, 1)} ile ${signTxt(b1.drift20, 1)}); bu farkın anlamlılığı henüz sınanmadı.`];
+        return T.p < 0.05
+          ? ['good', `Etki ilk günle bitmiyor: en iyi %20'lik sürprizlerden sonraki 20 günde hisseler, en kötü %20'ye göre piyasayı ortalama ${fnum(T.diff * 100, 1)} puan daha fazla geçti (aylık kohortların ortalaması, ${T.months} ay, t ${fnum(T.t, 1)}; dilimler yalnızca önceki olaylarla kuruldu). Buna "bilanço sonrası kayma" denir; örneklem kısa olduğu için temkinli okunmalı.`]
+          : ['mid', `En iyi ve en kötü %20'lik sürprizler arasındaki 20 günlük kayma farkı (${fnum(T.diff * 100, 1)} puan, ${T.months} ay, t ${fnum(T.t, 1)}) istatistiksel olarak anlamlı değil; ilk gün tepkisinden sonrası şans olabilir.`]; })(),
     ], 'Tablo ve grafikteki "SPY\'a göre" değerler, piyasanın aynı günkü hareketini düşer; böylece yalnızca şirkete özgü tepki kalır.');
   },
   async regime() {

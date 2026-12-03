@@ -12,6 +12,7 @@ fundamentals.py (oldest records first, the committed file counts as fresh).
 """
 import argparse
 import json
+import math
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -21,6 +22,50 @@ import pandas as pd
 import yfinance as yf
 
 from common import CLOSE, CACHE, clean, load, now_iso, save, envelope
+
+
+MIN_PRIOR = 200
+
+
+def nw_t(x, lags=1):
+    """Newey-West (Bartlett) t of a mean; None when fewer than 12 values or no variance."""
+    x = np.asarray(x, float)
+    n = len(x)
+    if n < 12:
+        return None
+    u = x - x.mean()
+    s = u @ u / n
+    for l in range(1, lags + 1):
+        s += 2 * (1 - l / (lags + 1)) * (u[l:] @ u[:-l]) / n
+    return float(x.mean() / np.sqrt(s / n)) if s > 0 else None
+
+
+def causal_quintile(df):
+    """Surprise quintile of each event from the events announced BEFORE it (expanding window, at least
+    MIN_PRIOR earlier events), so the group is known on the announcement day. None before that."""
+    df = df.sort_values('d')
+    seen, out = [], []
+    for s in df['surprise']:
+        if len(seen) >= MIN_PRIOR:
+            rank = np.searchsorted(np.sort(seen), s, side='right') / len(seen)
+            out.append(min(5, int(rank * 5) + 1))
+        else:
+            out.append(None)
+        seen.append(s)
+    return pd.Series(out, index=df.index)
+
+
+def cohort_test(df, col, top, bottom, min_n=3):
+    """Calendar-month cohorts: the monthly difference of the mean `col` between two groups, tested with a
+    Newey-West t over months (events in the same month are not independent)."""
+    rows = []
+    for m, g in df.groupby(df['d'].str[:7]):
+        a, b = g.loc[top(g), col].dropna(), g.loc[bottom(g), col].dropna()
+        if len(a) >= min_n and len(b) >= min_n:
+            rows.append(a.mean() - b.mean())
+    t = nw_t(rows)
+    return {'months': len(rows), 'diff': clean(float(np.mean(rows)), 4) if rows else None, 't': clean(t, 2),
+            'p': clean(math.erfc(abs(t) / math.sqrt(2)), 4) if t is not None else None}
 
 
 def age_days(iso):
@@ -132,8 +177,16 @@ def main():
                                              'drift20': clean(x['drift20'].mean(), 4) if 'drift20' in x else None, 'n': len(x)} for q, x in g],
                   'beat': clean((df['surprise'] > 0).mean(), 3),
                   'ab1Beat': clean(df.loc[df['surprise'] > 0, 'ab1'].mean(), 4), 'ab1Miss': clean(df.loc[df['surprise'] < 0, 'ab1'].mean(), 4)}
+        # Inference. The quintiles above use full-sample breakpoints (descriptive only); the tests use
+        # quintiles from earlier events, and calendar-month cohorts with Newey-West t.
+        df['qc'] = causal_quintile(df)
+        pooled['tests'] = {
+            'drift20Q5Q1': cohort_test(df, 'drift20', lambda g: g['qc'] == 5, lambda g: g['qc'] == 1) if 'drift20' in df else None,
+            'drift20BeatMiss': cohort_test(df, 'drift20', lambda g: g['surprise'] > 0, lambda g: g['surprise'] < 0) if 'drift20' in df else None,
+            'ab1BeatMiss': cohort_test(df, 'ab1', lambda g: g['surprise'] > 0, lambda g: g['surprise'] < 0),
+            'method': 'Takvim ayı kohortları, Newey-West t (1 gecikme); dilimler yalnızca önceki olayların kırılımlarıyla.'}
     save('earnings.json', {**envelope(as_of=now_iso()[:10], sources=['Yahoo Finance (yfinance) bilanço tarihleri, beklenti ve gerçekleşen EPS', 'Yahoo düzeltilmiş kapanışlar'],
-                                      coverage={'companies': len(out), 'gaps': len(gaps), 'events': (pooled or {}).get('n', 0)}, methodology='earnings@1',
+                                      coverage={'companies': len(out), 'gaps': len(gaps), 'events': (pooled or {}).get('n', 0)}, methodology='earnings@2',
                                       limitations=['Sürpriz Yahoo beklentisine göredir; tepki piyasaya (SPY) göre ayarlı, olay günü saat bilgisi yaklaşık.']),
                            'generated': now_iso(), 'source': 'Yahoo Finance (yfinance get_earnings_dates) ve düzeltilmiş kapanışlar',
                            'companies': dict(sorted(out.items())), 'pooled': pooled, 'gaps': gaps})
