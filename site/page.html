@@ -389,13 +389,25 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
 const $ = s => document.querySelector(s);
 // Scrollable boxes (tables, the correlation grid) become focusable, labelled regions so keyboard users can scroll
 // them; the label is the nearest heading of the card, made unique (screen readers list regions by name).
-new MutationObserver(() => document.querySelectorAll('.ftable:not([tabindex]), [style*="overflow-x:auto"]:not([tabindex])').forEach(el => {
-  const card = el.closest('.card'), head = card?.querySelector('h2, h3, h4')?.textContent?.trim() || el.querySelector('th')?.textContent?.trim() || 'veri';
+const SCROLL_SEL = '.ftable:not([tabindex]), [style*="overflow-x:auto"]:not([tabindex])';
+new MutationObserver(muts => {          // only the added nodes are searched; names in use are read once per batch
+  const found = [];
+  for (const m of muts) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1) continue;
+    if (n.matches(SCROLL_SEL)) found.push(n);
+    if (n.firstElementChild) found.push(...n.querySelectorAll(SCROLL_SEL));
+  }
+  if (!found.length) return;
   const used = new Set([...document.querySelectorAll('[role="region"][aria-label]')].map(x => x.getAttribute('aria-label')));
-  let label = 'Tablo: ' + head, n = 2;
-  while (used.has(label)) label = `Tablo: ${head} (${n++})`;
-  el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', label);
-})).observe(document.documentElement, { childList: true, subtree: true });
+  for (const el of found) {
+    if (el.hasAttribute('tabindex')) continue;
+    const card = el.closest('.card'), head = card?.querySelector('h2, h3, h4')?.textContent?.trim() || el.querySelector('th')?.textContent?.trim() || 'veri';
+    let label = 'Tablo: ' + head, n = 2;
+    while (used.has(label)) label = `Tablo: ${head} (${n++})`;
+    used.add(label);
+    el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', label);
+  }
+}).observe(document.documentElement, { childList: true, subtree: true });
 const NF = d => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const nf = [NF(0), NF(1), NF(2), NF(3)];
 const isNum = v => typeof v === 'number' && isFinite(v);
