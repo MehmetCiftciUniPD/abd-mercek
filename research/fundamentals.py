@@ -7,7 +7,9 @@ twelve-month (TTM) column built only when all four quarters exist, Yahoo's
 valuation and analyst fields, the next earnings date and recent rating changes.
 
 Amounts are in millions of the reporting currency (`currency`). Missing rows
-stay null; nothing is estimated.
+stay null; nothing is estimated. Every period also goes to the append-only version
+store (vintages.py, statement-vintages.json), which keeps restatements and periods
+Yahoo no longer returns.
 """
 import argparse
 import json
@@ -19,6 +21,7 @@ import pandas as pd
 import yfinance as yf
 
 from common import CACHE, clean, load, now_iso, save, envelope
+import vintages
 
 ROWS = {
     'revenue': ['Total Revenue', 'Operating Revenue'], 'grossProfit': ['Gross Profit'],
@@ -180,7 +183,8 @@ def main():
     args = ap.parse_args()
     members = load('universe.json')['members']
     by_yahoo = {m['yahoo']: m['symbol'] for m in members}
-    prev = (load('fundamentals.json') or {}).get('companies', {})
+    prev_doc = load('fundamentals.json') or {}
+    prev = prev_doc.get('companies', {})
     # Age comes from the committed file as well as the local cache, so a CI run
     # without the cache does not refetch records that are still fresh.
     ages = {}
@@ -210,13 +214,28 @@ def main():
             out[code] = normalize(code, c)
         elif code in prev:
             out[code] = prev[code]
+    # Every version of every period, never overwritten (vintages.py). A store that the previous run had but this
+    # one cannot find is not restarted: fundamentals.json is still written and the step fails loudly.
+    lost = None
+    try:
+        store, started = vintages.load_store(prev_doc.get('vintagesStarted'))
+    except vintages.LostStore as e:
+        lost, store, started = str(e), None, prev_doc.get('vintagesStarted')
+    vintages_started = started or now_iso()[:10]
     save('fundamentals.json', {**envelope(as_of=now_iso()[:10], sources=['Yahoo Finance (yfinance) mali tablolar ve şirket bilgisi'],
                                          coverage={'companies': len(out), 'gaps': len(gaps)}, methodology='fundamentals@1', validation='partial' if gaps else 'passed',
                                          limitations=['Tek kaynak (Yahoo); SEC karşılaştırması SEC_USER_AGENT tanımlanınca eklenecek. TTM yalnızca dört ardışık çeyrekle.']),
                                'source': 'Yahoo Finance (yfinance): income_stmt, balance_sheet, cashflow, info, calendar, upgrades_downgrades',
                                'unit': 'milyon, raporlama para birimi; hisse başı değerler birim', 'retrieved': now_iso(),
-                               'companies': dict(sorted(out.items())), 'gaps': gaps})
+                               'companies': dict(sorted(out.items())), 'gaps': gaps,
+                               'vintagesStarted': vintages_started})
     print(f'{len(todo)} fetched, {len(out)} companies, {len(gaps)} gaps')
+    if lost:
+        raise SystemExit(f'statement vintages NOT written: {lost}')
+    added = vintages.record(store, out)
+    total = vintages.save_store(store, started, added)
+    print(f"statement vintages: +{added['new']} new, +{added['revised']} revised, +{added['filled']} filled periods; "
+          f"{total['periods']} periods, {total['versions']} versions")
 
 
 if __name__ == '__main__':

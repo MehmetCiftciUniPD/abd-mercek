@@ -19,6 +19,16 @@ case "${1:-}" in
     fi
     ;;
   push)
+    # Files that accumulate and cannot be rebuilt (statement versions): if the data branch has one and the
+    # local data/ does not, the pull failed or a run lost it; replacing the branch would erase it for good.
+    if gitc -C "$root" fetch -q --depth 1 origin data 2>/dev/null; then
+      for keep in statement-vintages.json nasdaq-statement-vintages.json; do
+        if git -C "$root" cat-file -e "FETCH_HEAD:data/$keep" 2>/dev/null && [ ! -f "$root/data/$keep" ]; then
+          echo "data/$keep is on the data branch but missing locally; not replacing the branch" >&2
+          exit 1
+        fi
+      done
+    fi
     work="$(mktemp -d)"
     mkdir -p "$work/data"
     cp -a "$root/data/." "$work/data/"

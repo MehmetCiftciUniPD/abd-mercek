@@ -90,6 +90,20 @@ def main():
               + (f"; son bir yılda: {', '.join(recent[:10])}" if recent else '')
               + (f"; Yahoo kaydı olmayan bölünme benzeri sıçrama (kesilmedi, incelenmeli): {', '.join(uncut[:10])}" if uncut else '')
               + ('' if fresh else f"; denetim {anomalies.get('asOf')} tarihli"), warn_only=True)
+    for uni, label in (('sp500', 'Mali tablo sürümleri'), ('nasdaq', 'Mali tablo sürümleri (Nasdaq)')):
+        vint = load('statement-vintages.json', universe=uni)
+        expected = (load('fundamentals.json', universe=uni) or {}).get('vintagesStarted')
+        if vint is None or (expected and (vint.get('started') or '9') > expected):
+            if vint is not None or expected or uni == 'sp500':
+                check(label, False, f"sürüm deposu {'kayıp' if expected else 'yok'} ({expected or 'fundamentals.py yazar'} tarihinden beri bekleniyor)",
+                      warn_only=not expected)
+            continue
+        cov = vint.get('coverage') or {}
+        last = (vint.get('lastRun') or {}).get('at', '')[:10]
+        age = (date.today() - date.fromisoformat(last)).days if last else 99
+        check(label, age <= 8 and bool(cov.get('periods')),
+              f"{cov.get('companies')} şirket, {cov.get('periods')} dönem, {cov.get('versions')} sürüm ({cov.get('revisedVersions')} düzeltme); "
+              f"{vint.get('started')} tarihinden beri, son kayıt {last or 'yok'}", warn_only=True)
     fund = load('fundamentals.json') or {}
     fc = fund.get('companies', {})
     with_annual = sum(1 for x in fc.values() if x.get('annual'))

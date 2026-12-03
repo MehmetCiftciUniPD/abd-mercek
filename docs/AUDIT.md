@@ -13,7 +13,7 @@ repository: `MehmetCiftciUniPD/bist-mercek` → `docs/AUDIT.md`,
 | A5 | Backtests use today's S&P 500 members (survivorship). | **fixed** (2026-11-30): point-in-time membership (`membership.py`); each month uses that date's members, 94 of 167 departed names priced, unpriced ones listed, so the bias is reduced, not removed (warning stays on the site); today's-members result kept only as a comparison. Departed series are also price-checked on their membership window (20261203-124111) |
 | A6 | Pairs: 1,453 tests at 5% without FDR; hedge ratio and z-history on the same window. | **fixed**: MacKinnon p, BH q over all tests, out-of-sample re-test with next-close fills, hedge-ratio stability (`pairs@3`) |
 | A7 | Yahoo fundamentals not reconciled with SEC Company Facts. | blocked: needs `SEC_USER_AGENT` (SEC Company Facts) |
-| A8 | History-free `data` branch keeps no statement vintages. | by design; point-in-time store open |
+| A8 | History-free `data` branch keeps no statement vintages. | **fixed** (`vintages.py`, 2026-12-03): append-only `statement-vintages.json` (new, filled and revised versions dated by retrieval day, `as_of()` reader); a lost store is never restarted silently and the data branch is not replaced without it. Versions exist from 2026-12-03 on; earlier restatements cannot be recovered from Yahoo |
 | A9 | No tests. | fixed: `tests/`, `.github/workflows/tests.yml` |
 | A10 | No check of the Yahoo daily series for data errors (no price limit to test against). | **fixed** (`price_checks.py`, 20261203-122759): spikes, split-like jumps (cut only with a Yahoo split record), frozen closes; SW and FERG start at their NYSE listing |
 
