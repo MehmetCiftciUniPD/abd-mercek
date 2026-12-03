@@ -34,6 +34,7 @@ import pandas as pd
 
 import membership
 import contract
+import price_checks
 from common import CACHE, clean, load, now_iso, save
 
 N = 50
@@ -138,6 +139,42 @@ def foreign_series(px, names, removed_on, current, start, min_obs=20):
     return sorted(out)
 
 
+def check_departed(px, cols, names, removed_on, spy, lookup=price_checks.recorded_splits):
+    """Departed names' daily series run through price_checks (the current members' cache already is, in prices.py).
+    Only the membership window counts. A name is a member at month end t only when t is before its removal date, so
+    the last close a holding needs is the removal month's last close; the check sees the series up to the first
+    trading day after that month (a spike on the last needed close needs the next one), and nothing later, so
+    neither a post-removal move nor a later security under the same ticker can cut a member's history.
+    Returns (px with flagged series starting after their last flag, {ticker: flags and start})."""
+    if not cols:
+        return px, {}
+    d = px[cols].copy()
+    for c in cols:
+        rem = removed_on.get(names.get(c))
+        if rem:
+            month_end = pd.Timestamp(rem) + pd.offsets.MonthEnd(0)
+            after = d.index[d.index > month_end]
+            if len(after):
+                d.loc[d.index > after[0], c] = np.nan
+    frame = pd.concat([d, spy.rename('SPY').reindex(d.index)], axis=1)
+    flags, _ = price_checks.find(frame)
+    flags.pop('SPY', None)
+    jumps = [t for t, items in flags.items() if any(x['kind'] == 'split_like' for x in items)]
+    if jumps:
+        flags, _ = price_checks.find(frame, lookup(jumps))
+        flags.pop('SPY', None)
+    starts = price_checks.since(flags, d.index)
+    out = px.copy()
+    for t, first in starts.items():
+        if first is None:
+            out[t] = np.nan
+        else:
+            out.loc[out.index < first, t] = np.nan
+    report = {names.get(t, t): {'cut': t in starts, 'since': (price_checks.day(starts[t]) if starts.get(t) is not None else None),
+                                'flags': items} for t, items in flags.items()}
+    return out, report
+
+
 def unpriced_members(me, formation, members_on, yahoo):
     """Members during the formation months that never had a month-end price while a member,
     with the reason: 'no_series' (no Yahoo column) or 'no_price_while_member'."""
@@ -215,6 +252,7 @@ def main():
     removed_on = {c['removed']: c['date'] for c in (record or {}).get('changes', []) if c.get('removed') and not c.get('rename')}
     reused = foreign_series(px_all[[c for c in px_all.columns if c in names]], names, removed_on, set(members), px_all.index[0])
     px = px_all.loc[px_all.index >= close.index[0], [c for c in px_all.columns if c in names and c not in reused]]   # same window as the main cache
+    px, departed_checks = check_departed(px, [c for c in px.columns if c not in close.columns], names, removed_on, close['SPY'])
     daily = px.pct_change(fill_method=None)
     me = px.resample('ME').last()
     me = me[me.index <= close.index[-1]]
@@ -280,7 +318,7 @@ def main():
                 if record else 'Evren bugünkü S&P 500 üyeleridir; endeksten çıkan şirketler yok (hayatta kalanlar yanlılığı). Sonuçlar olduğundan iyi görünür.')
     meta = contract.envelope('US', as_of=idx[-1].date(), sources=['Yahoo Finance (yfinance)', 'Wikipedia S&P 500 değişiklik tablosu', 'FRED DGS3MO'],
                              coverage={'months': len(idx), 'coverageMean': round(float(np.mean(cov)), 3), 'unpricedFormerMembers': len(unpriced),
-                                       'reusedTickers': len(reused)},
+                                       'reusedTickers': len(reused), 'departedPriceFlags': len(departed_checks)},
                              validation='passed' if record and min(cov) >= 0.9 else 'partial', methodology='backtest@5',
                              limitations=['Fiyatı olmayan eski üyeler dışarıda (hayatta kalanlar yanlılığı azaldı ama kalkmadı).',
                                           'Yalnızca fiyata dayalı kurallar; maliyet tek yönlü devir başına %0,1.'])
@@ -290,6 +328,7 @@ def main():
                                         'membersLast': coverage[-1][1], 'unpriced': [{'symbol': u, 'removed': reasons.get(u, (None, None))[0],
                                                                                       'reason': reasons.get(u, (None, None))[1], 'why': why[u]} for u in unpriced],
                                         'reusedTickers': [names[c] for c in reused],
+                                        'priceChecks': departed_checks,
                                         'source': (record or {}).get('source')},
                            'caveats': [pit_note,
                                        'Getiriler temettü ve bölünmeye göre düzeltilmiş kapanışlardan hesaplanır; vergi yoktur.',

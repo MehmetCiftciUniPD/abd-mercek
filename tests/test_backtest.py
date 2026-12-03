@@ -70,3 +70,36 @@ def test_earnings_causal_quintiles_and_cohort_test():
     df['qc'] = q
     t = er.cohort_test(df, 'drift20', lambda g: g['qc'] == 5, lambda g: g['qc'] == 1)
     assert t['diff'] > 0 and t['t'] > 3 and t['months'] >= 10
+
+
+def test_check_departed_ignores_after_removal_and_cuts_spike():
+    import numpy as np
+    import pandas as pd
+    import backtest
+    idx = pd.bdate_range('2024-01-01', periods=120)
+    rng = np.random.default_rng(3)
+    walk = lambda: 50 * np.exp(np.cumsum(0.01 * rng.standard_normal(120)))
+    a, b, spy = walk(), walk(), walk()
+    a[30] = a[29] * 1.5                       # bad print while a member
+    b[100:107] = b[100]                       # frozen closes after removal + grace: ignored
+    px = pd.DataFrame({'A': a, 'B': b, 'C': walk()}, index=idx)
+    names = {'A': 'A', 'B': 'B', 'C': 'C'}
+    removed = {'A': '2024-04-30', 'B': idx[50].date().isoformat()}
+    out, rep = backtest.check_departed(px, ['A', 'B'], names, removed, pd.Series(spy, index=idx), lookup=lambda t: {})
+    assert set(rep) == {'A'} and rep['A']['cut'] and rep['A']['since'] == idx[31].date().isoformat()
+    assert out['A'].first_valid_index() == idx[31] and out['B'].equals(px['B']) and out['C'].equals(px['C'])
+
+
+def test_check_departed_post_removal_spike_does_not_cut_membership():
+    import numpy as np
+    import pandas as pd
+    import backtest
+    idx = pd.bdate_range('2024-01-01', periods=80)
+    rng = np.random.default_rng(5)
+    a = 50 * np.exp(np.cumsum(0.01 * rng.standard_normal(80)))
+    spy = 400 * np.exp(np.cumsum(0.01 * rng.standard_normal(80)))
+    k = idx.get_loc(pd.Timestamp('2024-03-04'))
+    a[k] = a[k - 1] * 1.5                     # spike after the removal month (removed 2024-02-01)
+    px = pd.DataFrame({'A': a}, index=idx)
+    out, rep = backtest.check_departed(px, ['A'], {'A': 'A'}, {'A': '2024-02-01'}, pd.Series(spy, index=idx), lookup=lambda t: {})
+    assert rep == {} and out['A'].equals(px['A'])

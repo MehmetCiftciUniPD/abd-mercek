@@ -1772,6 +1772,9 @@ function universeCard(B) {
     h('details', null, h('summary', { text: `Fiyatı olmayan ${U.unpriced.length} eski üye (çoğu satın alındı)` }),
       h('ul', null, U.unpriced.map(u => h('li', { text: `${u.symbol}${u.removed ? ' · ' + fdate(u.removed) : ''}${u.reason ? ' · ' + u.reason : ''}${u.why === 'no_price_while_member' ? ' · Yahoo\'da üyelik dönemine ait fiyat yok' : ''}` })))),
     U.reusedTickers?.length ? h('p', { class: 'note', text: `Sembolü bugün başka bir menkul kıymete ait olduğu için Yahoo serisi kullanılmayan eski üyeler: ${U.reusedTickers.join(', ')}.` }) : null,
+    (() => { const pc = Object.entries(U.priceChecks || {}); if (!pc.length) return null;
+      const txt = pc.map(([s, v]) => v.cut ? `${s} (${v.since ? v.since + ' öncesi kullanılmadı' : 'hiç kullanılmadı'}: ${v.flags.map(f => ({ spike: 'ertesi gün geri dönen sıçrama', split_like: 'bölünme benzeri sıçrama', stale: 'donmuş kapanış' }[f.kind] || f.kind) + ' ' + f.d).join(', ')})` : `${s} (bölünme benzeri sıçrama; Yahoo bölünme kaydı ${v.flags.some(f => f.recorded === false) ? 'yok' : 'alınamadı'}, kesilmedi)`);
+      return h('p', { class: 'note', text: `Fiyat denetiminde işaretlenen eski üye serileri: ${txt.join('; ')}.` }); })(),
     U.source ? h('p', { class: 'note' }, 'Kaynak: ', h('a', { href: U.source, target: '_blank', rel: 'noreferrer', text: 'Wikipedia S&P 500 değişiklik tablosu ↗' }), ' (CC BY-SA). Çıkış tarihi yayımlanmamış son çıkanlar bugüne kadar üye sayılır.') : null);
 }
 let btShow = ['spy', 'ew', 'mom', 'lowvol'], btFocus = 'mom';
