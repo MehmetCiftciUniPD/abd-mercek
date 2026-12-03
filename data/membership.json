@@ -1,0 +1,2729 @@
+{
+ "source": "https://en.wikipedia.org/w/index.php?title=List_of_S%26P_500_companies&oldid=1368675864",
+ "revision": 1368675864,
+ "revisionDate": "2026-08-10",
+ "retrieved": "2026-11-30T21:01:11+00:00",
+ "license": "Wikipedia, CC BY-SA 4.0",
+ "changes": [
+  {
+   "date": "2026-08-05",
+   "added": "FERG",
+   "addedName": "Ferguson Enterprises",
+   "removed": "EA",
+   "removedName": "Electronic Arts",
+   "reason": "An investor consortium comprising Saudi Arabia's Public Investment Fund (PIF), Silver Lake, and Affinity Partners acquired Electronic Arts.",
+   "rename": false
+  },
+  {
+   "date": "2026-06-30",
+   "added": null,
+   "addedName": null,
+   "removed": "CAG",
+   "removedName": "Conagra Brands",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2026-06-29",
+   "added": "HONA",
+   "addedName": "Honeywell Aerospace",
+   "removed": null,
+   "removedName": null,
+   "reason": "S&P 500 constituent Honeywell spun off Honeywell Aerospace.",
+   "rename": false
+  },
+  {
+   "date": "2026-06-22",
+   "added": "MRVL",
+   "addedName": "Marvell Technology",
+   "removed": "POOL",
+   "removedName": "Pool Corporation",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2026-06-22",
+   "added": "FLEX",
+   "addedName": "Flex Ltd.",
+   "removed": "CPB",
+   "removedName": "Campbell's",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2026-06-02",
+   "added": null,
+   "addedName": null,
+   "removed": "EPAM",
+   "removedName": "EPAM Systems",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2026-06-01",
+   "added": "FDXF",
+   "addedName": "FedEx Freight",
+   "removed": null,
+   "removedName": null,
+   "reason": "S&P 500 & 100 constituent FedEx Corp. spun off FedEx Freight Holding.",
+   "rename": false
+  },
+  {
+   "date": "2026-05-07",
+   "added": "VEEV",
+   "addedName": "Veeva Systems",
+   "removed": "CTRA",
+   "removedName": "Coterra Energy",
+   "reason": "S&P 500 constituent Devon Energy Corp. acquired Coterra Energy.",
+   "rename": false
+  },
+  {
+   "date": "2026-04-09",
+   "added": "CASY",
+   "addedName": "Casey's",
+   "removed": "HOLX",
+   "removedName": "Hologic",
+   "reason": "Blackstone Inc. and TPG Inc. acquired Hologic.",
+   "rename": false
+  },
+  {
+   "date": "2026-03-23",
+   "added": "VRT",
+   "addedName": "Vertiv",
+   "removed": "MTCH",
+   "removedName": "Match Group",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2026-03-23",
+   "added": "LITE",
+   "addedName": "Lumentum",
+   "removed": "MOH",
+   "removedName": "Molina Healthcare",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2026-03-23",
+   "added": "COHR",
+   "addedName": "Coherent Corp.",
+   "removed": "LW",
+   "removedName": "Lamb Weston",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2026-03-23",
+   "added": "SATS",
+   "addedName": "EchoStar",
+   "removed": "PAYC",
+   "removedName": "Paycom",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2026-02-09",
+   "added": "CIEN",
+   "addedName": "Ciena",
+   "removed": "DAY",
+   "removedName": "Dayforce",
+   "reason": "Thoma Bravo L.P. acquired Dayforce.",
+   "rename": false
+  },
+  {
+   "date": "2025-12-22",
+   "added": "CRH",
+   "addedName": "CRH",
+   "removed": "LKQ",
+   "removedName": "LKQ Corporation",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2025-12-22",
+   "added": "CVNA",
+   "addedName": "Carvana",
+   "removed": "SOLS",
+   "removedName": "Solstice Advanced Materials",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2025-12-22",
+   "added": "FIX",
+   "addedName": "Comfort Systems USA",
+   "removed": "MHK",
+   "removedName": "Mohawk Industries",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2025-12-11",
+   "added": "ARES",
+   "addedName": "Ares Management",
+   "removed": "K",
+   "removedName": "Kellanova",
+   "reason": "Mars Inc. acquired Kellanova.",
+   "rename": false
+  },
+  {
+   "date": "2025-11-28",
+   "added": "SNDK",
+   "addedName": "Sandisk",
+   "removed": "IPG",
+   "removedName": "Interpublic Group",
+   "reason": "S&P 500 constituent Omnicom Group Inc. acquired (The) Interpublic Group.",
+   "rename": false
+  },
+  {
+   "date": "2025-11-04",
+   "added": null,
+   "addedName": null,
+   "removed": "EMN",
+   "removedName": "Eastman Chemical Co.",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2025-11-03",
+   "added": "Q",
+   "addedName": "Qnity Electronics",
+   "removed": null,
+   "removedName": null,
+   "reason": "S&P 500 constituent Dupont de Nemours, Inc. spun off Qnity Electronics.",
+   "rename": false
+  },
+  {
+   "date": "2025-10-31",
+   "added": null,
+   "addedName": null,
+   "removed": "KMX",
+   "removedName": "CarMax",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2025-10-30",
+   "added": "SOLS",
+   "addedName": "Solstice Advanced Materials",
+   "removed": null,
+   "removedName": null,
+   "reason": "S&P 500 and S&P 100 constituent Honeywell International Inc. spun off Solstice Advanced Materials.",
+   "rename": false
+  },
+  {
+   "date": "2025-09-22",
+   "added": "EME",
+   "addedName": "Emcor",
+   "removed": "ENPH",
+   "removedName": "Enphase Energy",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2025-09-22",
+   "added": "HOOD",
+   "addedName": "Robinhood Markets",
+   "removed": "CZR",
+   "removedName": "Caesars Entertainment",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2025-09-22",
+   "added": "APP",
+   "addedName": "AppLovin",
+   "removed": "MKTX",
+   "removedName": "MarketAxess",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2025-08-28",
+   "added": "IBKR",
+   "addedName": "Interactive Brokers",
+   "removed": "WBA",
+   "removedName": "Walgreens Boots Alliance",
+   "reason": "Sycamore Partners acquired Walgreen Boots Alliance.",
+   "rename": false
+  },
+  {
+   "date": "2025-07-23",
+   "added": "XYZ",
+   "addedName": "Block, Inc.",
+   "removed": "HES",
+   "removedName": "Hess Corporation",
+   "reason": "S&P 500 and S&P 100 constituent Chevron Corp. acquired Hess Corporation",
+   "rename": false
+  },
+  {
+   "date": "2025-07-18",
+   "added": "TTD",
+   "addedName": "Trade Desk (The)",
+   "removed": "ANSS",
+   "removedName": "Ansys",
+   "reason": "S&P 500 constituent Synopsys Inc. acquired Ansys.",
+   "rename": false
+  },
+  {
+   "date": "2025-07-09",
+   "added": "DDOG",
+   "addedName": "Datadog",
+   "removed": "JNPR",
+   "removedName": "Juniper Networks",
+   "reason": "S&P 500 constituent Hewlett Packard Enterprise Co. acquired Juniper Networks.",
+   "rename": false
+  },
+  {
+   "date": "2025-05-19",
+   "added": "COIN",
+   "addedName": "Coinbase",
+   "removed": "DFS",
+   "removedName": "Discover Financial",
+   "reason": "S&P 500 constituent Capital One Financial Corp. acquired Discover Financial Services.",
+   "rename": false
+  },
+  {
+   "date": "2025-03-24",
+   "added": "DASH",
+   "addedName": "DoorDash",
+   "removed": "BWA",
+   "removedName": "BorgWarner",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2025-03-24",
+   "added": "TKO",
+   "addedName": "TKO Group Holdings",
+   "removed": "TFX",
+   "removedName": "Teleflex",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2025-03-24",
+   "added": "WSM",
+   "addedName": "Williams-Sonoma, Inc.",
+   "removed": "CE",
+   "removedName": "Celanese",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2025-03-24",
+   "added": "EXE",
+   "addedName": "Expand Energy",
+   "removed": "FMC",
+   "removedName": "FMC Corporation",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2024-12-23",
+   "added": "APO",
+   "addedName": "Apollo Global Management",
+   "removed": "QRVO",
+   "removedName": "Qorvo",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2024-12-23",
+   "added": "WDAY",
+   "addedName": "Workday, Inc.",
+   "removed": "AMTM",
+   "removedName": "Amentum",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2024-12-23",
+   "added": "LII",
+   "addedName": "Lennox International",
+   "removed": "CTLT",
+   "removedName": "Catalent",
+   "reason": "Novo Holdings A/S acquired Catalent.",
+   "rename": false
+  },
+  {
+   "date": "2024-11-26",
+   "added": "TPL",
+   "addedName": "Texas Pacific Land Corporation",
+   "removed": "MRO",
+   "removedName": "Marathon Oil",
+   "reason": "S&P 500 & 100 constituent ConocoPhillips acquired Marathon Oil.",
+   "rename": false
+  },
+  {
+   "date": "2024-10-01",
+   "added": null,
+   "addedName": null,
+   "removed": "BBWI",
+   "removedName": "Bath & Body Works, Inc.",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2024-09-30",
+   "added": "AMTM",
+   "addedName": "Amentum",
+   "removed": null,
+   "removedName": null,
+   "reason": "S&P 500 constituent Jacobs Solutions spun off its Critical Mission Solutions and Cyber Intelligence business, which merged with private Amentum to create newly publicly traded Amentum Holdings.",
+   "rename": false
+  },
+  {
+   "date": "2024-09-23",
+   "added": "PLTR",
+   "addedName": "Palantir Technologies",
+   "removed": "AAL",
+   "removedName": "American Airlines Group",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2024-09-23",
+   "added": "DELL",
+   "addedName": "Dell Technologies",
+   "removed": "ETSY",
+   "removedName": "Etsy",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2024-09-23",
+   "added": "ERIE",
+   "addedName": "Erie Indemnity",
+   "removed": "BIO",
+   "removedName": "Bio-Rad Laboratories",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2024-06-24",
+   "added": "KKR",
+   "addedName": "KKR",
+   "removed": "RHI",
+   "removedName": "Robert Half",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2024-06-24",
+   "added": "CRWD",
+   "addedName": "CrowdStrike",
+   "removed": "CMA",
+   "removedName": "Comerica",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2024-06-24",
+   "added": "GDDY",
+   "addedName": "GoDaddy",
+   "removed": "ILMN",
+   "removedName": "Illumina, Inc.",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2024-05-08",
+   "added": "VST",
+   "addedName": "Vistra",
+   "removed": "PXD",
+   "removedName": "Pioneer Natural Resources",
+   "reason": "S&P 500 and S&P 100 constituent ExxonMobil acquired Pioneer Natural Resources.",
+   "rename": false
+  },
+  {
+   "date": "2024-04-03",
+   "added": null,
+   "addedName": null,
+   "removed": "XRAY",
+   "removedName": "Dentsply Sirona",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2024-04-03",
+   "added": null,
+   "addedName": null,
+   "removed": "VFC",
+   "removedName": "VF Corporation",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2024-04-02",
+   "added": "GEV",
+   "addedName": "GE Vernova",
+   "removed": null,
+   "removedName": null,
+   "reason": "S&P 500 and 100 constituent General Electric Corp. spun off GE Vernova.",
+   "rename": false
+  },
+  {
+   "date": "2024-04-01",
+   "added": "SOLV",
+   "addedName": "Solventum",
+   "removed": null,
+   "removedName": null,
+   "reason": "S&P 500 and 100 constituent 3M Co. spun off Solventum.",
+   "rename": false
+  },
+  {
+   "date": "2024-03-25",
+   "added": "CPAY",
+   "addedName": "Corpay",
+   "removed": "FLT",
+   "removedName": "FLEETCOR Technologies",
+   "reason": "FLEETCOR Technologies changed its name to Corpay and ticker symbol from FLT to CPAY.",
+   "rename": true
+  },
+  {
+   "date": "2024-03-18",
+   "added": "SMCI",
+   "addedName": "Supermicro",
+   "removed": "WHR",
+   "removedName": "Whirlpool Corporation",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2024-03-18",
+   "added": "DECK",
+   "addedName": "Deckers Brands",
+   "removed": "ZION",
+   "removedName": "Zions Bancorporation",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2024-02-01",
+   "added": "DAY",
+   "addedName": "Dayforce",
+   "removed": "CDAY",
+   "removedName": "Ceridian",
+   "reason": "Ceridian changed its ticker symbol from CDAY to DAY.",
+   "rename": true
+  },
+  {
+   "date": "2023-12-18",
+   "added": "UBER",
+   "addedName": "Uber",
+   "removed": "SEE",
+   "removedName": "Sealed Air",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2023-12-18",
+   "added": "JBL",
+   "addedName": "Jabil",
+   "removed": "ALK",
+   "removedName": "Alaska Air Group",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2023-12-18",
+   "added": "BLDR",
+   "addedName": "Builders FirstSource",
+   "removed": "SEDG",
+   "removedName": "SolarEdge",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2023-10-18",
+   "added": "HUBB",
+   "addedName": "Hubbell",
+   "removed": "OGN",
+   "removedName": "Organon & Co.",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2023-10-18",
+   "added": "LULU",
+   "addedName": "Lululemon Athletica",
+   "removed": "ATVI",
+   "removedName": "Activision Blizzard",
+   "reason": "S&P 500 and S&P 100 constituent Microsoft acquired Activision Blizzard.",
+   "rename": false
+  },
+  {
+   "date": "2023-10-03",
+   "added": null,
+   "addedName": null,
+   "removed": "DXC",
+   "removedName": "DXC Technology",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2023-10-02",
+   "added": "VLTO",
+   "addedName": "Veralto",
+   "removed": null,
+   "removedName": null,
+   "reason": "S&P 500 and S&P 100 constituent Danaher Corporation spun off Veralto.",
+   "rename": false
+  },
+  {
+   "date": "2023-09-18",
+   "added": "BX",
+   "addedName": "Blackstone",
+   "removed": "LNC",
+   "removedName": "Lincoln National Corporation",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2023-09-18",
+   "added": "ABNB",
+   "addedName": "Airbnb",
+   "removed": "NWL",
+   "removedName": "Newell Brands",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2023-08-25",
+   "added": "KVUE",
+   "addedName": "Kenvue",
+   "removed": "AAP",
+   "removedName": "Advance Auto Parts",
+   "reason": "S&P 500 and S&P 100 constituent Johnson & Johnson offered to exchange the shares of Kenvue held for shares of Johnson & Johnson in a split-off exchange offer.",
+   "rename": false
+  },
+  {
+   "date": "2023-07-10",
+   "added": "EG",
+   "addedName": "Everest Group",
+   "removed": "RE",
+   "removedName": "Everest Re Group",
+   "reason": "Everest Re Group renamed to Everest Group and changed its ticker symbol from RE to EG",
+   "rename": true
+  },
+  {
+   "date": "2023-06-20",
+   "added": "PANW",
+   "addedName": "Palo Alto Networks",
+   "removed": "DISH",
+   "removedName": "Dish Network",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2023-05-04",
+   "added": "AXON",
+   "addedName": "Axon Enterprise",
+   "removed": "FRC",
+   "removedName": "First Republic Bank",
+   "reason": "The Federal Deposit Insurance Corporation (FDIC) placed First Republic Bank into FDIC Receivership.",
+   "rename": false
+  },
+  {
+   "date": "2023-03-20",
+   "added": "FICO",
+   "addedName": "Fair Isaac",
+   "removed": "LUMN",
+   "removedName": "Lumen Technologies",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2023-03-15",
+   "added": "BG",
+   "addedName": "Bunge Global",
+   "removed": "SBNY",
+   "removedName": "Signature Bank",
+   "reason": "The FDIC placed Signature Bank into FDIC Receivership.",
+   "rename": false
+  },
+  {
+   "date": "2023-03-15",
+   "added": "PODD",
+   "addedName": "Insulet",
+   "removed": "SIVB",
+   "removedName": "SVB Financial Group",
+   "reason": "The FDIC placed SVB's main subsidiary, Silicon Valley Bank, into receivership.",
+   "rename": false
+  },
+  {
+   "date": "2023-01-05",
+   "added": null,
+   "addedName": null,
+   "removed": "VNO",
+   "removedName": "Vornado Realty Trust",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2023-01-04",
+   "added": "GEHC",
+   "addedName": "GE HealthCare",
+   "removed": null,
+   "removedName": null,
+   "reason": "S&P 500 constituent General Electric spun off GE HealthCare.",
+   "rename": false
+  },
+  {
+   "date": "2022-12-22",
+   "added": "STLD",
+   "addedName": "Steel Dynamics",
+   "removed": "ABMD",
+   "removedName": "Abiomed",
+   "reason": "S&P 500 constituent Johnson & Johnson acquired Abiomed.",
+   "rename": false
+  },
+  {
+   "date": "2022-12-19",
+   "added": "FSLR",
+   "addedName": "First Solar",
+   "removed": "FBHS",
+   "removedName": "Fortune Brands Home & Security",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2022-12-19",
+   "added": null,
+   "addedName": null,
+   "removed": "MBC",
+   "removedName": "MasterBrand",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2022-12-15",
+   "added": "MBC",
+   "addedName": "MasterBrand",
+   "removed": null,
+   "removedName": null,
+   "reason": "S&P 500 constituent Fortune Brands Home & Security spun off MasterBrand.",
+   "rename": false
+  },
+  {
+   "date": "2022-11-01",
+   "added": "ACGL",
+   "addedName": "Arch Capital Group",
+   "removed": "TWTR",
+   "removedName": "Twitter",
+   "reason": "Elon Musk acquired Twitter.",
+   "rename": false
+  },
+  {
+   "date": "2022-10-12",
+   "added": "TRGP",
+   "addedName": "Targa Resources",
+   "removed": "NLSN",
+   "removedName": "Nielsen Holdings",
+   "reason": "Elliot Management Corp acquired Nielsen Holdings.",
+   "rename": false
+  },
+  {
+   "date": "2022-10-03",
+   "added": "PCG",
+   "addedName": "PG&E",
+   "removed": "CTXS",
+   "removedName": "Citrix Systems",
+   "reason": "Vista Equity Partners acquired Citrix Systems.",
+   "rename": false
+  },
+  {
+   "date": "2022-10-03",
+   "added": "EQT",
+   "addedName": "EQT Corporation",
+   "removed": "DRE",
+   "removedName": "Duke Realty",
+   "reason": "S&P 500 constituent Prologis Inc. acquired Duke Realty.",
+   "rename": false
+  },
+  {
+   "date": "2022-09-19",
+   "added": "CSGP",
+   "addedName": "CoStar Group",
+   "removed": "PVH",
+   "removedName": "PVH",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2022-09-19",
+   "added": "INVH",
+   "addedName": "Invitation Homes",
+   "removed": "PENN",
+   "removedName": "Penn Entertainment",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2022-06-21",
+   "added": null,
+   "addedName": null,
+   "removed": "UA",
+   "removedName": "Under Armour (Class C)",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2022-06-21",
+   "added": "KDP",
+   "addedName": "Keurig Dr Pepper",
+   "removed": "UAA",
+   "removedName": "Under Armour (Class A)",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2022-06-21",
+   "added": "ON",
+   "addedName": "ON Semiconductor",
+   "removed": "IPGP",
+   "removedName": "IPG Photonics",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2022-06-08",
+   "added": "VICI",
+   "addedName": "Vici Properties",
+   "removed": "CERN",
+   "removedName": "Cerner",
+   "reason": "S&P 500 constituent Oracle Corp. acquired Cerner.",
+   "rename": false
+  },
+  {
+   "date": "2022-04-11",
+   "added": "WBD",
+   "addedName": "Warner Bros. Discovery",
+   "removed": "DISCA",
+   "removedName": "Discovery, Inc.",
+   "reason": "WarnerMedia and Discovery merge to create Warner Bros. Discovery.",
+   "rename": false
+  },
+  {
+   "date": "2022-04-11",
+   "added": null,
+   "addedName": null,
+   "removed": "DISCK",
+   "removedName": "Discovery, Inc.",
+   "reason": "WarnerMedia and Discovery merge to create Warner Bros. Discovery.",
+   "rename": false
+  },
+  {
+   "date": "2022-04-04",
+   "added": "CPT",
+   "addedName": "Camden Property Trust",
+   "removed": "PBCT",
+   "removedName": "People's United Financial",
+   "reason": "S&P 500 constituent M&T Bank Corp. acquired People's United Financial.",
+   "rename": false
+  },
+  {
+   "date": "2022-03-02",
+   "added": "MOH",
+   "addedName": "Molina Healthcare",
+   "removed": "INFO",
+   "removedName": "IHS Markit",
+   "reason": "S&P 500 constituent S&P Global Inc. acquired IHS Markit.",
+   "rename": false
+  },
+  {
+   "date": "2022-02-15",
+   "added": "NDSN",
+   "addedName": "Nordson Corporation",
+   "removed": "XLNX",
+   "removedName": "Xilinx",
+   "reason": "S&P 500 constituent Advanced Micro Devices acquired Xilinx.",
+   "rename": false
+  },
+  {
+   "date": "2022-02-03",
+   "added": null,
+   "addedName": null,
+   "removed": "GPS",
+   "removedName": "Gap",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2022-02-02",
+   "added": "CEG",
+   "addedName": "Constellation Energy",
+   "removed": null,
+   "removedName": null,
+   "reason": "S&P 500 and 100 constituent Exelon Corp. spun off Constellation Energy.",
+   "rename": false
+  },
+  {
+   "date": "2021-12-20",
+   "added": "SBNY",
+   "addedName": "Signature Bank",
+   "removed": "LEG",
+   "removedName": "Leggett & Platt",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2022-01-10",
+   "added": "WTW",
+   "addedName": "Willis Towers Watson",
+   "removed": "WLTW",
+   "removedName": "Willis Towers Watson",
+   "reason": "Willis Towers Watson changed its ticker symbol from WLTW to WTW.",
+   "rename": true
+  },
+  {
+   "date": "2021-12-20",
+   "added": "SEDG",
+   "addedName": "SolarEdge",
+   "removed": "HBI",
+   "removedName": "Hanesbrands",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2021-12-20",
+   "added": "FDS",
+   "addedName": "FactSet",
+   "removed": "WU",
+   "removedName": "Western Union",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2021-12-14",
+   "added": "EPAM",
+   "addedName": "EPAM Systems",
+   "removed": "KSU",
+   "removedName": "Kansas City Southern",
+   "reason": "Canadian Pacific acquired Kansas City Southern.",
+   "rename": false
+  },
+  {
+   "date": "2021-09-20",
+   "added": "MTCH",
+   "addedName": "Match Group",
+   "removed": "PRGO",
+   "removedName": "Perrigo",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2021-09-20",
+   "added": "CDAY",
+   "addedName": "Ceridian",
+   "removed": "UNM",
+   "removedName": "Unum",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2021-09-20",
+   "added": "BRO",
+   "addedName": "Brown & Brown",
+   "removed": "NOV",
+   "removedName": "Nov",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2021-08-30",
+   "added": "TECH",
+   "addedName": "Bio-Techne",
+   "removed": "MXIM",
+   "removedName": "Maxim Integrated",
+   "reason": "S&P 500 constituent Analog Devices acquired Maxim Integrated Products.",
+   "rename": false
+  },
+  {
+   "date": "2021-07-21",
+   "added": "MRNA",
+   "addedName": "Moderna",
+   "removed": "ALXN",
+   "removedName": "Alexion Pharmaceuticals",
+   "reason": "AstraZeneca acquired Alexion Pharmaceuticals.",
+   "rename": false
+  },
+  {
+   "date": "2021-06-04",
+   "added": null,
+   "addedName": null,
+   "removed": "HFC",
+   "removedName": "HollyFrontier",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2021-06-03",
+   "added": "OGN",
+   "addedName": "Organon & Co.",
+   "removed": null,
+   "removedName": null,
+   "reason": "S&P 500/100 constituent Merck & Co. spun off Organon.",
+   "rename": false
+  },
+  {
+   "date": "2021-05-14",
+   "added": "CRL",
+   "addedName": "Charles River Laboratories",
+   "removed": "FLIR",
+   "removedName": "FLIR Systems",
+   "reason": "S&P 500 constituent Teledyne Technologies acquired FLIR Systems.",
+   "rename": false
+  },
+  {
+   "date": "2021-04-20",
+   "added": "PTC",
+   "addedName": "PTC",
+   "removed": "VAR",
+   "removedName": "Varian Medical Systems",
+   "reason": "Siemens Healthineers acquired Varian Medical Systems.",
+   "rename": false
+  },
+  {
+   "date": "2021-03-22",
+   "added": "NXPI",
+   "addedName": "NXP",
+   "removed": "FLS",
+   "removedName": "Flowserve",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2021-03-22",
+   "added": "PENN",
+   "addedName": "Penn National Gaming",
+   "removed": "SLG",
+   "removedName": "SL Green Realty",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2021-03-22",
+   "added": "GNRC",
+   "addedName": "Generac Holdings",
+   "removed": "XRX",
+   "removedName": "Xerox",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2021-03-22",
+   "added": "CZR",
+   "addedName": "Caesars Entertainment",
+   "removed": "VNT",
+   "removedName": "Vontier",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2021-02-12",
+   "added": "MPWR",
+   "addedName": "Monolithic Power Systems",
+   "removed": "FTI",
+   "removedName": "TechnipFMC",
+   "reason": "TechnipFMC was removed from the S&P 500 in anticipation of its announced spin-off of Technip Energies.",
+   "rename": false
+  },
+  {
+   "date": "2021-01-21",
+   "added": "TRMB",
+   "addedName": "Trimble",
+   "removed": "CXO",
+   "removedName": "Concho Resources",
+   "reason": "S&P 500/100 constituent ConocoPhillips acquired Concho Resources.",
+   "rename": false
+  },
+  {
+   "date": "2021-01-07",
+   "added": "ENPH",
+   "addedName": "Enphase Energy",
+   "removed": "TIF",
+   "removedName": "Tiffany & Co",
+   "reason": "LVMH Moet Hennessy-Louis Vuitton SE acquired Tiffany & Co.",
+   "rename": false
+  },
+  {
+   "date": "2020-12-21",
+   "added": "TSLA",
+   "addedName": "Tesla",
+   "removed": "AIV",
+   "removedName": "Apartment Investment & Management",
+   "reason": "Apartment Investment and Management (Aimco) spun off Apartment Income REIT.",
+   "rename": false
+  },
+  {
+   "date": "2020-10-12",
+   "added": null,
+   "addedName": null,
+   "removed": "NBL",
+   "removedName": "Noble Energy",
+   "reason": "Chevron acquired Noble Energy.",
+   "rename": false
+  },
+  {
+   "date": "2020-10-09",
+   "added": "VNT",
+   "addedName": "Vontier",
+   "removed": null,
+   "removedName": null,
+   "reason": "S&P 500 constituent Fortive spun off Vontier.",
+   "rename": false
+  },
+  {
+   "date": "2020-10-07",
+   "added": "POOL",
+   "addedName": "Pool Corporation",
+   "removed": "ETFC",
+   "removedName": "E-Trade",
+   "reason": "Morgan Stanley acquired E*Trade.",
+   "rename": false
+  },
+  {
+   "date": "2020-09-21",
+   "added": "ETSY",
+   "addedName": "Etsy",
+   "removed": "HRB",
+   "removedName": "H&R Block",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2020-09-21",
+   "added": "TER",
+   "addedName": "Teradyne",
+   "removed": "COTY",
+   "removedName": "Coty",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2020-09-21",
+   "added": "CTLT",
+   "addedName": "Catalent",
+   "removed": "KSS",
+   "removedName": "Kohl's",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2020-06-22",
+   "added": "BIO",
+   "addedName": "Bio-Rad Laboratories",
+   "removed": "ADS",
+   "removedName": "Alliance Data Systems",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2020-06-22",
+   "added": "TDY",
+   "addedName": "Teledyne",
+   "removed": "HOG",
+   "removedName": "Harley-Davidson",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2020-06-22",
+   "added": "TYL",
+   "addedName": "Tyler Technologies",
+   "removed": "JWN",
+   "removedName": "Nordstrom",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2020-05-22",
+   "added": "WST",
+   "addedName": "West Pharmaceutical Services",
+   "removed": "HP",
+   "removedName": "Helmerich & Payne",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2020-05-12",
+   "added": "DPZ",
+   "addedName": "Domino's Pizza",
+   "removed": "CPRI",
+   "removedName": "Capri Holdings",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2020-05-12",
+   "added": "DXCM",
+   "addedName": "Dexcom",
+   "removed": "AGN",
+   "removedName": "Allergan",
+   "reason": "Allergan acquired by AbbVie.",
+   "rename": false
+  },
+  {
+   "date": "2020-04-06",
+   "added": null,
+   "addedName": null,
+   "removed": "M",
+   "removedName": "Macy's",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2020-04-06",
+   "added": null,
+   "addedName": null,
+   "removed": "RTN",
+   "removedName": "Raytheon Company",
+   "reason": "United Technologies spun off Otis and Carrier and acquired Raytheon Company.",
+   "rename": false
+  },
+  {
+   "date": "2020-04-03",
+   "added": "OTIS",
+   "addedName": "Otis Worldwide",
+   "removed": null,
+   "removedName": null,
+   "reason": "United Technologies spun off Otis and Carrier and acquired Raytheon Company.",
+   "rename": false
+  },
+  {
+   "date": "2020-04-03",
+   "added": "CARR",
+   "addedName": "Carrier",
+   "removed": null,
+   "removedName": null,
+   "reason": "United Technologies spun off Otis and Carrier and acquired Raytheon Company.",
+   "rename": false
+  },
+  {
+   "date": "2020-04-01",
+   "added": "HWM",
+   "addedName": "Howmet Aerospace",
+   "removed": "ARNC",
+   "removedName": "Arconic",
+   "reason": "Arconic separated into 2 companies - Howmet remained on the index.",
+   "rename": false
+  },
+  {
+   "date": "2020-03-02",
+   "added": "IR",
+   "addedName": "Ingersoll Rand",
+   "removed": "XEC",
+   "removedName": "Cimarex Energy",
+   "reason": "Gardner Denver acquired Ingersoll Rand's industrial businesses then changed its name to the \"new\" Ingersoll Rand Inc.",
+   "rename": false
+  },
+  {
+   "date": "2020-01-28",
+   "added": "PAYC",
+   "addedName": "Paycom",
+   "removed": "WCG",
+   "removedName": "WellCare",
+   "reason": "S&P 500 constituent Centene Corp. (NYSE: CNC) acquired Wellcare Health Plans.",
+   "rename": false
+  },
+  {
+   "date": "2019-12-23",
+   "added": "LYV",
+   "addedName": "Live Nation Entertainment",
+   "removed": "AMG",
+   "removedName": "Affiliated Managers Group",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2019-12-23",
+   "added": "ZBRA",
+   "addedName": "Zebra Technologies",
+   "removed": "TRIP",
+   "removedName": "TripAdvisor",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2019-12-23",
+   "added": "STE",
+   "addedName": "Steris",
+   "removed": "MAC",
+   "removedName": "Macerich",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2019-12-09",
+   "added": "ODFL",
+   "addedName": "Old Dominion Freight Line",
+   "removed": "STI",
+   "removedName": "SunTrust Banks",
+   "reason": "BB&T acquired SunTrust to form Truist Financial.",
+   "rename": false
+  },
+  {
+   "date": "2019-12-05",
+   "added": "WRB",
+   "addedName": "W. R. Berkley Corporation",
+   "removed": "VIAB",
+   "removedName": "Viacom",
+   "reason": "CBS acquired Viacom to form ViacomCBS.",
+   "rename": false
+  },
+  {
+   "date": "2019-11-21",
+   "added": "NOW",
+   "addedName": "ServiceNow",
+   "removed": "CELG",
+   "removedName": "Celgene",
+   "reason": "Bristol-Myers Squibb (NYSE:BMY) acquired Celgene.",
+   "rename": false
+  },
+  {
+   "date": "2019-10-03",
+   "added": "LVS",
+   "addedName": "Las Vegas Sands",
+   "removed": "NKTR",
+   "removedName": "Nektar Therapeutics",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2019-09-26",
+   "added": "NVR",
+   "addedName": "NVR",
+   "removed": "JEF",
+   "removedName": "Jefferies Financial Group",
+   "reason": "JEF spun off SPB.",
+   "rename": false
+  },
+  {
+   "date": "2019-09-23",
+   "added": "CDW",
+   "addedName": "CDW Corporation",
+   "removed": "TSS",
+   "removedName": "TSYS",
+   "reason": "S&P 500 constituent Global Payments (NYSE: GPN) acquired TSS.",
+   "rename": false
+  },
+  {
+   "date": "2019-08-09",
+   "added": "LDOS",
+   "addedName": "Leidos",
+   "removed": "APC",
+   "removedName": "Anadarko Petroleum",
+   "reason": "S&P 500 & 100 constituent Occidental Petroleum Corp. (NYSE:OXY) acquired Anadarko Petroleum.",
+   "rename": false
+  },
+  {
+   "date": "2019-08-09",
+   "added": "IEX",
+   "addedName": "IDEX Corporation",
+   "removed": "FL",
+   "removedName": "Foot Locker",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2019-07-15",
+   "added": "TMUS",
+   "addedName": "T-Mobile US",
+   "removed": "RHT",
+   "removedName": "Red Hat",
+   "reason": "S&P 500 & 100 constituent IBM acquired Red Hat.",
+   "rename": false
+  },
+  {
+   "date": "2019-07-01",
+   "added": "MKTX",
+   "addedName": "MarketAxess",
+   "removed": "LLL",
+   "removedName": "L3 Technologies",
+   "reason": "L3 purchased by Harris Corporation",
+   "rename": false
+  },
+  {
+   "date": "2019-06-11",
+   "added": "AMCR",
+   "addedName": "Amcor",
+   "removed": "BMS",
+   "removedName": "Bemis",
+   "reason": "BMS changed to AMCR post merger with Amcor; subsequently renamed to Amcor",
+   "rename": true
+  },
+  {
+   "date": "2019-06-07",
+   "added": "BMS",
+   "addedName": "Bemis",
+   "removed": "MAT",
+   "removedName": "Mattel",
+   "reason": "Pending merger of Bemis and Amcor; Bemis treated as the surviving entity.",
+   "rename": false
+  },
+  {
+   "date": "2019-06-03",
+   "added": "DD",
+   "addedName": "DuPont",
+   "removed": "DWDP",
+   "removedName": "DuPont",
+   "reason": "DWDP changed to DD after spinning off Corteva.",
+   "rename": false
+  },
+  {
+   "date": "2019-06-03",
+   "added": "CTVA",
+   "addedName": "Corteva",
+   "removed": "FLR",
+   "removedName": "Fluor Corporation",
+   "reason": "CTVA spun off from DWDP (which then changed symbol to DD)",
+   "rename": false
+  },
+  {
+   "date": "2019-04-02",
+   "added": "DOW",
+   "addedName": "Dow",
+   "removed": "BHF",
+   "removedName": "Brighthouse Financial",
+   "reason": "DOW spun off from DWDP",
+   "rename": false
+  },
+  {
+   "date": "2019-03-19",
+   "added": "FOXA",
+   "addedName": "Fox Corporation",
+   "removed": "FOXA",
+   "removedName": "21st Century Fox",
+   "reason": "21st Century Fox merged with Disney and some parts spun off as Fox Corporation.",
+   "rename": false
+  },
+  {
+   "date": "2019-03-19",
+   "added": "FOX",
+   "addedName": "Fox Corporation",
+   "removed": "FOX",
+   "removedName": "21st Century Fox",
+   "reason": "21st Century Fox merged with Disney and some parts spun off as Fox Corporation.",
+   "rename": false
+  },
+  {
+   "date": "2019-02-27",
+   "added": "WAB",
+   "addedName": "Wabtec",
+   "removed": "GT",
+   "removedName": "The Goodyear Tire & Rubber Company",
+   "reason": "WAB acquired GE transportation business",
+   "rename": false
+  },
+  {
+   "date": "2019-02-15",
+   "added": "ATO",
+   "addedName": "Atmos Energy",
+   "removed": "NFX",
+   "removedName": "Newfield Exploration",
+   "reason": "ECA acquired NFX",
+   "rename": false
+  },
+  {
+   "date": "2019-01-18",
+   "added": "TFX",
+   "addedName": "Teleflex",
+   "removed": "PCG",
+   "removedName": "Pacific Gas & Electric Company",
+   "reason": "PCG filed for bankruptcy",
+   "rename": false
+  },
+  {
+   "date": "2019-01-02",
+   "added": "FRC",
+   "addedName": "First Republic Bank",
+   "removed": "SCG",
+   "removedName": "SCANA",
+   "reason": "Dominion Energy acquired SCANA Corporation",
+   "rename": false
+  },
+  {
+   "date": "2018-12-24",
+   "added": "CE",
+   "addedName": "Celanese",
+   "removed": "ESRX",
+   "removedName": "Express Scripts",
+   "reason": "S&P 500 constituent Cigna (NYSE: CI) acquired ESRX",
+   "rename": false
+  },
+  {
+   "date": "2018-12-03",
+   "added": "LW",
+   "addedName": "Lamb Weston",
+   "removed": "COL",
+   "removedName": "Rockwell Collins",
+   "reason": "UTX acquired COL",
+   "rename": false
+  },
+  {
+   "date": "2018-12-03",
+   "added": "MXIM",
+   "addedName": "Maxim Integrated",
+   "removed": "AET",
+   "removedName": "Aetna",
+   "reason": "CVS acquired Aetna",
+   "rename": false
+  },
+  {
+   "date": "2018-12-03",
+   "added": "FANG",
+   "addedName": "Diamondback Energy",
+   "removed": "SRCL",
+   "removedName": "Stericycle",
+   "reason": "Market Capitalization change",
+   "rename": false
+  },
+  {
+   "date": "2018-11-13",
+   "added": "JKHY",
+   "addedName": "Jack Henry & Associates",
+   "removed": "EQT",
+   "removedName": "EQT Corporation",
+   "reason": "EQT spun off ETRN",
+   "rename": false
+  },
+  {
+   "date": "2018-11-06",
+   "added": "KEYS",
+   "addedName": "Keysight",
+   "removed": "CA",
+   "removedName": "CA Technologies",
+   "reason": "CA acquired by Broadcom.",
+   "rename": false
+  },
+  {
+   "date": "2018-10-11",
+   "added": "FTNT",
+   "addedName": "Fortinet",
+   "removed": "EVHC",
+   "removedName": "Envision Healthcare",
+   "reason": "EVHC acquired by KKR.",
+   "rename": false
+  },
+  {
+   "date": "2018-10-01",
+   "added": "ROL",
+   "addedName": "Rollins",
+   "removed": "ANDV",
+   "removedName": "Andeavor",
+   "reason": "ANDV acquired by Marathon Petroleum.",
+   "rename": false
+  },
+  {
+   "date": "2018-09-14",
+   "added": "WCG",
+   "addedName": "WellCare",
+   "removed": "XL",
+   "removedName": "XL Group",
+   "reason": "XL acquired by Axa.",
+   "rename": false
+  },
+  {
+   "date": "2018-08-28",
+   "added": "ANET",
+   "addedName": "Arista Networks",
+   "removed": "GGP",
+   "removedName": "GGP",
+   "reason": "GGP acquired by Brookfield Property Partners.",
+   "rename": false
+  },
+  {
+   "date": "2018-07-02",
+   "added": "CPRT",
+   "addedName": "Copart",
+   "removed": "DPS",
+   "removedName": "Dr Pepper Snapple Group",
+   "reason": "DPS acquired by Keurig Green Mountain.",
+   "rename": false
+  },
+  {
+   "date": "2018-06-20",
+   "added": "FLT",
+   "addedName": "FleetCor Technologies",
+   "removed": "TWX",
+   "removedName": "Time Warner",
+   "reason": "AT&T acquired Time Warner.",
+   "rename": false
+  },
+  {
+   "date": "2018-06-18",
+   "added": "BR",
+   "addedName": "Broadridge Financial Solutions",
+   "removed": "RRC",
+   "removedName": "Range Resources",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2018-06-18",
+   "added": "HFC",
+   "addedName": "HollyFrontier",
+   "removed": "AYI",
+   "removedName": "Acuity Brands",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2018-06-07",
+   "added": "TWTR",
+   "addedName": "Twitter",
+   "removed": "MON",
+   "removedName": "Monsanto",
+   "reason": "Bayer acquired Monsanto.",
+   "rename": false
+  },
+  {
+   "date": "2018-06-05",
+   "added": "EVRG",
+   "addedName": "Evergy",
+   "removed": "NAVI",
+   "removedName": "Navient",
+   "reason": "Westar Energy (NYSE: WR) acquired Great Plains Energy (NYSE: GXP) and changed name to Evergy.",
+   "rename": false
+  },
+  {
+   "date": "2018-05-31",
+   "added": "ABMD",
+   "addedName": "Abiomed",
+   "removed": "WYN",
+   "removedName": "Wyndham Worldwide",
+   "reason": "Wyndham Worldwide spun off Wyndham Hotels & Resorts (NYSE:WH).",
+   "rename": false
+  },
+  {
+   "date": "2018-04-04",
+   "added": "MSCI",
+   "addedName": "MSCI",
+   "removed": "CSRA",
+   "removedName": "CSRA",
+   "reason": "S&P 500 constituent General Dynamics (NYSE: GD) acquired CSRA.",
+   "rename": false
+  },
+  {
+   "date": "2018-03-19",
+   "added": "TTWO",
+   "addedName": "Take-Two Interactive",
+   "removed": "SIG",
+   "removedName": "Signet Jewelers",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2018-03-19",
+   "added": "SIVB",
+   "addedName": "SVB Financial Group",
+   "removed": "PDCO",
+   "removedName": "Patterson Companies",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2018-03-19",
+   "added": "NKTR",
+   "addedName": "Nektar Therapeutics",
+   "removed": "CHK",
+   "removedName": "Chesapeake Energy",
+   "reason": "Market capitalization change.",
+   "rename": false
+  },
+  {
+   "date": "2018-03-07",
+   "added": "IPGP",
+   "addedName": "IPG Photonics",
+   "removed": "SNI",
+   "removedName": "Scripps Networks Interactive",
+   "reason": "Discovery Communications acquired SNI.",
+   "rename": false
+  },
+  {
+   "date": "2018-01-03",
+   "added": "HII",
+   "addedName": "Huntington Ingalls Industries",
+   "removed": "BCR",
+   "removedName": "CR Bard",
+   "reason": "Becton Dickinson acquired BCR.",
+   "rename": false
+  }
+ ],
+ "lateRemoved": [
+  {
+   "symbol": "AVB",
+   "name": "AvalonBay Communities",
+   "added": "2007-01-10"
+  },
+  {
+   "symbol": "BLDR",
+   "name": "Builders FirstSource",
+   "added": "2023-12-18"
+  },
+  {
+   "symbol": "CTVA",
+   "name": "Corteva",
+   "added": "2019-06-03"
+  },
+  {
+   "symbol": "EQR",
+   "name": "Equity Residential",
+   "added": "2001-12-03"
+  },
+  {
+   "symbol": "KVUE",
+   "name": "Kenvue",
+   "added": "2023-08-25"
+  },
+  {
+   "symbol": "TAP",
+   "name": "Molson Coors Beverage Company",
+   "added": "1976-06-30"
+  },
+  {
+   "symbol": "PSKY",
+   "name": "Paramount Skydance Corporation",
+   "added": "1994-09-30"
+  },
+  {
+   "symbol": "TTD",
+   "name": "Trade Desk (The)",
+   "added": "2025-07-18"
+  },
+  {
+   "symbol": "WBD",
+   "name": "Warner Bros. Discovery",
+   "added": "2022-04-11"
+  }
+ ],
+ "departed": [
+  {
+   "symbol": "AAL",
+   "yahoo": "AAL",
+   "name": "American Airlines Group",
+   "prices": true
+  },
+  {
+   "symbol": "AAP",
+   "yahoo": "AAP",
+   "name": "Advance Auto Parts",
+   "prices": true
+  },
+  {
+   "symbol": "ABMD",
+   "yahoo": "ABMD",
+   "name": "Abiomed",
+   "prices": false
+  },
+  {
+   "symbol": "ADS",
+   "yahoo": "ADS",
+   "name": "Alliance Data Systems",
+   "prices": false
+  },
+  {
+   "symbol": "AET",
+   "yahoo": "AET",
+   "name": "Aetna",
+   "prices": false
+  },
+  {
+   "symbol": "AGN",
+   "yahoo": "AGN",
+   "name": "Allergan",
+   "prices": false
+  },
+  {
+   "symbol": "AIV",
+   "yahoo": "AIV",
+   "name": "Apartment Investment & Management",
+   "prices": true
+  },
+  {
+   "symbol": "ALK",
+   "yahoo": "ALK",
+   "name": "Alaska Air Group",
+   "prices": true
+  },
+  {
+   "symbol": "ALXN",
+   "yahoo": "ALXN",
+   "name": "Alexion Pharmaceuticals",
+   "prices": false
+  },
+  {
+   "symbol": "AMG",
+   "yahoo": "AMG",
+   "name": "Affiliated Managers Group",
+   "prices": true
+  },
+  {
+   "symbol": "AMTM",
+   "yahoo": "AMTM",
+   "name": "Amentum",
+   "prices": true
+  },
+  {
+   "symbol": "ANDV",
+   "yahoo": "ANDV",
+   "name": "Andeavor",
+   "prices": false
+  },
+  {
+   "symbol": "ANSS",
+   "yahoo": "ANSS",
+   "name": "Ansys",
+   "prices": true
+  },
+  {
+   "symbol": "APC",
+   "yahoo": "APC",
+   "name": "Anadarko Petroleum",
+   "prices": true
+  },
+  {
+   "symbol": "ARNC",
+   "yahoo": "ARNC",
+   "name": "Arconic",
+   "prices": false
+  },
+  {
+   "symbol": "ATVI",
+   "yahoo": "ATVI",
+   "name": "Activision Blizzard",
+   "prices": false
+  },
+  {
+   "symbol": "AVB",
+   "yahoo": "AVB",
+   "name": "AvalonBay Communities",
+   "prices": true
+  },
+  {
+   "symbol": "AYI",
+   "yahoo": "AYI",
+   "name": "Acuity Brands",
+   "prices": true
+  },
+  {
+   "symbol": "BBWI",
+   "yahoo": "BBWI",
+   "name": "Bath & Body Works, Inc.",
+   "prices": true
+  },
+  {
+   "symbol": "BCR",
+   "yahoo": "BCR",
+   "name": "CR Bard",
+   "prices": false
+  },
+  {
+   "symbol": "BHF",
+   "yahoo": "BHF",
+   "name": "Brighthouse Financial",
+   "prices": true
+  },
+  {
+   "symbol": "BIO",
+   "yahoo": "BIO",
+   "name": "Bio-Rad Laboratories",
+   "prices": true
+  },
+  {
+   "symbol": "BLDR",
+   "yahoo": "BLDR",
+   "name": "Builders FirstSource",
+   "prices": true
+  },
+  {
+   "symbol": "BWA",
+   "yahoo": "BWA",
+   "name": "BorgWarner",
+   "prices": true
+  },
+  {
+   "symbol": "CA",
+   "yahoo": "CA",
+   "name": "CA Technologies",
+   "prices": false
+  },
+  {
+   "symbol": "CAG",
+   "yahoo": "CAG",
+   "name": "Conagra Brands",
+   "prices": true
+  },
+  {
+   "symbol": "CE",
+   "yahoo": "CE",
+   "name": "Celanese",
+   "prices": true
+  },
+  {
+   "symbol": "CELG",
+   "yahoo": "CELG",
+   "name": "Celgene",
+   "prices": false
+  },
+  {
+   "symbol": "CERN",
+   "yahoo": "CERN",
+   "name": "Cerner",
+   "prices": false
+  },
+  {
+   "symbol": "CHK",
+   "yahoo": "CHK",
+   "name": "Chesapeake Energy",
+   "prices": false
+  },
+  {
+   "symbol": "CMA",
+   "yahoo": "CMA",
+   "name": "Comerica",
+   "prices": false
+  },
+  {
+   "symbol": "COL",
+   "yahoo": "COL",
+   "name": "Rockwell Collins",
+   "prices": false
+  },
+  {
+   "symbol": "COTY",
+   "yahoo": "COTY",
+   "name": "Coty",
+   "prices": true
+  },
+  {
+   "symbol": "CPB",
+   "yahoo": "CPB",
+   "name": "Campbell's",
+   "prices": true
+  },
+  {
+   "symbol": "CPRI",
+   "yahoo": "CPRI",
+   "name": "Capri Holdings",
+   "prices": true
+  },
+  {
+   "symbol": "CSRA",
+   "yahoo": "CSRA",
+   "name": "CSRA",
+   "prices": true
+  },
+  {
+   "symbol": "CTLT",
+   "yahoo": "CTLT",
+   "name": "Catalent",
+   "prices": false
+  },
+  {
+   "symbol": "CTRA",
+   "yahoo": "CTRA",
+   "name": "Coterra Energy",
+   "prices": false
+  },
+  {
+   "symbol": "CTVA",
+   "yahoo": "CTVA",
+   "name": "Corteva",
+   "prices": true
+  },
+  {
+   "symbol": "CTXS",
+   "yahoo": "CTXS",
+   "name": "Citrix Systems",
+   "prices": false
+  },
+  {
+   "symbol": "CXO",
+   "yahoo": "CXO",
+   "name": "Concho Resources",
+   "prices": false
+  },
+  {
+   "symbol": "CZR",
+   "yahoo": "CZR",
+   "name": "Caesars Entertainment",
+   "prices": true
+  },
+  {
+   "symbol": "DAY",
+   "yahoo": "DAY",
+   "name": "Dayforce",
+   "prices": false
+  },
+  {
+   "symbol": "DFS",
+   "yahoo": "DFS",
+   "name": "Discover Financial",
+   "prices": false
+  },
+  {
+   "symbol": "DISCA",
+   "yahoo": "DISCA",
+   "name": "Discovery, Inc.",
+   "prices": false
+  },
+  {
+   "symbol": "DISCK",
+   "yahoo": "DISCK",
+   "name": "Discovery, Inc.",
+   "prices": false
+  },
+  {
+   "symbol": "DISH",
+   "yahoo": "DISH",
+   "name": "Dish Network",
+   "prices": false
+  },
+  {
+   "symbol": "DPS",
+   "yahoo": "DPS",
+   "name": "Dr Pepper Snapple Group",
+   "prices": false
+  },
+  {
+   "symbol": "DRE",
+   "yahoo": "DRE",
+   "name": "Duke Realty",
+   "prices": false
+  },
+  {
+   "symbol": "DWDP",
+   "yahoo": "DWDP",
+   "name": "DuPont",
+   "prices": false
+  },
+  {
+   "symbol": "DXC",
+   "yahoo": "DXC",
+   "name": "DXC Technology",
+   "prices": true
+  },
+  {
+   "symbol": "EA",
+   "yahoo": "EA",
+   "name": "Electronic Arts",
+   "prices": true
+  },
+  {
+   "symbol": "EMN",
+   "yahoo": "EMN",
+   "name": "Eastman Chemical Co.",
+   "prices": true
+  },
+  {
+   "symbol": "ENPH",
+   "yahoo": "ENPH",
+   "name": "Enphase Energy",
+   "prices": true
+  },
+  {
+   "symbol": "EPAM",
+   "yahoo": "EPAM",
+   "name": "EPAM Systems",
+   "prices": true
+  },
+  {
+   "symbol": "EQR",
+   "yahoo": "EQR",
+   "name": "Equity Residential",
+   "prices": true
+  },
+  {
+   "symbol": "ESRX",
+   "yahoo": "ESRX",
+   "name": "Express Scripts",
+   "prices": false
+  },
+  {
+   "symbol": "ETFC",
+   "yahoo": "ETFC",
+   "name": "E-Trade",
+   "prices": false
+  },
+  {
+   "symbol": "ETSY",
+   "yahoo": "ETSY",
+   "name": "Etsy",
+   "prices": true
+  },
+  {
+   "symbol": "EVHC",
+   "yahoo": "EVHC",
+   "name": "Envision Healthcare",
+   "prices": false
+  },
+  {
+   "symbol": "FBHS",
+   "yahoo": "FBHS",
+   "name": "Fortune Brands Home & Security",
+   "prices": false
+  },
+  {
+   "symbol": "FL",
+   "yahoo": "FL",
+   "name": "Foot Locker",
+   "prices": false
+  },
+  {
+   "symbol": "FLIR",
+   "yahoo": "FLIR",
+   "name": "FLIR Systems",
+   "prices": false
+  },
+  {
+   "symbol": "FLR",
+   "yahoo": "FLR",
+   "name": "Fluor Corporation",
+   "prices": true
+  },
+  {
+   "symbol": "FLS",
+   "yahoo": "FLS",
+   "name": "Flowserve",
+   "prices": true
+  },
+  {
+   "symbol": "FMC",
+   "yahoo": "FMC",
+   "name": "FMC Corporation",
+   "prices": true
+  },
+  {
+   "symbol": "FRC",
+   "yahoo": "FRC",
+   "name": "First Republic Bank",
+   "prices": false
+  },
+  {
+   "symbol": "FTI",
+   "yahoo": "FTI",
+   "name": "TechnipFMC",
+   "prices": true
+  },
+  {
+   "symbol": "GGP",
+   "yahoo": "GGP",
+   "name": "GGP",
+   "prices": false
+  },
+  {
+   "symbol": "GPS",
+   "yahoo": "GPS",
+   "name": "Gap",
+   "prices": false
+  },
+  {
+   "symbol": "GT",
+   "yahoo": "GT",
+   "name": "The Goodyear Tire & Rubber Company",
+   "prices": true
+  },
+  {
+   "symbol": "HBI",
+   "yahoo": "HBI",
+   "name": "Hanesbrands",
+   "prices": false
+  },
+  {
+   "symbol": "HES",
+   "yahoo": "HES",
+   "name": "Hess Corporation",
+   "prices": false
+  },
+  {
+   "symbol": "HFC",
+   "yahoo": "HFC",
+   "name": "HollyFrontier",
+   "prices": false
+  },
+  {
+   "symbol": "HOG",
+   "yahoo": "HOG",
+   "name": "Harley-Davidson",
+   "prices": true
+  },
+  {
+   "symbol": "HOLX",
+   "yahoo": "HOLX",
+   "name": "Hologic",
+   "prices": false
+  },
+  {
+   "symbol": "HP",
+   "yahoo": "HP",
+   "name": "Helmerich & Payne",
+   "prices": true
+  },
+  {
+   "symbol": "HRB",
+   "yahoo": "HRB",
+   "name": "H&R Block",
+   "prices": true
+  },
+  {
+   "symbol": "INFO",
+   "yahoo": "INFO",
+   "name": "IHS Markit",
+   "prices": true
+  },
+  {
+   "symbol": "IPG",
+   "yahoo": "IPG",
+   "name": "Interpublic Group",
+   "prices": false
+  },
+  {
+   "symbol": "IPGP",
+   "yahoo": "IPGP",
+   "name": "IPG Photonics",
+   "prices": true
+  },
+  {
+   "symbol": "JEF",
+   "yahoo": "JEF",
+   "name": "Jefferies Financial Group",
+   "prices": true
+  },
+  {
+   "symbol": "JNPR",
+   "yahoo": "JNPR",
+   "name": "Juniper Networks",
+   "prices": false
+  },
+  {
+   "symbol": "JWN",
+   "yahoo": "JWN",
+   "name": "Nordstrom",
+   "prices": false
+  },
+  {
+   "symbol": "K",
+   "yahoo": "K",
+   "name": "Kellanova",
+   "prices": false
+  },
+  {
+   "symbol": "KMX",
+   "yahoo": "KMX",
+   "name": "CarMax",
+   "prices": true
+  },
+  {
+   "symbol": "KSS",
+   "yahoo": "KSS",
+   "name": "Kohl's",
+   "prices": true
+  },
+  {
+   "symbol": "KSU",
+   "yahoo": "KSU",
+   "name": "Kansas City Southern",
+   "prices": false
+  },
+  {
+   "symbol": "KVUE",
+   "yahoo": "KVUE",
+   "name": "Kenvue",
+   "prices": true
+  },
+  {
+   "symbol": "LEG",
+   "yahoo": "LEG",
+   "name": "Leggett & Platt",
+   "prices": true
+  },
+  {
+   "symbol": "LKQ",
+   "yahoo": "LKQ",
+   "name": "LKQ Corporation",
+   "prices": true
+  },
+  {
+   "symbol": "LLL",
+   "yahoo": "LLL",
+   "name": "L3 Technologies",
+   "prices": false
+  },
+  {
+   "symbol": "LNC",
+   "yahoo": "LNC",
+   "name": "Lincoln National Corporation",
+   "prices": true
+  },
+  {
+   "symbol": "LUMN",
+   "yahoo": "LUMN",
+   "name": "Lumen Technologies",
+   "prices": true
+  },
+  {
+   "symbol": "LW",
+   "yahoo": "LW",
+   "name": "Lamb Weston",
+   "prices": true
+  },
+  {
+   "symbol": "M",
+   "yahoo": "M",
+   "name": "Macy's",
+   "prices": true
+  },
+  {
+   "symbol": "MAC",
+   "yahoo": "MAC",
+   "name": "Macerich",
+   "prices": true
+  },
+  {
+   "symbol": "MAT",
+   "yahoo": "MAT",
+   "name": "Mattel",
+   "prices": true
+  },
+  {
+   "symbol": "MBC",
+   "yahoo": "MBC",
+   "name": "MasterBrand",
+   "prices": true
+  },
+  {
+   "symbol": "MHK",
+   "yahoo": "MHK",
+   "name": "Mohawk Industries",
+   "prices": true
+  },
+  {
+   "symbol": "MKTX",
+   "yahoo": "MKTX",
+   "name": "MarketAxess",
+   "prices": true
+  },
+  {
+   "symbol": "MOH",
+   "yahoo": "MOH",
+   "name": "Molina Healthcare",
+   "prices": true
+  },
+  {
+   "symbol": "MON",
+   "yahoo": "MON",
+   "name": "Monsanto",
+   "prices": false
+  },
+  {
+   "symbol": "MRO",
+   "yahoo": "MRO",
+   "name": "Marathon Oil",
+   "prices": false
+  },
+  {
+   "symbol": "MTCH",
+   "yahoo": "MTCH",
+   "name": "Match Group",
+   "prices": true
+  },
+  {
+   "symbol": "MXIM",
+   "yahoo": "MXIM",
+   "name": "Maxim Integrated",
+   "prices": false
+  },
+  {
+   "symbol": "NAVI",
+   "yahoo": "NAVI",
+   "name": "Navient",
+   "prices": true
+  },
+  {
+   "symbol": "NBL",
+   "yahoo": "NBL",
+   "name": "Noble Energy",
+   "prices": false
+  },
+  {
+   "symbol": "NFX",
+   "yahoo": "NFX",
+   "name": "Newfield Exploration",
+   "prices": true
+  },
+  {
+   "symbol": "NKTR",
+   "yahoo": "NKTR",
+   "name": "Nektar Therapeutics",
+   "prices": true
+  },
+  {
+   "symbol": "NLSN",
+   "yahoo": "NLSN",
+   "name": "Nielsen Holdings",
+   "prices": false
+  },
+  {
+   "symbol": "NOV",
+   "yahoo": "NOV",
+   "name": "Nov",
+   "prices": true
+  },
+  {
+   "symbol": "NWL",
+   "yahoo": "NWL",
+   "name": "Newell Brands",
+   "prices": true
+  },
+  {
+   "symbol": "OGN",
+   "yahoo": "OGN",
+   "name": "Organon & Co.",
+   "prices": true
+  },
+  {
+   "symbol": "PAYC",
+   "yahoo": "PAYC",
+   "name": "Paycom",
+   "prices": true
+  },
+  {
+   "symbol": "PBCT",
+   "yahoo": "PBCT",
+   "name": "People's United Financial",
+   "prices": false
+  },
+  {
+   "symbol": "PDCO",
+   "yahoo": "PDCO",
+   "name": "Patterson Companies",
+   "prices": false
+  },
+  {
+   "symbol": "PENN",
+   "yahoo": "PENN",
+   "name": "Penn Entertainment",
+   "prices": true
+  },
+  {
+   "symbol": "POOL",
+   "yahoo": "POOL",
+   "name": "Pool Corporation",
+   "prices": true
+  },
+  {
+   "symbol": "PRGO",
+   "yahoo": "PRGO",
+   "name": "Perrigo",
+   "prices": true
+  },
+  {
+   "symbol": "PSKY",
+   "yahoo": "PSKY",
+   "name": "Paramount Skydance Corporation",
+   "prices": true
+  },
+  {
+   "symbol": "PVH",
+   "yahoo": "PVH",
+   "name": "PVH",
+   "prices": true
+  },
+  {
+   "symbol": "PXD",
+   "yahoo": "PXD",
+   "name": "Pioneer Natural Resources",
+   "prices": false
+  },
+  {
+   "symbol": "QRVO",
+   "yahoo": "QRVO",
+   "name": "Qorvo",
+   "prices": true
+  },
+  {
+   "symbol": "RHI",
+   "yahoo": "RHI",
+   "name": "Robert Half",
+   "prices": true
+  },
+  {
+   "symbol": "RHT",
+   "yahoo": "RHT",
+   "name": "Red Hat",
+   "prices": false
+  },
+  {
+   "symbol": "RRC",
+   "yahoo": "RRC",
+   "name": "Range Resources",
+   "prices": true
+  },
+  {
+   "symbol": "RTN",
+   "yahoo": "RTN",
+   "name": "Raytheon Company",
+   "prices": false
+  },
+  {
+   "symbol": "SBNY",
+   "yahoo": "SBNY",
+   "name": "Signature Bank",
+   "prices": true
+  },
+  {
+   "symbol": "SCG",
+   "yahoo": "SCG",
+   "name": "SCANA",
+   "prices": false
+  },
+  {
+   "symbol": "SEDG",
+   "yahoo": "SEDG",
+   "name": "SolarEdge",
+   "prices": true
+  },
+  {
+   "symbol": "SEE",
+   "yahoo": "SEE",
+   "name": "Sealed Air",
+   "prices": false
+  },
+  {
+   "symbol": "SIG",
+   "yahoo": "SIG",
+   "name": "Signet Jewelers",
+   "prices": true
+  },
+  {
+   "symbol": "SIVB",
+   "yahoo": "SIVB",
+   "name": "SVB Financial Group",
+   "prices": false
+  },
+  {
+   "symbol": "SLG",
+   "yahoo": "SLG",
+   "name": "SL Green Realty",
+   "prices": true
+  },
+  {
+   "symbol": "SNI",
+   "yahoo": "SNI",
+   "name": "Scripps Networks Interactive",
+   "prices": false
+  },
+  {
+   "symbol": "SOLS",
+   "yahoo": "SOLS",
+   "name": "Solstice Advanced Materials",
+   "prices": true
+  },
+  {
+   "symbol": "SRCL",
+   "yahoo": "SRCL",
+   "name": "Stericycle",
+   "prices": false
+  },
+  {
+   "symbol": "STI",
+   "yahoo": "STI",
+   "name": "SunTrust Banks",
+   "prices": true
+  },
+  {
+   "symbol": "TAP",
+   "yahoo": "TAP",
+   "name": "Molson Coors Beverage Company",
+   "prices": true
+  },
+  {
+   "symbol": "TFX",
+   "yahoo": "TFX",
+   "name": "Teleflex",
+   "prices": true
+  },
+  {
+   "symbol": "TIF",
+   "yahoo": "TIF",
+   "name": "Tiffany & Co",
+   "prices": false
+  },
+  {
+   "symbol": "TRIP",
+   "yahoo": "TRIP",
+   "name": "TripAdvisor",
+   "prices": true
+  },
+  {
+   "symbol": "TSS",
+   "yahoo": "TSS",
+   "name": "TSYS",
+   "prices": false
+  },
+  {
+   "symbol": "TTD",
+   "yahoo": "TTD",
+   "name": "Trade Desk (The)",
+   "prices": true
+  },
+  {
+   "symbol": "TWTR",
+   "yahoo": "TWTR",
+   "name": "Twitter",
+   "prices": false
+  },
+  {
+   "symbol": "TWX",
+   "yahoo": "TWX",
+   "name": "Time Warner",
+   "prices": false
+  },
+  {
+   "symbol": "UA",
+   "yahoo": "UA",
+   "name": "Under Armour (Class C)",
+   "prices": true
+  },
+  {
+   "symbol": "UAA",
+   "yahoo": "UAA",
+   "name": "Under Armour (Class A)",
+   "prices": true
+  },
+  {
+   "symbol": "UNM",
+   "yahoo": "UNM",
+   "name": "Unum",
+   "prices": true
+  },
+  {
+   "symbol": "VAR",
+   "yahoo": "VAR",
+   "name": "Varian Medical Systems",
+   "prices": false
+  },
+  {
+   "symbol": "VFC",
+   "yahoo": "VFC",
+   "name": "VF Corporation",
+   "prices": true
+  },
+  {
+   "symbol": "VIAB",
+   "yahoo": "VIAB",
+   "name": "Viacom",
+   "prices": false
+  },
+  {
+   "symbol": "VNO",
+   "yahoo": "VNO",
+   "name": "Vornado Realty Trust",
+   "prices": true
+  },
+  {
+   "symbol": "VNT",
+   "yahoo": "VNT",
+   "name": "Vontier",
+   "prices": true
+  },
+  {
+   "symbol": "WBA",
+   "yahoo": "WBA",
+   "name": "Walgreens Boots Alliance",
+   "prices": false
+  },
+  {
+   "symbol": "WBD",
+   "yahoo": "WBD",
+   "name": "Warner Bros. Discovery",
+   "prices": true
+  },
+  {
+   "symbol": "WCG",
+   "yahoo": "WCG",
+   "name": "WellCare",
+   "prices": false
+  },
+  {
+   "symbol": "WHR",
+   "yahoo": "WHR",
+   "name": "Whirlpool Corporation",
+   "prices": true
+  },
+  {
+   "symbol": "WU",
+   "yahoo": "WU",
+   "name": "Western Union",
+   "prices": true
+  },
+  {
+   "symbol": "WYN",
+   "yahoo": "WYN",
+   "name": "Wyndham Worldwide",
+   "prices": false
+  },
+  {
+   "symbol": "XEC",
+   "yahoo": "XEC",
+   "name": "Cimarex Energy",
+   "prices": false
+  },
+  {
+   "symbol": "XL",
+   "yahoo": "XL",
+   "name": "XL Group",
+   "prices": false
+  },
+  {
+   "symbol": "XLNX",
+   "yahoo": "XLNX",
+   "name": "Xilinx",
+   "prices": false
+  },
+  {
+   "symbol": "XRAY",
+   "yahoo": "XRAY",
+   "name": "Dentsply Sirona",
+   "prices": true
+  },
+  {
+   "symbol": "XRX",
+   "yahoo": "XRX",
+   "name": "Xerox",
+   "prices": true
+  },
+  {
+   "symbol": "ZION",
+   "yahoo": "ZION",
+   "name": "Zions Bancorporation",
+   "prices": true
+  }
+ ],
+ "note": "Revizyondan sonra çıkarılan şirketlerin çıkış tarihi yayımlanmadığı için bugüne kadar üye sayılır.",
+ "pricesRetrieved": "2026-12-03T21:39:17+00:00",
+ "schemaVersion": 1,
+ "market": "US",
+ "generatedAt": "2026-12-04T00:39+03:00",
+ "asOf": "2026-12-03",
+ "sources": [
+  "https://en.wikipedia.org/w/index.php?title=List_of_S%26P_500_companies&oldid=1368675864",
+  "data/universe.json"
+ ],
+ "coverage": {
+  "changes": 183,
+  "departed": 167,
+  "departedPriced": 94,
+  "lateRemoved": 9
+ },
+ "validationStatus": "partial",
+ "methodologyVersion": "membership@1",
+ "limitations": [
+  "Revizyondan sonra çıkarılan şirketlerin çıkış tarihi yayımlanmadığı için bugüne kadar üye sayılır.",
+  "Wikipedia değişiklik tablosu seçilmiş değişiklikleri içerir; resmi S&P kaydı değildir."
+ ]
+}
