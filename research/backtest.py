@@ -91,18 +91,35 @@ def bh(pvalues):
     return out
 
 
-def research_class(ex, q, high_cost, q_max=0.05, min_months=24):
-    """Research class (master prompt §14) of a rule's monthly excess over SPY: the rules come from the
-    literature, so the later half acts as the holdout; robust when doubled costs keep the sign."""
-    if len(ex) < min_months:
-        return 'Insufficient data'
-    if q is None or q > q_max:
-        return 'Exploratory'
-    sign = 1 if ex.mean() >= 0 else -1
-    first, second = ex[:len(ex) // 2], ex[len(ex) // 2:]
-    if sign * second.mean() <= 0:
-        return 'In-sample tested'
-    return 'Robustness tested' if sign * first.mean() > 0 and sign * high_cost.mean() > 0 else 'Out-of-sample tested'
+def classify(recs, q_max=0.05, min_months=24):
+    """Research class (master prompt §14) with a real holdout: a rule is chosen on the first half of the window
+    (BH q over all rules' NW t of the monthly excess over SPY) and confirmed on the second half (the same sign
+    at BH q <= q_max among the chosen ones); robust when doubled costs keep the sign over the whole window.
+    Not chosen: in-sample tested if the full-window q passes, else exploratory. recs: dicts with '_ex' (monthly
+    excess array), '_high' (with doubled costs) and 'q' (full window); sets 'class' and 'halves' q/t."""
+    for r in recs:
+        ex = r['_ex']
+        h = len(ex) // 2
+        r['halves'][0]['t'], r['halves'][1]['t'] = clean(nw_t(ex[:h]), 2), clean(nw_t(ex[h:]), 2)
+    early = [r for r in recs if r['halves'][0]['t'] is not None]
+    for r, q in zip(early, bh([p_two(r['halves'][0]['t']) for r in early])):
+        r['halves'][0]['q'] = round(q, 4)
+    chosen = [r for r in early if r['halves'][0]['q'] <= q_max and r['halves'][1]['t'] is not None]
+    for r, q in zip(chosen, bh([p_two(r['halves'][1]['t']) for r in chosen])):
+        r['halves'][1]['q'] = round(q, 4)
+    ids = {id(r) for r in chosen}
+    for r in recs:
+        if len(r['_ex']) < min_months:
+            r['class'] = 'Insufficient data'
+        elif id(r) not in ids:
+            r['class'] = 'In-sample tested' if r.get('q') is not None and r['q'] <= q_max else 'Exploratory'
+        else:
+            sign = 1 if r['halves'][0]['t'] > 0 else -1
+            late = r['halves'][1]
+            if sign * late['t'] <= 0 or late.get('q') is None or late['q'] > q_max:
+                r['class'] = 'In-sample tested'
+            else:
+                r['class'] = 'Robustness tested' if sign * r['_high'].mean() > 0 else 'Out-of-sample tested'
 
 
 def foreign_series(px, names, removed_on, current, start, min_obs=20):
@@ -248,11 +265,11 @@ def main():
     tested = [x for x in out if x.get('vsSpy') and x['vsSpy']['p'] is not None]
     for x, q in zip(tested, bh([x['vsSpy']['p'] for x in tested])):
         x['vsSpy']['q'] = round(q, 4)
-    for x in out:
-        v = x.get('vsSpy')
-        if v:
-            v['class'] = research_class(v.pop('_ex'), v.get('q'), v.pop('_high'))
-            v['p'] = round(v['p'], 4) if v['p'] is not None else None
+    vs = [x['vsSpy'] for x in out if x.get('vsSpy')]
+    classify(vs)
+    for v in vs:
+        v.pop('_ex'); v.pop('_high')
+        v['p'] = round(v['p'], 4) if v['p'] is not None else None
     cov = [a / b for a, b in coverage if b]
     failed = [u for u in unpriced if re.search(r'receivership|bankrupt|FDIC', (reasons.get(u) or (None, ''))[1] or '', re.I)]
     failed_txt = f", batan {', '.join(failed[:-1]) + ' ve ' + failed[-1] if len(failed) > 1 else failed[0]} dahil" if failed else ''
@@ -264,7 +281,7 @@ def main():
     meta = contract.envelope('US', as_of=idx[-1].date(), sources=['Yahoo Finance (yfinance)', 'Wikipedia S&P 500 değişiklik tablosu', 'FRED DGS3MO'],
                              coverage={'months': len(idx), 'coverageMean': round(float(np.mean(cov)), 3), 'unpricedFormerMembers': len(unpriced),
                                        'reusedTickers': len(reused)},
-                             validation='passed' if record and min(cov) >= 0.9 else 'partial', methodology='backtest@4',
+                             validation='passed' if record and min(cov) >= 0.9 else 'partial', methodology='backtest@5',
                              limitations=['Fiyatı olmayan eski üyeler dışarıda (hayatta kalanlar yanlılığı azaldı ama kalkmadı).',
                                           'Yalnızca fiyata dayalı kurallar; maliyet tek yönlü devir başına %0,1.'])
     save('backtest.json', {**meta, 'generated': now_iso(), 'dates': [d.date().isoformat() for d in idx], 'start': idx[0].date().isoformat(),

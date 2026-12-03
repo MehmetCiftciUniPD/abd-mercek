@@ -1798,7 +1798,7 @@ async function renderBacktest(el) {
     h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', null, `Büyüme: 100 dolar (${fdate(B.start)} – ${fdate(B.dates[B.dates.length - 1])}, aylık)`)), eq),
     h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Stratejiler'), h('p', { class: 'note', text: 'Kutucukla grafiğe ekleyin, satıra tıklayarak ayrıntısını görün.' }), table,
       h('p', { class: 'note', text: '*SPY\'dan iyi ay: SPY\'dan farklı getiri verdiği aylar içinde SPY\'ı geçtiği ayların oranı (trend stratejisinin SPY\'da olduğu aylar sayılmaz).' }),
-      h('p', { class: 'note', text: '***Maliyet sonrası aylık getirinin SPY\'dan farkının ortalaması; t Newey-West (3 gecikme), q stratejiler arasında Benjamini-Hochberg. Sınıf: q ≤ 0,05 değilse keşif; anlamlıysa dönemin ikinci yarısı aynı yönü gösteriyorsa örneklem dışı, ilk yarı ve iki kat maliyetle de korunuyorsa sağlamlık sınandı.' }),
+      h('p', { class: 'note', text: '***Maliyet sonrası aylık getirinin SPY\'dan farkının ortalaması; t Newey-West (3 gecikme), q stratejiler arasında Benjamini-Hochberg. Sınıf: kural dönemin ilk yarısında seçilir (kurallar arasında BH q ≤ 0,05) ve ikinci yarıda aynı yönde, seçilenler arasında yine q ≤ 0,05 ile doğrulanırsa örneklem dışı, iki kat maliyetle de korunursa sağlamlık sınandı; ilk yarıda seçilmeyip yalnızca tüm dönemde anlamlıysa örneklem içi, değilse keşif.' }),
       h('p', { class: 'note', text: '**Aynı kural, bugünkü S&P 500 üyeleriyle (eski hesap). Aradaki fark, sonradan endekse giren (çoğu zaman yükseldiği için giren) şirketleri geçmişte de tutmanın yarattığı iyimserliktir.' })),
     universeCard(B),
     h('div', { class: 'grid2' },

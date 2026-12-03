@@ -34,18 +34,20 @@ def test_unpriced_counts_only_prices_while_a_member():
     assert out == {'GONE': 'no_series', 'STUB': 'no_price_while_member'}
 
 
-def test_nw_t_and_research_class():
+def test_nw_t_and_holdout_classes():
     rng = np.random.default_rng(1)
-    ex = rng.normal(0.01, 0.02, 60)
-    t = backtest.nw_t(ex)
-    assert t is not None and t > 2
-    assert backtest.nw_t(np.zeros(5)) is None
-    assert backtest.research_class(ex[:12], 0.01, ex[:12]) == 'Insufficient data'
-    assert backtest.research_class(ex, 0.2, ex) == 'Exploratory'
-    assert backtest.research_class(ex, 0.01, ex) == 'Robustness tested'
-    assert backtest.research_class(ex, 0.01, ex - 0.05) == 'Out-of-sample tested'
-    flip = np.r_[np.full(30, 0.02), np.full(30, -0.005)]
-    assert backtest.research_class(flip, 0.01, flip) == 'In-sample tested'
+    assert backtest.nw_t(rng.normal(0.01, 0.02, 60)) > 2 and backtest.nw_t(np.zeros(5)) is None
+    def rec(ex, q, high=None):
+        return {'_ex': np.asarray(ex, float), '_high': np.asarray(ex if high is None else high, float), 'q': q,
+                'halves': [{}, {}]}
+    good = np.r_[rng.normal(0.02, 0.01, 30), rng.normal(0.02, 0.01, 30)]
+    flip = np.r_[rng.normal(0.02, 0.01, 30), rng.normal(-0.01, 0.01, 30)]
+    late_only = np.r_[rng.normal(0.0, 0.02, 30), rng.normal(0.03, 0.01, 30)]
+    noise = np.tile([0.02, -0.02], 30)                          # zero mean, no effect in either half
+    recs = [rec(good, 0.001), rec(flip, 0.01), rec(late_only, 0.01), rec(noise, 0.6), rec(good, 0.001, good - 0.05), rec(good[:12], 0.01)]
+    backtest.classify(recs)
+    assert [r['class'] for r in recs] == ['Robustness tested', 'In-sample tested', 'In-sample tested', 'Exploratory',
+                                         'Out-of-sample tested', 'Insufficient data']
     q = backtest.bh([0.01, 0.04, 0.03, 0.2])
     assert [round(x, 4) for x in q] == [0.04, 0.0533, 0.0533, 0.2]
 
