@@ -23,7 +23,7 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   `nasdaq-` önekiyle okunur ve yazılır (`common.fname`). Opsiyon, backtest, çiftler, rejim ve yapay
   zekâ analizleri yalnızca S&P 500 içindir. Dolar dışı raporlayan şirketlerde değerleme oranı yoktur.
 - SEC: `insiders.py` (Form 4 açık piyasa alım/satımları) ve `institutions.py` (13F, tanınmış fonlar)
-  `SEC_USER_AGENT` ortam değişkenini ister (GitHub depo değişkeni). Bu değer iletişim e-postası
+  `SEC_USER_AGENT` ortam değişkenini ister (GitHub depo secret'ı, loglarda maskelenir; ya da depo değişkeni). Bu değer iletişim e-postası
   içerir; hiçbir dosyaya, loga ya da commit'e yazma.
 - İzleme listesi ve uyarılar tamamen tarayıcıda (`localStorage`) çalışır; sunucuya veri gitmez.
 - Backtest, her ay sonunda o gün S&P 500'de olan şirketlerle yapılır. Üyelik geçmişini `membership.py` kurar

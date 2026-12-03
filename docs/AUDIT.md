@@ -16,7 +16,8 @@ repository: `MehmetCiftciUniPD/bist-mercek` → `docs/AUDIT.md`,
 | A8 | History-free `data` branch keeps no statement vintages. | by design; point-in-time store open |
 | A9 | No tests. | fixed: `tests/`, `.github/workflows/tests.yml` |
 
-Owner action for A3: Settings → Secrets and variables → Actions → **Variables** →
-`SEC_USER_AGENT` = an application name and a contact e-mail (SEC fair-access
-policy), e.g. `Mercek Research you@example.com`. It is read as `vars.SEC_USER_AGENT`
-in `update.yml`; it is not a secret, but do not write it into any file.
+Owner action for A3: Settings → Secrets and variables → Actions → **Secrets** (preferred: masked in the
+public logs) or Variables → `SEC_USER_AGENT` = an application name and a contact e-mail (SEC fair-access
+policy), e.g. `Mercek Research you@example.com`. `update.yml` reads `secrets.SEC_USER_AGENT`, falling back
+to `vars.SEC_USER_AGENT`. Do not write it into any file. With the GitHub CLI:
+`gh secret set SEC_USER_AGENT --repo MehmetCiftciUniPD/abd-mercek` (it prompts for the value).
