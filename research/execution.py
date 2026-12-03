@@ -1,7 +1,8 @@
 """Execution assumptions of the ABD backtests (master prompt §11).
 
 Timing: a signal computed from a session's closing prices is executed at the close of the next
-trading session (ENTRY_LAG = 1). Trading at the very close that produced the signal would use a price
+trading session (ENTRY_LAG = 1), or, when the share has no price that session, at its first close within
+ENTRY_WAIT sessions. Trading at the very close that produced the signal would use a price
 nobody could still get; for a monthly rule the signal is the month-end close and the trade the close of
 the first session of the next month.
 
@@ -23,6 +24,7 @@ import numpy as np
 import pandas as pd
 
 ENTRY_LAG = 1
+ENTRY_WAIT = 5        # sessions a trade may wait for a share without a price on the entry session
 SCENARIOS = {'low': 0.0003, 'base': 0.001, 'high': 0.0025}
 PARTICIPATION = 0.10
 ADV_DAYS = 60
@@ -34,10 +36,13 @@ def cost(turnover, scenario='base'):
     return SCENARIOS[scenario] * turnover
 
 
-def next_session(px, labels, lag=ENTRY_LAG):
+def next_session(px, labels, lag=ENTRY_LAG, wait=ENTRY_WAIT):
     """Prices `lag` trading sessions after the last session of each month in `labels` (month-end labels).
-    A month with no later session in px (the last one), or a share without a price that day, is NaN."""
+    A share without a price that session (a halt or a data gap) trades at its first price within `wait`
+    sessions from it, never at an earlier one; none by then, or a month with no later session in px (the last
+    one), is NaN."""
     days = px.index
+    px = px.bfill(limit=wait - 1) if wait > 1 else px
     last = days.to_series().groupby(days.to_period('M')).max()
     out = pd.DataFrame(np.nan, index=labels, columns=px.columns)
     for label in labels:

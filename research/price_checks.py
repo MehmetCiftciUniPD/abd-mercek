@@ -4,9 +4,11 @@ US exchanges have no daily price limit, so BIST's rule (a move beyond the limit)
 Large moves on news are real. These patterns are not, or need a look:
   spike       a one-day move of at least 20% that the next close undoes to within 5% of the close
               before it, while SPY moved less than 5% on both days, that is also extreme for the share
-              itself (at least 6 standard deviations of its daily returns over the 60 sessions before)
-              and did not trade heavily (volume under 3 times its median of the 60 sessions before):
-              a bad print. Volatile small caps make ±20% round trips on news, with heavy volume; those
+              itself (at least 6 robust standard deviations, from the median absolute deviation of its
+              daily returns over the 60 sessions before, so an earlier bad print does not hide a later
+              one; with fewer than 20 such returns, e.g. a new listing, the move counts as extreme) and
+              did not trade heavily (share volume under 5 times its median of the 60 sessions before,
+              so quarterly expiry days at about 3 times do not excuse it): a bad print. Volatile small caps make ±20% round trips on news, with heavy volume; those
               are real (Nasdaq, 2026-12-03: 69 such moves, nearly all on 2-900 times normal volume)
   split_like  a move of at least 30% within 3% of a common split ratio (2:1, 3:1, 4:1, 5:1, 10:1 or
               the reverse) that the next close does not undo. When Yahoo records a split that day the
@@ -15,8 +17,9 @@ Large moves on news are real. These patterns are not, or need a look:
   stale       five or more consecutive identical closes while SPY moved: carried-forward prices
               (often the history of an earlier, foreign listing, or days without a trade); the shorter
               repeats that follow within 15 trading days belong to the same stretch. A run that traded
-              actively (median volume at least a quarter of the 60 sessions before it) is a price held
-              by a pending cash takeover, not carried forward, and is not flagged
+              actively (median volume at least half of the 60 sessions before it, with a different volume
+              every day, so a duplicated row does not pass) is a price held by a pending cash takeover,
+              not carried forward, and is not flagged
 prices.py runs the checks on every download, writes data/price-anomalies.json
 (nasdaq-price-anomalies.json for MERCEK_UNIVERSE=nasdaq) and then trims: a flagged share's series
 starts after its last flagged day (on the day itself for a split-like jump, whose close is already
@@ -31,29 +34,31 @@ from common import CLOSE, envelope, now_iso, save
 
 SPIKE, UNDO = 0.20, 0.05
 MARKET_CALM = 0.05
-Z_MIN, HEAVY = 6.0, 3.0          # own-volatility and volume tests of a spike
+Z_MIN, HEAVY = 6.0, 5.0          # own-volatility (robust) and volume tests of a spike
 LOOKBACK, LOOKBACK_MIN = 60, 20
 SPLIT_MOVE, SPLIT_TOL = 0.30, 0.03
 RATIOS = (2, 3, 4, 5, 10, 1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 10)
 STALE_DAYS = 5
 TAIL = 15
-PINNED = 0.25                    # volume share above which an unchanged price is a pinned (traded) price
+PINNED = 0.5                     # volume share above which an unchanged price is a pinned (traded) price
 
 
 def spikes(r, market, volume=None):
     """{ticker: [(day, move, next move)]} for one-day moves the next close undoes, on days the market itself
     moved less than MARKET_CALM both days (a whole-market swing such as 9 April 2025 is real), that are at
-    least Z_MIN standard deviations of the share's own returns over the LOOKBACK sessions before (unknown with
-    fewer than LOOKBACK_MIN: not flagged) and, when `volume` (shares or traded value, same shape) is given,
-    on a day whose volume is under HEAVY times its median of the LOOKBACK sessions before (heavy trading means
-    a real move; unknown volume does not block the flag)."""
+    least Z_MIN robust standard deviations (1.4826 x the median absolute deviation) of the share's own returns
+    over the LOOKBACK sessions before (with fewer than LOOKBACK_MIN of them the scale is unknown and the move
+    counts as extreme) and, when `volume` (share volume, same shape) is given, on a day whose volume is under
+    HEAVY times its median of the LOOKBACK sessions before (heavy trading means a real move; unknown volume
+    does not block the flag)."""
     nxt = r.shift(-1)
     m = market.pct_change(fill_method=None).reindex(r.index)
     calm = (m.abs() < MARKET_CALM) & (m.shift(-1).abs() < MARKET_CALM)
     hit = (r.abs() >= SPIKE) & (np.sign(nxt) == -np.sign(r)) & (((1 + r) * (1 + nxt) - 1).abs() < UNDO)
     hit = hit.mul(calm, axis=0).astype(bool)
-    sd = r.rolling(LOOKBACK, min_periods=LOOKBACK_MIN).std().shift(1)
-    hit &= (r.abs() >= Z_MIN * sd).fillna(False)
+    med = r.rolling(LOOKBACK, min_periods=LOOKBACK_MIN).median()
+    scale = 1.4826 * (r - med.shift(1)).abs().rolling(LOOKBACK, min_periods=LOOKBACK_MIN).median().shift(1)
+    hit &= ~(r.abs() < Z_MIN * scale)          # unknown scale: not excused
     if volume is not None:
         v = volume.reindex(index=r.index, columns=r.columns).astype(float)
         base = v.where(v > 0).rolling(LOOKBACK, min_periods=LOOKBACK_MIN).median().shift(1)
@@ -95,7 +100,8 @@ def stale_runs(close, market, volume=None):
             if v is not None:
                 before = v.loc[:idx[0]].iloc[:-1].tail(LOOKBACK)
                 base = before[before > 0].median() if (before > 0).sum() >= LOOKBACK_MIN else np.nan
-                if np.isfinite(base) and v.loc[idx].median() >= PINNED * base:
+                run = v.loc[idx]
+                if np.isfinite(base) and run.median() >= PINNED * base and run.nunique() == len(run):
                     continue
             moved = mret.reindex(idx[1:]).sum()
             if moved > 0:

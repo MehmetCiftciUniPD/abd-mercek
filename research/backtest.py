@@ -158,7 +158,8 @@ def check_departed(px, cols, names, removed_on, spy, lookup=price_checks.recorde
             if len(after):
                 d.loc[d.index > after[0], c] = np.nan
     frame = pd.concat([d, spy.rename('SPY').reindex(d.index)], axis=1)
-    vol = volume.reindex(index=frame.index, columns=frame.columns) if volume is not None else None
+    # share volume: traded value / close, so a bad close does not inflate the volume test
+    vol = (volume.reindex(index=frame.index, columns=frame.columns) / frame) if volume is not None else None
     flags, _ = price_checks.find(frame, volume=vol)
     flags.pop('SPY', None)
     jumps = [t for t, items in flags.items() if any(x['kind'] == 'split_like' for x in items)]

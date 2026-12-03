@@ -22,11 +22,14 @@ def test_next_session_is_the_first_session_after_the_month_end():
 def test_next_session_does_not_see_a_jump_two_sessions_later_and_keeps_gaps():
     px = _px()
     px.loc['2024-02-02', 'A'] = 1e6            # a jump the day after the entry session
-    px.loc['2024-03-01', 'B'] = np.nan         # no price on the entry session: unknown, not filled
+    px.loc['2024-03-01', 'B'] = np.nan         # no price on the entry session: the next close it trades at
+    px.loc['2024-03-04', 'B'] = 51.0
+    px.loc['2024-04-01':'2024-04-08', 'A'] = np.nan   # no price for six sessions: unknown, never an earlier close
     labels = px.resample('ME').last().index
     e = execution.next_session(px, labels)
     assert e.loc['2024-01-31', 'A'] == px.loc['2024-02-01', 'A']
-    assert np.isnan(e.loc['2024-02-29', 'B'])
+    assert e.loc['2024-02-29', 'B'] == 51.0
+    assert np.isnan(e.loc['2024-03-31', 'A'])
 
 
 def test_adv_uses_only_volume_up_to_the_decision_date():

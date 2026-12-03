@@ -107,9 +107,36 @@ def test_spike_on_a_volatile_share_or_heavy_volume_is_real():
     found, _ = pc.find(c)
     assert 'W' not in found and found['C'][0]['kind'] == 'spike'
     vol = pd.DataFrame(1e6, index=c.index, columns=c.columns)
-    vol.iloc[70, vol.columns.get_loc('C')] = 8e6                      # heavy trading that day: a real move
+    vol.iloc[70, vol.columns.get_loc('C')] = 8e6                      # heavy trading (8x) that day: a real move
     found, _ = pc.find(c, volume=vol)
     assert 'C' not in found
-    vol.iloc[70, vol.columns.get_loc('C')] = 1.2e6                    # ordinary volume: still a bad print
+    vol.iloc[70, vol.columns.get_loc('C')] = 3.5e6                    # quarterly-expiry volume (3.5x): still a bad print
     found, _ = pc.find(c, volume=vol)
     assert found['C'][0]['kind'] == 'spike'
+
+
+def test_second_bad_print_and_new_listing_are_flagged():
+    a = walk(120, 21)
+    a[60] = a[59] * 1.40                       # first bad print
+    a[75] = a[74] * 1.30                       # a second one 15 sessions later must not hide behind it
+    b = np.full(120, np.nan)
+    b[110:] = walk(10, 22)                     # listed ten sessions ago: scale unknown, still checked
+    b[114] = b[113] * 1.35
+    found, _ = pc.find(frame(A=a, B=b, SPY=walk(120, 23)))
+    assert [x['d'] for x in found['A'] if x['kind'] == 'spike'] == [frame(A=a).index[60].date().isoformat(), frame(A=a).index[75].date().isoformat()]
+    assert found['B'][0]['kind'] == 'spike'
+
+
+def test_pinned_price_needs_real_varying_volume():
+    a = walk(100, 31)
+    a[80:90] = a[80]                           # ten identical closes while SPY moves
+    c = frame(A=a, SPY=walk(100, 32))
+    vol = pd.DataFrame(1e6, index=c.index, columns=c.columns) * (1 + 0.1 * np.random.default_rng(3).random((100, 2)))
+    found, _ = pc.find(c, volume=vol)          # traded at about the usual volume: a takeover price, kept
+    assert 'A' not in found
+    v2 = vol.copy(); v2.iloc[80:90, 0] = 9e5   # the same volume repeated every day: a duplicated row
+    found, _ = pc.find(c, volume=v2)
+    assert found['A'][0]['kind'] == 'stale'
+    v3 = vol.copy(); v3.iloc[80:90, 0] *= 0.3  # thin trading: carried forward
+    found, _ = pc.find(c, volume=v3)
+    assert found['A'][0]['kind'] == 'stale'

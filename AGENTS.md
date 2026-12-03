@@ -18,8 +18,8 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   `risk.py` → `membership.py` → `backtest.py` → `pairs.py` → `earnings.py` → `options.py` → `providers.py` →
   `scorecard.py` → `ai-analyses.py` → `health.py` → `site.py`. `risk.py`, `backtest.py`, `pairs.py`
   ve `earnings.py` günlük kapanışları `.cache/close.pkl` dosyasından okur (`prices.py` yazar).
-- Fiyat denetimi: `prices.py` her indirmede `price_checks.py` ile tek günlük geri dönen sıçramayı (hissenin kendi oynaklığına göre aşırı ve hacimsiz olanı;
-  yoğun hacimli gidip gelme gerçek haberdir), düzeltilmemiş
+- Fiyat denetimi: `prices.py` her indirmede `price_checks.py` ile tek günlük geri dönen sıçramayı (hissenin kendi oynaklığına göre aşırı ve hacmi normalin 5 katının
+  altında olanı; çok yoğun hacimli gidip gelme gerçek haberdir), düzeltilmemiş
   bölünmeye benzeyen sıçramayı ve SPY hareket ederken donmuş kapanışları (bekleyen satın alma fiyatında hacimle işlem görenler hariç) işaretler (`price-anomalies.json`);
   işaretli hissenin serisi son işaretten sonra başlar ve `.cache/close.pkl` bu kırpılmış seriyi tutar. Doldurma yok.
 - Mali tablo sürümleri: `fundamentals.py` her dönemi `vintages.py` ile yalnızca eklenen bir depoya yazar
