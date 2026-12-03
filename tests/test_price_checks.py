@@ -95,3 +95,21 @@ def test_unrecorded_split_like_jump_is_not_cut(tmp_path, monkeypatch):
     assert t['A'].equals(c['A'])
     doc = __import__('json').loads((tmp_path / 'price-anomalies.json').read_text())
     assert doc['companies']['A']['cut'] is False
+
+
+def test_spike_on_a_volatile_share_or_heavy_volume_is_real():
+    rng = np.random.default_rng(11)
+    wild = 100 * np.exp(np.cumsum(0.07 * rng.standard_normal(90)))   # 7% daily moves, like a small-cap biotech
+    wild[70] = wild[69] * 1.30                                        # +30% and back: only ~4 sd for this share
+    calm = walk(90, 12)
+    calm[70] = calm[69] * 1.30                                        # the same move on a 1% share: a bad print
+    c = frame(W=wild, C=calm, SPY=walk(90, 13))
+    found, _ = pc.find(c)
+    assert 'W' not in found and found['C'][0]['kind'] == 'spike'
+    vol = pd.DataFrame(1e6, index=c.index, columns=c.columns)
+    vol.iloc[70, vol.columns.get_loc('C')] = 8e6                      # heavy trading that day: a real move
+    found, _ = pc.find(c, volume=vol)
+    assert 'C' not in found
+    vol.iloc[70, vol.columns.get_loc('C')] = 1.2e6                    # ordinary volume: still a bad print
+    found, _ = pc.find(c, volume=vol)
+    assert found['C'][0]['kind'] == 'spike'

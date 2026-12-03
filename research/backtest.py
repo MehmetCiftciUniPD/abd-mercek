@@ -140,7 +140,7 @@ def foreign_series(px, names, removed_on, current, start, min_obs=20):
     return sorted(out)
 
 
-def check_departed(px, cols, names, removed_on, spy, lookup=price_checks.recorded_splits):
+def check_departed(px, cols, names, removed_on, spy, lookup=price_checks.recorded_splits, volume=None):
     """Departed names' daily series run through price_checks (the current members' cache already is, in prices.py).
     Only the membership window counts. A name is a member at month end t only when t is before its removal date, so
     the last close a holding needs is the removal month's last close; the check sees the series up to the first
@@ -158,11 +158,12 @@ def check_departed(px, cols, names, removed_on, spy, lookup=price_checks.recorde
             if len(after):
                 d.loc[d.index > after[0], c] = np.nan
     frame = pd.concat([d, spy.rename('SPY').reindex(d.index)], axis=1)
-    flags, _ = price_checks.find(frame)
+    vol = volume.reindex(index=frame.index, columns=frame.columns) if volume is not None else None
+    flags, _ = price_checks.find(frame, volume=vol)
     flags.pop('SPY', None)
     jumps = [t for t, items in flags.items() if any(x['kind'] == 'split_like' for x in items)]
     if jumps:
-        flags, _ = price_checks.find(frame, lookup(jumps))
+        flags, _ = price_checks.find(frame, lookup(jumps), vol)
         flags.pop('SPY', None)
     starts = price_checks.since(flags, d.index)
     out = px.copy()
@@ -297,7 +298,8 @@ def main():
     removed_on = {c['removed']: c['date'] for c in (record or {}).get('changes', []) if c.get('removed') and not c.get('rename')}
     reused = foreign_series(px_all[[c for c in px_all.columns if c in names]], names, removed_on, set(members), px_all.index[0])
     px = px_all.loc[px_all.index >= close.index[0], [c for c in px_all.columns if c in names and c not in reused]]   # same window as the main cache
-    px, departed_checks = check_departed(px, [c for c in px.columns if c not in close.columns], names, removed_on, close['SPY'])
+    dep_vol = pd.read_pickle(membership.DEPARTED_VOLUME) if membership.DEPARTED_VOLUME.exists() else None
+    px, departed_checks = check_departed(px, [c for c in px.columns if c not in close.columns], names, removed_on, close['SPY'], volume=dep_vol)
     daily = px.pct_change(fill_method=None)
     me = px.resample('ME').last()
     me = me[me.index <= close.index[-1]]

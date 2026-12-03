@@ -100,7 +100,7 @@ def main():
     syms = [m['yahoo'] for m in members]
     close, volume = download(syms + list(BENCH), args.period)
     CACHE.mkdir(parents=True, exist_ok=True)
-    close = price_checks.check(close)   # flags bad stretches, writes price-anomalies.json, starts each flagged series after them
+    close = price_checks.check(close, volume=volume)   # flags bad stretches, writes price-anomalies.json, starts each flagged series after them
     close.to_pickle(CLOSE)  # daily closes for every later script
     # traded value per day on the kept (trimmed) closes only, for liquidity known at a past decision date
     (close * volume.reindex(index=close.index, columns=close.columns)).astype('float32').to_pickle(DOLLAR_VOLUME)

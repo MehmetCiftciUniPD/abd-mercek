@@ -3,15 +3,20 @@
 US exchanges have no daily price limit, so BIST's rule (a move beyond the limit) does not apply.
 Large moves on news are real. These patterns are not, or need a look:
   spike       a one-day move of at least 20% that the next close undoes to within 5% of the close
-              before it, while SPY moved less than 5% on both days: a bad print (a real one-day
-              reversal of that size without a market-wide swing is very rare in large caps)
+              before it, while SPY moved less than 5% on both days, that is also extreme for the share
+              itself (at least 6 standard deviations of its daily returns over the 60 sessions before)
+              and did not trade heavily (volume under 3 times its median of the 60 sessions before):
+              a bad print. Volatile small caps make ±20% round trips on news, with heavy volume; those
+              are real (Nasdaq, 2026-12-03: 69 such moves, nearly all on 2-900 times normal volume)
   split_like  a move of at least 30% within 3% of a common split ratio (2:1, 3:1, 4:1, 5:1, 10:1 or
               the reverse) that the next close does not undo. When Yahoo records a split that day the
               series missed it and is cut there; without a record it may be a real ±50% move and is
               only reported
   stale       five or more consecutive identical closes while SPY moved: carried-forward prices
-              (often the history of an earlier, foreign listing); the shorter repeats that follow within
-              15 trading days belong to the same stretch
+              (often the history of an earlier, foreign listing, or days without a trade); the shorter
+              repeats that follow within 15 trading days belong to the same stretch. A run that traded
+              actively (median volume at least a quarter of the 60 sessions before it) is a price held
+              by a pending cash takeover, not carried forward, and is not flagged
 prices.py runs the checks on every download, writes data/price-anomalies.json
 (nasdaq-price-anomalies.json for MERCEK_UNIVERSE=nasdaq) and then trims: a flagged share's series
 starts after its last flagged day (on the day itself for a split-like jump, whose close is already
@@ -26,20 +31,33 @@ from common import CLOSE, envelope, now_iso, save
 
 SPIKE, UNDO = 0.20, 0.05
 MARKET_CALM = 0.05
+Z_MIN, HEAVY = 6.0, 3.0          # own-volatility and volume tests of a spike
+LOOKBACK, LOOKBACK_MIN = 60, 20
 SPLIT_MOVE, SPLIT_TOL = 0.30, 0.03
 RATIOS = (2, 3, 4, 5, 10, 1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 10)
 STALE_DAYS = 5
 TAIL = 15
+PINNED = 0.25                    # volume share above which an unchanged price is a pinned (traded) price
 
 
-def spikes(r, market):
+def spikes(r, market, volume=None):
     """{ticker: [(day, move, next move)]} for one-day moves the next close undoes, on days the market itself
-    moved less than MARKET_CALM both days (a whole-market swing such as 9 April 2025 is real)."""
+    moved less than MARKET_CALM both days (a whole-market swing such as 9 April 2025 is real), that are at
+    least Z_MIN standard deviations of the share's own returns over the LOOKBACK sessions before (unknown with
+    fewer than LOOKBACK_MIN: not flagged) and, when `volume` (shares or traded value, same shape) is given,
+    on a day whose volume is under HEAVY times its median of the LOOKBACK sessions before (heavy trading means
+    a real move; unknown volume does not block the flag)."""
     nxt = r.shift(-1)
     m = market.pct_change(fill_method=None).reindex(r.index)
     calm = (m.abs() < MARKET_CALM) & (m.shift(-1).abs() < MARKET_CALM)
     hit = (r.abs() >= SPIKE) & (np.sign(nxt) == -np.sign(r)) & (((1 + r) * (1 + nxt) - 1).abs() < UNDO)
     hit = hit.mul(calm, axis=0).astype(bool)
+    sd = r.rolling(LOOKBACK, min_periods=LOOKBACK_MIN).std().shift(1)
+    hit &= (r.abs() >= Z_MIN * sd).fillna(False)
+    if volume is not None:
+        v = volume.reindex(index=r.index, columns=r.columns).astype(float)
+        base = v.where(v > 0).rolling(LOOKBACK, min_periods=LOOKBACK_MIN).median().shift(1)
+        hit &= ~(v >= HEAVY * base).fillna(False)
     return {t: [(d, float(r.at[d, t]), float(nxt.at[d, t])) for d in r.index[hit[t]]] for t in r.columns if hit[t].any()}
 
 
@@ -54,12 +72,14 @@ def split_like(r):
     return {t: [(d, float(ratio.at[d, t])) for d in r.index[hit[t]]] for t in r.columns if hit[t].any()}
 
 
-def stale_runs(close, market):
+def stale_runs(close, market, volume=None):
     """{ticker: [(first day, last day, length, repeats after)]} for runs of at least STALE_DAYS identical closes
     while the market moved. Carried-forward history often goes on in shorter runs (two or three equal closes)
     after the last long one; the last run's end is extended through every further repeat that comes within
     TAIL trading days of the previous one (actively traded shares almost never close unchanged to the cent
-    on adjusted data), and the count of those repeats is reported."""
+    on adjusted data), and the count of those repeats is reported. With `volume`, a run whose median volume is
+    at least PINNED times the median of the LOOKBACK sessions before it traded at that price (a cash takeover
+    pending) and is skipped; unknown volume does not skip it."""
     out = {}
     mret = market.pct_change(fill_method=None).abs()
     for t in close.columns:
@@ -68,9 +88,15 @@ def stale_runs(close, market):
             continue
         same = s.diff() == 0
         group = (~same).cumsum()
+        v = volume[t].reindex(s.index).astype(float) if volume is not None and t in volume.columns else None
         for _, idx in s.groupby(group).groups.items():
             if len(idx) < STALE_DAYS:
                 continue
+            if v is not None:
+                before = v.loc[:idx[0]].iloc[:-1].tail(LOOKBACK)
+                base = before[before > 0].median() if (before > 0).sum() >= LOOKBACK_MIN else np.nan
+                if np.isfinite(base) and v.loc[idx].median() >= PINNED * base:
+                    continue
             moved = mret.reindex(idx[1:]).sum()
             if moved > 0:
                 out.setdefault(t, []).append([idx[0], idx[-1], len(idx), 0])
@@ -88,12 +114,13 @@ def day(d):
     return pd.Timestamp(d).date().isoformat()
 
 
-def find(close, splits=None):
+def find(close, splits=None, volume=None):
     """{ticker: [flag, ...]} sorted by date, and the counts per kind. `splits` ({ticker: set of ISO days on which
-    Yahoo records a split}) marks a split-like jump as recorded (True), not recorded (False) or unknown (None)."""
+    Yahoo records a split}) marks a split-like jump as recorded (True), not recorded (False) or unknown (None).
+    `volume` (same shape as close) lets the spike test skip heavily traded days."""
     market = close['SPY'] if 'SPY' in close.columns else close.mean(axis=1)
     r = close.pct_change(fill_method=None)
-    sp, sl, st = spikes(r, market), split_like(r), stale_runs(close, market)
+    sp, sl, st = spikes(r, market, volume), split_like(r), stale_runs(close, market, volume)
     companies = {}
     for t, items in sp.items():
         companies.setdefault(t, []).extend({'kind': 'spike', 'd': day(d), 'r': round(a, 4), 'next': round(b, 4)} for d, a, b in items)
@@ -153,14 +180,14 @@ def write(close, companies, counts, starts):
     as_of = day(close.index[-1])
     meta = envelope(as_of=as_of, sources=['Yahoo Finance düzeltilmiş günlük kapanışlar (prices.py)'],
                     coverage={'tickers': int(close.shape[1]), 'days': int(close.shape[0]), 'flaggedTickers': len(companies), **counts},
-                    methodology='price-checks@1',
+                    methodology='price-checks@2',
                     limitations=['ABD borsalarında günlük fiyat sınırı yok; büyük haber hareketleri gerçektir ve işaretlenmez.',
                                  'İşaretli hissenin serisi son işaretli günden sonra başlar; öncesi silinmez ama hiçbir hesapta kullanılmaz, doldurulmaz.'])
     save('price-anomalies.json', {
         **meta, 'generated': now_iso(), 'from': day(close.index[0]), 'to': as_of,
-        'rules': {'spike': f'|r| ≥ {SPIKE:.0%}, ertesi gün %{UNDO * 100:.0f} içinde geri döner',
+        'rules': {'spike': f'|r| ≥ {SPIKE:.0%}, ertesi gün %{UNDO * 100:.0f} içinde geri döner, hissenin önceki {LOOKBACK} gününün en az {Z_MIN:.0f} standart sapması, hacim önceki {LOOKBACK} günün ortancasının {HEAVY:.0f} katının altında',
                   'split_like': f'|r| ≥ {SPLIT_MOVE:.0%}, bölünme oranına %{SPLIT_TOL * 100:.0f} yakın, geri dönmez',
-                  'stale': f'en az {STALE_DAYS} aynı kapanış, SPY hareket ederken; ardından {TAIL} işlem günü içinde gelen kısa tekrarlar dahil'},
+                  'stale': f'en az {STALE_DAYS} aynı kapanış, SPY hareket ederken; ardından {TAIL} işlem günü içinde gelen kısa tekrarlar dahil; hacmi önceki {LOOKBACK} günün ortancasının %{PINNED * 100:.0f} kadarını aşan seri (bekleyen nakit satın alma fiyatında işlem) sayılmaz'},
         'rule': 'işaretli hissenin serisi son işaretli günden sonra başlar (prices.py); Yahoo kaydı olmayan bölünme benzeri sıçrama yalnızca raporlanır',
         'companies': {t: ({'cut': True, 'since': day(starts[t]) if starts[t] is not None else None} if t in starts else {'cut': False})
                       | {'flags': items} for t, items in companies.items()}})
@@ -180,12 +207,12 @@ def recorded_splits(tickers):
     return out
 
 
-def check(close, lookup=recorded_splits):
+def check(close, lookup=recorded_splits, volume=None):
     """Flags, writes the file and returns the trimmed frame (prices.py)."""
-    companies, counts = find(close)
+    companies, counts = find(close, volume=volume)
     jumps = [t for t, items in companies.items() if any(x['kind'] == 'split_like' for x in items)]
     if jumps:
-        companies, counts = find(close, lookup(jumps))
+        companies, counts = find(close, lookup(jumps), volume)
     starts = since(companies, close.index)
     write(close, companies, counts, starts)
     print(f"fiyat denetimi: {counts}, işaretli {len(companies)} hisse: " +
