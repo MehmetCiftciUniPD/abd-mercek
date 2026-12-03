@@ -9,7 +9,7 @@ import contract
 DATA = Path(__file__).resolve().parents[1] / 'data'
 # Outputs whose producers write the contract keys.
 FILES = {'bist': ['event-study', 'screens', 'quant', 'signal-lab', 'validation-report', 'data-confidence', 'health', 'price-anomalies', 'panel', 'market-latest', 'price-history', 'benchmarks',
-                  'statement-registry', 'liquidity', 'splits', 'share-history', 'history', 'market-events', 'insider-trades', 'buybacks',
+                  'statement-registry', 'liquidity', 'splits', 'share-history', 'history', 'market-events', 'insider-trades', 'buybacks', 'macro-lp',
                   'broker-scorecard', 'daily-summary', 'foreign-flows', 'foreign-ratios', 'foreks-reports', 'fund-holdings',
                   'fund-transfers', 'kap-universe', 'live', 'scorecard', 'smc-summary', 'spk-actions', 'statement-updates', 'takas'],
          'abd': ['backtest', 'pairs', 'membership', 'health', 'confidence', 'prices', 'price-history', 'earnings', 'factors', 'fundamentals',
@@ -49,7 +49,7 @@ def test_kap_id():
 
 RESEARCH = Path(__file__).resolve().parents[1] / 'research'
 PRODUCERS = {'bist': ['event-study', 'screens', 'quant', 'signal-lab', 'validate-sources', 'health', 'price_checks', 'panel', 'prices', 'price-history',
-                      'statement-registry', 'daily-prices', 'share-history', 'statement_store', 'market-events', 'insider-trades', 'buybacks',
+                      'statement-registry', 'daily-prices', 'share-history', 'statement_store', 'market-events', 'insider-trades', 'buybacks', 'macro-lp',
                       'broker-scorecard', 'daily-summary', 'foreign-flows', 'foreign-ratios', 'foreks-reports', 'fund-holdings',
                       'insiders', 'kap-universe', 'live', 'scorecard', 'smc', 'spk-bulletins', 'statement-update', 'takas'],
              'abd': ['backtest', 'pairs', 'membership', 'health', 'confidence', 'prices', 'earnings', 'factors', 'fundamentals', 'macro',
