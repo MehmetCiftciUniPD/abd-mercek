@@ -8,13 +8,14 @@ repository: `MehmetCiftciUniPD/bist-mercek` → `docs/AUDIT.md`,
 |---|---|---|
 | A1 | Second-source price comparison reported `ok` when nothing was compared. | fixed (`doğrulanmadı`), test |
 | A2 | Statement freshness measured collection time, not the reporting period. | fixed (new reporting-period check; median latest quarter 60 days old, 0 older than 180), test |
-| A3 | SEC Form 4 / 13F empty: repository variable `SEC_USER_AGENT` not set. | owner action; health says `yapılandırma gerekli` |
-| A4 | `research/backtest.py:81` fills a missing next-month return with 0. | confirmed, open |
-| A5 | Backtests use today's S&P 500 members (survivorship). | confirmed limitation (warned on site), open |
-| A6 | Pairs: 1,453 tests at 5% without FDR; hedge ratio and z-history on the same window. | confirmed, open |
-| A7 | Yahoo fundamentals not reconciled with SEC Company Facts. | suspected, open |
+| A3 | SEC Form 4 / 13F empty: repository variable `SEC_USER_AGENT` not set. | owner action: `gh secret set SEC_USER_AGENT` (the workflow reads the secret, falling back to the variable); health says `yapılandırma gerekli` |
+| A4 | `research/backtest.py:81` fills a missing next-month return with 0. | **fixed** (2026-11-30, rollback 20261130-142716): a missing next-month return is no longer counted as 0%; it is reported (0 cases today) |
+| A5 | Backtests use today's S&P 500 members (survivorship). | **fixed** (2026-11-30): point-in-time membership (`membership.py`); each month uses that date's members, 94 of 167 departed names priced, unpriced ones listed, so the bias is reduced, not removed (warning stays on the site); today's-members result kept only as a comparison. Departed series are also price-checked on their membership window (20261203-124111) |
+| A6 | Pairs: 1,453 tests at 5% without FDR; hedge ratio and z-history on the same window. | **fixed**: MacKinnon p, BH q over all tests, out-of-sample re-test with next-close fills, hedge-ratio stability (`pairs@3`) |
+| A7 | Yahoo fundamentals not reconciled with SEC Company Facts. | blocked: needs `SEC_USER_AGENT` (SEC Company Facts) |
 | A8 | History-free `data` branch keeps no statement vintages. | by design; point-in-time store open |
 | A9 | No tests. | fixed: `tests/`, `.github/workflows/tests.yml` |
+| A10 | No check of the Yahoo daily series for data errors (no price limit to test against). | **fixed** (`price_checks.py`, 20261203-122759): spikes, split-like jumps (cut only with a Yahoo split record), frozen closes; SW and FERG start at their NYSE listing |
 
 Owner action for A3: Settings → Secrets and variables → Actions → **Secrets** (preferred: masked in the
 public logs) or Variables → `SEC_USER_AGENT` = an application name and a contact e-mail (SEC fair-access
