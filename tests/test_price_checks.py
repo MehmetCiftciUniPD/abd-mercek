@@ -61,5 +61,37 @@ def test_split_like_keeps_its_day_and_short_runs_pass():
     b[20:23] = b[20]               # three identical closes: below the five-day rule
     c = frame(A=a, B=b, SPY=walk(60, 11))
     found, _ = pc.find(c)
+    assert pc.since(found, c.index) == {}                      # no split record known: reported, not cut
+    found, _ = pc.find(c, {'A': {c.index[45].date().isoformat()}})
     assert pc.since(found, c.index) == {'A': c.index[45]}
     assert 'B' not in found
+
+
+def test_stale_tail_extends_to_listing():
+    a = walk(80, 12)
+    a[10:17] = a[10]               # long run
+    a[20:22] = a[20]               # short repeats that follow (two, then three equal closes)
+    a[27:30] = a[27]
+    a[60:62] = a[60]               # a lone repeat far later is not part of the stretch
+    c = frame(A=a, SPY=walk(80, 13))
+    found, _ = pc.find(c)
+    x = found['A'][0]
+    assert x['to'] == c.index[29].date().isoformat() and x['repeatsAfter'] == 3
+    assert pc.since(found, c.index)['A'] == c.index[30]
+
+
+def test_unrecorded_split_like_jump_is_not_cut(tmp_path, monkeypatch):
+    a = walk(300, 14)
+    a[200:] *= 0.5                 # a real -50% crash looks like a 1:2 ratio
+    c = frame(A=a, SPY=walk(300, 15))
+    found, _ = pc.find(c, {'A': set()})
+    assert found['A'][0]['recorded'] is False and pc.since(found, c.index) == {}
+    found, _ = pc.find(c)          # lookup failed: unknown, not cut either
+    assert found['A'][0]['recorded'] is None and pc.since(found, c.index) == {}
+    found, _ = pc.find(c, {'A': {c.index[200].date().isoformat()}})
+    assert pc.since(found, c.index) == {'A': c.index[200]}
+    monkeypatch.setattr(pc, 'save', lambda name, obj: (tmp_path / name).write_text(__import__('json').dumps(obj)))
+    t = pc.check(c, lookup=lambda ts: {'A': set()})
+    assert t['A'].equals(c['A'])
+    doc = __import__('json').loads((tmp_path / 'price-anomalies.json').read_text())
+    assert doc['companies']['A']['cut'] is False
