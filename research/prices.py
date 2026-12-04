@@ -92,6 +92,35 @@ def weekly(s):
     return {'d': [d.date().isoformat() for d in w.index], 'c': [round(float(x), 2) for x in w.values]}
 
 
+KEEP_RATIO = 0.5    # Yahoo returned less than this share of a series' previous history: keep the previous one
+KEEP_MIN = 250      # only series with at least this many previous closes
+SPLICE_TOL = 0.01   # new closes are appended when the last common day agrees within 1%
+
+
+def keep_history(new, old):
+    """`new` with the previous run's (already checked) series restored where Yahoo dropped most of a history
+    (2026-12-04: AES and TECH, current members, came back with one close). New closes after the previous
+    series' end are appended only when the last day both have agrees within SPLICE_TOL (adjusted prices are
+    rescaled after a dividend or split); otherwise the series stays at its last known close, never filled.
+    Returns (closes, kept), kept = [{ticker, previous, returned, last, appended}]."""
+    if old is None or old.empty:
+        return new, []
+    out, kept = new.copy(), []
+    for c in [c for c in new.columns if c in old.columns]:
+        o, n = old[c].dropna(), new[c].dropna()
+        if len(o) < KEEP_MIN or len(n) >= KEEP_RATIO * len(o):
+            continue
+        o = o[o.index >= new.index[0]]
+        common = o.index.intersection(n.index)
+        appended = bool(len(common)) and bool(abs(n[common[-1]] / o[common[-1]] - 1) <= SPLICE_TOL)
+        series = pd.concat([o, n[n.index > o.index[-1]]]) if appended else o
+        out = out.reindex(out.index.union(series.index))
+        out[c] = series.reindex(out.index)
+        kept.append({'ticker': c, 'previous': int(len(o)), 'returned': int(len(n)),
+                     'last': series.index[-1].date().isoformat(), 'appended': appended})
+    return out, kept
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--period', default='6y')
@@ -101,6 +130,9 @@ def main():
     close, volume = download(syms + list(BENCH), args.period)
     CACHE.mkdir(parents=True, exist_ok=True)
     close = price_checks.check(close, volume=volume)   # flags bad stretches, writes price-anomalies.json, starts each flagged series after them
+    # a history Yahoo dropped is kept from the previous run (already checked); see keep_history
+    close, kept = keep_history(close, pd.read_pickle(CLOSE) if CLOSE.exists() else None)
+    volume = volume.reindex(index=close.index)
     close.to_pickle(CLOSE)  # daily closes for every later script
     # traded value per day on the kept (trimmed) closes only, for liquidity known at a past decision date
     (close * volume.reindex(index=close.index, columns=close.columns)).astype('float32').to_pickle(DOLLAR_VOLUME)
@@ -136,7 +168,7 @@ def main():
                            validation='passed' if len(out) >= 0.9 * (len(out) + len(gaps)) else 'partial',
                            limitations=['Bölünme ve temettüye göre düzeltilmiş kapanış (Yahoo); gecikmeli, gün sonu.']), **meta}
     save('prices.json', {**meta, 'companies': out, 'benchmarks': {k: {x: y for x, y in v.items() if x != 'weekly'} for k, v in bench.items()},
-                         'sectorEtf': SECTOR_ETF, 'gaps': gaps})
+                         'sectorEtf': SECTOR_ETF, 'gaps': gaps, 'historyKept': kept})
     save('price-history.json', {**meta, 'companies': hist, 'benchmarks': {k: {'label': v['label'], **v['weekly']} for k, v in bench.items()}})
     print(f"{len(out)} priced, {len(gaps)} gaps, as of {meta['asOf']}")
 

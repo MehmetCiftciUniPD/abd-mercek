@@ -22,6 +22,8 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   altında olanı; çok yoğun hacimli gidip gelme gerçek haberdir), düzeltilmemiş
   bölünmeye benzeyen sıçramayı ve SPY hareket ederken donmuş kapanışları (bekleyen satın alma fiyatında hacimle işlem görenler hariç) işaretler (`price-anomalies.json`);
   işaretli hissenin serisi son işaretten sonra başlar ve `.cache/close.pkl` bu kırpılmış seriyi tutar. Doldurma yok.
+  Yahoo bir hissenin geçmişinin yarısından fazlasını düşürürse (`prices.keep_history`) önceki çalışmanın serisi korunur; yeni kapanışlar
+  yalnızca son ortak gün %1 içinde tutuyorsa eklenir, yoksa seri son bilinen kapanışta kalır (`prices.json` → `historyKept`).
 - Mali tablo sürümleri: `fundamentals.py` her dönemi `vintages.py` ile yalnızca eklenen bir depoya yazar
   (`statement-vintages.json`; düzeltmeler ve Yahoo'nun bıraktığı dönemler kalır, sürüm tarihi alındığı gündür).
   Depo bir önceki çalışmada varken bulunamazsa yeniden başlatılmaz, adım hata verir; `data-branch.sh push`
