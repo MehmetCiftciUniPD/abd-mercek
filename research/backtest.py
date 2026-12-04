@@ -20,9 +20,11 @@ download start) is another security under a reused symbol (e.g. SBNY, INFO, ANSS
 dropped. Names whose series holds only a quote or two (Yahoo deleted the history) are therefore
 listed as unpriced with the acquired names.
 
-Missing returns: a holding whose next-month return is unknown (a data gap, or a
-company that left the market during the month) is not counted as 0%. Its weight
-is spread over the holdings with a known return, and the number of such
+Delisting returns: a share whose prices end between two trade sessions (an acquisition or
+delisting during the month) exits at its last close (`execution.delisting_exit`), so the month
+counts its return up to the last trade; a halt (prices resume later) is not a delisting.
+Missing returns: a holding whose next-month return is still unknown (a data gap) is not counted
+as 0%. Its weight is spread over the holdings with a known return, and the number of such
 position-months is reported per strategy (`missingReturns`).
 Cash earns the 3-month Treasury yield (FRED DGS3MO).
 """
@@ -305,7 +307,8 @@ def main():
     me = px.resample('ME').last()
     me = me[me.index <= close.index[-1]]
     # trades happen at the close of the session after each month end; a month end with no later session yet is dropped
-    entry = execution.next_session(px, me.index)
+    # a share whose prices end between two trade sessions (acquisition, delisting) exits at its last close
+    entry = execution.delisting_exit(px, me.index, execution.next_session(px, me.index))
     spy_entry = execution.next_session(close[['SPY']], me.index)['SPY']
     keep = spy_entry.last_valid_index()
     me, entry, spy_entry = me.loc[:keep], entry.loc[:keep], spy_entry.loc[:keep]
@@ -389,7 +392,7 @@ def main():
     meta = contract.envelope('US', as_of=idx[-1].date(), sources=['Yahoo Finance (yfinance)', 'Wikipedia S&P 500 değişiklik tablosu', 'FRED DGS3MO'],
                              coverage={'months': len(idx), 'coverageMean': round(float(np.mean(cov)), 3), 'unpricedFormerMembers': len(unpriced),
                                        'reusedTickers': len(reused), 'departedPriceFlags': len(departed_checks)},
-                             validation='passed' if record and min(cov) >= 0.9 else 'partial', methodology='backtest@6',
+                             validation='passed' if record and min(cov) >= 0.9 else 'partial', methodology='backtest@7',
                              limitations=['Fiyatı olmayan eski üyeler dışarıda (hayatta kalanlar yanlılığı azaldı ama kalkmadı).',
                                           'Yalnızca fiyata dayalı kurallar; maliyetler varsayımdır (düşük/temel/yüksek senaryo), gerçekleşmiş işlem maliyeti değildir.'])
     save('backtest.json', {**meta, 'generated': now_iso(), 'dates': [d.date().isoformat() for d in idx], 'start': idx[0].date().isoformat(),

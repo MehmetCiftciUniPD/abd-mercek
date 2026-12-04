@@ -25,6 +25,7 @@ import pandas as pd
 
 ENTRY_LAG = 1
 ENTRY_WAIT = 5        # sessions a trade may wait for a share without a price on the entry session
+DELIST_CONFIRM = 21   # sessions without a price, up to the end of the data, before a series counts as ended
 SCENARIOS = {'low': 0.0003, 'base': 0.001, 'high': 0.0025}
 PARTICIPATION = 0.10
 ADV_DAYS = 60
@@ -52,6 +53,33 @@ def next_session(px, labels, lag=ENTRY_LAG, wait=ENTRY_WAIT):
         pos = days.get_loc(d) + lag
         if pos < len(days):
             out.loc[label] = px.iloc[pos].to_numpy()
+    return out
+
+
+def delisting_exit(px, labels, entry, lag=ENTRY_LAG):
+    """`entry` (next_session prices) with a delisting exit: for the first label whose trade session comes after
+    a share's last price (an acquisition or delisting between two rebalances), the share's last close instead
+    of NaN, so a holding's final month counts its return up to the last trade instead of being left out.
+    A halt or a gap (later prices exist) stays NaN. The last close stands in for the cash a holder got: close
+    to the deal price for an acquisition, higher than the recovery in a failure (Shumway 1997). A series that
+    stops within DELIST_CONFIRM sessions of the end of the data may be a halt: left unknown until it is older."""
+    days = px.index
+    last = days.to_series().groupby(days.to_period('M')).max()
+    sessions = []
+    for label in labels:
+        d = last.get(label.to_period('M'))
+        pos = days.get_loc(d) + lag if d is not None else None
+        sessions.append(days[pos] if pos is not None and pos < len(days) else None)
+    out = entry.copy()
+    for c in px.columns:
+        end = px[c].last_valid_index()
+        if end is None or days.get_loc(end) > len(days) - 1 - DELIST_CONFIRM:
+            continue
+        for label, s in zip(labels, sessions):
+            if s is not None and s > end:
+                if pd.isna(out.at[label, c]):
+                    out.at[label, c] = px.at[end, c]
+                break
     return out
 
 

@@ -11,6 +11,7 @@ Master status: `bist-mercek/docs/IMPLEMENTATION_STATUS.md`.
 | Test CI | Implemented; runs on push | `.github/workflows/tests.yml` |
 | Pairs: MacKinnon p, BH q over 717 tests (0 pass), out-of-sample re-test, rolling z history | Deployed and verified 2026-11-30 | rollback 20261130-142716 |
 | Backtest: missing next-month return not counted as 0% (0 cases today) | Deployed | same |
+| Backtest: delisting return (`execution.delisting_exit`): a share whose prices end between two trade sessions exits at its last close instead of being left out of that month; halts stay unknown, and a series counts as ended only 21 sessions after its last price (backtest@7). No case in the 2026-12-04 cache (results identical): acquired names such as EA have no Yahoo history while a member and stay in the unpriced list | Tested with fixtures; deployed 2026-12-04 | `tests/test_execution.py` |
 | Reversible releases (`research/release.sh`, data branch backup) | Verified | `docs/ROLLBACK.md` |
 | Browser smoke test (every tab, company file, failed request) in CI, daily workflow and release; `#SYMBOL` opens on an open page | Deployed; live smoke test passed | rollback 20261130-153924 |
 | Point-in-time S&P 500 membership (`research/membership.py`): today's members by addition date + Wikipedia's dated changes (revision 1368675864, last with the table) + names removed after it; renames are not departures | Tested (`tests/test_membership.py`); ~505 members at every month end | rollback 20261130-210507 |
