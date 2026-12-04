@@ -95,28 +95,37 @@ def weekly(s):
 KEEP_RATIO = 0.5    # Yahoo returned less than this share of a series' previous history: keep the previous one
 KEEP_MIN = 250      # only series with at least this many previous closes
 SPLICE_TOL = 0.01   # new closes are appended when the last common day agrees within 1%
+MAX_STALE = 10      # a kept series that cannot be extended is dropped after this many later sessions
 
 
-def keep_history(new, old):
-    """`new` with the previous run's (already checked) series restored where Yahoo dropped most of a history
-    (2026-12-04: AES and TECH, current members, came back with one close). New closes after the previous
-    series' end are appended only when the last day both have agrees within SPLICE_TOL (adjusted prices are
-    rescaled after a dividend or split); otherwise the series stays at its last known close, never filled.
+def keep_history(new, old, returned=None):
+    """`new` (price-checked closes) with the previous run's checked series restored where Yahoo dropped most
+    of a history (2026-12-04: AES and TECH, current members, came back with one close).
+    - The drop is judged on `returned`, the raw download's closes per ticker (before price_checks), and a
+      ticker price_checks cut in this run (new.attrs['trimmed']) is never restored: a cut is not a Yahoo drop.
+    - New closes after the previous series' end are appended only when the last day both have agrees within
+      SPLICE_TOL (adjusted prices are rescaled after a dividend or split).
+    - Otherwise the series stays at its last known close, never filled, for at most MAX_STALE later sessions;
+      after that it is left as Yahoo returned it (a gap in prices.json).
     Returns (closes, kept), kept = [{ticker, previous, returned, last, appended}]."""
     if old is None or old.empty:
         return new, []
+    cut = new.attrs.get('trimmed') or {}
     out, kept = new.copy(), []
-    for c in [c for c in new.columns if c in old.columns]:
+    for c in [c for c in new.columns if c in old.columns and c not in cut]:
         o, n = old[c].dropna(), new[c].dropna()
-        if len(o) < KEEP_MIN or len(n) >= KEEP_RATIO * len(o):
+        got = int(returned[c]) if returned is not None and c in returned else len(n)
+        if len(o) < KEEP_MIN or got >= KEEP_RATIO * len(o):
             continue
         o = o[o.index >= new.index[0]]
         common = o.index.intersection(n.index)
         appended = bool(len(common)) and bool(abs(n[common[-1]] / o[common[-1]] - 1) <= SPLICE_TOL)
+        if not appended and int((new.index > o.index[-1]).sum()) > MAX_STALE:
+            continue
         series = pd.concat([o, n[n.index > o.index[-1]]]) if appended else o
         out = out.reindex(out.index.union(series.index))
         out[c] = series.reindex(out.index)
-        kept.append({'ticker': c, 'previous': int(len(o)), 'returned': int(len(n)),
+        kept.append({'ticker': c, 'previous': int(len(o)), 'returned': got,
                      'last': series.index[-1].date().isoformat(), 'appended': appended})
     return out, kept
 
@@ -129,9 +138,10 @@ def main():
     syms = [m['yahoo'] for m in members]
     close, volume = download(syms + list(BENCH), args.period)
     CACHE.mkdir(parents=True, exist_ok=True)
+    returned = close.notna().sum()   # raw closes per ticker, before the price checks cut anything
     close = price_checks.check(close, volume=volume)   # flags bad stretches, writes price-anomalies.json, starts each flagged series after them
     # a history Yahoo dropped is kept from the previous run (already checked); see keep_history
-    close, kept = keep_history(close, pd.read_pickle(CLOSE) if CLOSE.exists() else None)
+    close, kept = keep_history(close, pd.read_pickle(CLOSE) if CLOSE.exists() else None, returned)
     volume = volume.reindex(index=close.index)
     close.to_pickle(CLOSE)  # daily closes for every later script
     # traded value per day on the kept (trimmed) closes only, for liquidity known at a past decision date

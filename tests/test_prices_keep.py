@@ -34,3 +34,27 @@ def test_short_previous_series_and_first_run_are_left_alone():
     out, kept = prices.keep_history(new, old.iloc[-100:])     # fewer than KEEP_MIN previous closes
     assert kept == [] and out.equals(new)
     assert prices.keep_history(new, None) == (new, [])
+
+
+def test_a_series_cut_by_the_price_checks_is_not_restored():
+    old, new, days = frames()
+    raw = new.copy()
+    raw['A'] = list(old['A']) + [old['A'].iloc[-1]]            # Yahoo returned the full history ...
+    new = raw.copy()
+    new.loc[new.index < days[399], 'A'] = np.nan                # ... and price_checks cut it before the last day
+    new.attrs['trimmed'] = {'A': days[399].date().isoformat()}
+    out, kept = prices.keep_history(new, old, raw.notna().sum())
+    assert kept == [] and out['A'].equals(new['A'])
+    del new.attrs['trimmed']                                    # judged on the raw count too: still not a drop
+    assert prices.keep_history(new, old, raw.notna().sum())[1] == []
+
+
+def test_a_kept_series_that_cannot_be_extended_expires():
+    old, new, days = frames()
+    new.loc[days[-1], 'A'] = 99.0                               # only a later close: no common day
+    assert prices.keep_history(new, old)[1][0]['appended'] is False   # 1 later session: kept
+    _, fresh, _ = frames()
+    longer = fresh.reindex(pd.bdate_range(days[0], periods=400 + prices.MAX_STALE))
+    longer.loc[longer.index[-1], 'A'] = 99.0
+    out, kept = prices.keep_history(longer, old)
+    assert kept == [] and out['A'].dropna().tolist() == [99.0]
