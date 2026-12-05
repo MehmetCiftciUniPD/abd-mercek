@@ -55,3 +55,13 @@ def test_pairs_rolling_z_uses_only_past_prices():
     changed = dict(pairs.rolling_z(a2, b, idx))
     last = max(full)
     assert all(full[d] == changed[d] for d in full if d != last)   # earlier z-scores ignore later prices
+
+
+def test_price_history_names_lost_members_and_kept_series():
+    ok, detail = health.price_history({'gaps': [{'symbol': 'AES', 'reason': 'yetersiz geçmiş'}],
+                                       'historyKept': [{'ticker': 'TECH', 'last': '2026-12-02'}]})
+    assert not ok and 'AES' in detail and "TECH (2026-12-02'e kadar)" in detail
+    assert health.price_history({'gaps': [], 'historyKept': []}) == (True, 'her üyenin fiyat geçmişi tam')
+    assert health.price_history({})[0]                       # an older prices.json without the fields
+    many = health.price_history({'gaps': [{'symbol': f'S{i}'} for i in range(12)]})[1]
+    assert many.endswith('S9 +2')

@@ -49,6 +49,17 @@ def secondary_status(compared, mismatches):
     return ('ok' if ok else 'uyarı'), f'{compared} karşılaştırma, {len(mismatches)} fark >%1' + (': ' + '; '.join(mismatches[:8]) if mismatches else '')
 
 
+def price_history(prices):
+    """(ok, detail) naming the members without a usable price history and the series kept from an earlier run
+    because Yahoo dropped them (prices.keep_history): the coverage ratio alone hides a few lost members."""
+    gaps = [g['symbol'] for g in prices.get('gaps', [])]
+    kept = [f"{k['ticker']} ({k['last']}'e kadar)" for k in prices.get('historyKept', [])]
+    names = lambda xs: ', '.join(xs[:10]) + (f' +{len(xs) - 10}' if len(xs) > 10 else '')
+    parts = ([f"fiyat geçmişi kullanılamayan üye: {names(gaps)}"] if gaps else []) + \
+            ([f"Yahoo geçmişi düşürdü, önceki seri korundu: {names(kept)}"] if kept else [])
+    return not gaps and not kept, '; '.join(parts) or 'her üyenin fiyat geçmişi tam'
+
+
 def age_days(iso):
     if not iso:
         return None
@@ -73,6 +84,7 @@ def main():
     pc = prices.get('companies', {})
     check('Fiyat kapsamı', len(pc) >= 0.98 * len(members), f'{len(pc)}/{len(members)} üye fiyatlı')
     lag = (date.today() - date.fromisoformat(prices['asOf'])).days if prices.get('asOf') else 99
+    check('Fiyat geçmişi', *price_history(prices), warn_only=True)
     check('Fiyat tazeliği', lag <= 4, f"son kapanış {prices.get('asOf')} ({lag} gün önce)")
     for uni, label in (('sp500', 'Fiyat denetimi'), ('nasdaq', 'Fiyat denetimi (Nasdaq)')):
         anomalies = load('price-anomalies.json', universe=uni)
