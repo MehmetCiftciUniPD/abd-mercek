@@ -31,7 +31,7 @@ import re
 import urllib.request
 from datetime import date, datetime
 
-from common import CACHE, load, now_iso, save
+from common import CACHE, drop_unfinished, load, now_iso, save
 import contract
 
 REVISION = 1368675864            # 2026-08-10, last revision with the changes table
@@ -130,6 +130,7 @@ def download_departed(record):
     frames, vols = [], []
     for i in range(0, len(tickers), 50):
         df = yf.download(tickers[i:i + 50], period='7y', interval='1d', auto_adjust=True, progress=False, threads=True, group_by='column')
+        df = drop_unfinished(df)   # a run during the session gets no partial bar
         if not df.empty:
             one = not isinstance(df.columns, pd.MultiIndex)
             frames.append(df[['Close']].rename(columns={'Close': tickers[i]}) if one else df['Close'])

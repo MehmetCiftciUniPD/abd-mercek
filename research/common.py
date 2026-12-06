@@ -19,6 +19,23 @@ CLOSE = CACHE / ('close.pkl' if UNIVERSE == 'sp500' else f'close-{UNIVERSE}.pkl'
 DOLLAR_VOLUME = CACHE / ('dollar-volume.pkl' if UNIVERSE == 'sp500' else f'dollar-volume-{UNIVERSE}.pkl')
 
 
+SESSION_DONE = (16, 30)   # New York time after which Yahoo's daily bar of that day is the close
+
+
+def drop_unfinished(frame, now=None):
+    """Daily download without the bar of a US session still in progress. GitHub starts scheduled runs hours
+    late (2026-12-02: a run at 12:34 New York time), and Yahoo then returns that day's bar with the latest
+    trade as its close; every later script would read it as a closing price. Before SESSION_DONE on a
+    weekday, a last row dated today (New York) is dropped; on a holiday there is no such row."""
+    if frame is None or len(frame.index) == 0:
+        return frame
+    from zoneinfo import ZoneInfo
+    ny = (now or datetime.now(timezone.utc)).astimezone(ZoneInfo('America/New_York'))
+    if ny.weekday() < 5 and (ny.hour, ny.minute) < SESSION_DONE and frame.index[-1].date() == ny.date():
+        return frame.iloc[:-1]
+    return frame
+
+
 def fname(name, universe=None):
     u = universe or UNIVERSE
     return name if u == 'sp500' or name not in UNI_FILES else f'{u}-{name}'

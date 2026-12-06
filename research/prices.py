@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
-from common import CLOSE, CACHE, DOLLAR_VOLUME, clean, load, now_iso, save, envelope
+from common import CLOSE, CACHE, DOLLAR_VOLUME, clean, drop_unfinished, load, now_iso, save, envelope
 from common import weekly as weekly_last
 import price_checks
 
@@ -35,7 +35,7 @@ def download(tickers, period):
         chunk = tickers[i:i + 100]
         df = yf.download(chunk, period=period, interval='1d', auto_adjust=True, progress=False, threads=True, group_by='column')
         frames.append(df)
-    df = pd.concat(frames, axis=1)
+    df = drop_unfinished(pd.concat(frames, axis=1))   # a run during the session gets no partial bar
     return df['Close'], df['Volume']
 
 

@@ -14,7 +14,7 @@ import pandas as pd
 import pandas_datareader.data as web
 import yfinance as yf
 
-from common import CLOSE, CACHE, clean, load, now_iso, save, envelope
+from common import CLOSE, CACHE, clean, drop_unfinished, load, now_iso, save, envelope
 
 NAMES = {'Mkt-RF': 'Piyasa', 'SMB': 'Küçük ölçek', 'HML': 'Değer', 'RMW': 'Kârlılık', 'CMA': 'Muhafazakâr yatırım', 'Mom': 'Momentum'}
 WINDOW = 756  # about three years of trading days
@@ -35,7 +35,7 @@ def closes():
     if path.exists():
         return pd.read_pickle(path)
     syms = [m['yahoo'] for m in load('universe.json')['members']]
-    return yf.download(syms, period='6y', auto_adjust=True, progress=False)['Close']
+    return drop_unfinished(yf.download(syms, period='6y', auto_adjust=True, progress=False)['Close'])
 
 
 def main():
