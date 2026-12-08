@@ -8,6 +8,10 @@ on:
     - cron: '17 22 * * 1-5'
     # Saturday morning: a larger fundamentals batch and the AI analyses.
     - cron: '41 6 * * 6'
+    # Extra triggers (owner's choice, 2026-12-08): GitHub starts the ones above hours late or drops them. A trigger
+    # no longer fixes the job: the plan job runs whichever duty's slot has passed since it last ran
+    # (research/run_plan.py); nothing due, no run (and no AI quota).
+    - cron: '29 */2 * * *'
   workflow_dispatch:
 
 permissions:
@@ -19,7 +23,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      duties: ${{ steps.plan.outputs.duties }}
+      saturday: ${{ steps.plan.outputs.saturday }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: research
+      - name: Sırada ne var
+        id: plan
+        run: |
+          d="$(mktemp -d)"
+          if git fetch -q --depth 1 origin data; then git archive FETCH_HEAD data | tar -x -C "$d"; fi
+          python3 research/run_plan.py plan --event "${{ github.event_name }}" --data "$d/data" | tee -a "$GITHUB_OUTPUT"
+
   update:
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -38,7 +63,9 @@ jobs:
           key: mercek-${{ github.run_id }}
           restore-keys: mercek-
       - name: Son veri kesitini data dalından al
-        run: bash research/data-branch.sh pull
+        run: |
+          bash research/data-branch.sh pull
+          python research/run_plan.py mark ${{ needs.plan.outputs.duties }}
       - name: S&P 500 üye listesi
         continue-on-error: true
         run: python research/universe.py
@@ -46,7 +73,7 @@ jobs:
         run: python research/prices.py
       - name: Mali tablolar (yfinance, en eski kayıtlardan başlayarak)
         continue-on-error: true
-        run: python research/fundamentals.py --workers 2 --limit ${{ github.event.schedule == '41 6 * * 6' && 400 || 120 }}
+        run: python research/fundamentals.py --workers 2 --limit ${{ needs.plan.outputs.saturday == 'true' && 400 || 120 }}
       - name: Makro göstergeler (FRED / pandas-datareader)
         continue-on-error: true
         run: python research/macro.py
@@ -70,12 +97,12 @@ jobs:
         run: python research/pairs.py
       - name: Bilanço sürprizleri ve fiyat tepkisi (yfinance)
         continue-on-error: true
-        run: python research/earnings.py --workers 2 --limit ${{ github.event.schedule == '41 6 * * 6' && 503 || 150 }}
+        run: python research/earnings.py --workers 2 --limit ${{ needs.plan.outputs.saturday == 'true' && 503 || 150 }}
       - name: Opsiyon zincirleri, en büyük 100 şirket (yfinance)
         continue-on-error: true
         run: python research/options.py --top 100 --workers 2
       - name: "Nasdaq: üye listesi (cumartesi)"
-        if: github.event.schedule == '41 6 * * 6' || github.event_name == 'workflow_dispatch'
+        if: needs.plan.outputs.saturday == 'true'
         continue-on-error: true
         run: python research/nasdaq-universe.py
       - name: "Nasdaq: fiyat, mali tablo, faktör, risk, bilanço, skor"
@@ -102,7 +129,7 @@ jobs:
           fi
           if [ -f data/insiders.json ]; then days=5; else days=45; fi
           python research/insiders.py --days $days
-          if [ "${{ github.event.schedule }}" = '41 6 * * 6' ] || [ "${{ github.event_name }}" = 'workflow_dispatch' ] || [ ! -f data/institutions.json ]; then
+          if [ "${{ needs.plan.outputs.saturday }}" = 'true' ] || [ ! -f data/institutions.json ]; then
             python research/institutions.py
           fi
       - name: İsteğe bağlı sağlayıcılar
@@ -131,7 +158,7 @@ jobs:
           if [ -z "$OPENROUTER_API_KEY" ]; then
             echo "::warning::OPENROUTER_API_KEY tanımlı değil; yeni analiz üretilmedi."
           else
-            python research/ai-analyses.py --limit ${{ github.event.schedule == '41 6 * * 6' && 45 || 20 }}
+            python research/ai-analyses.py --limit ${{ needs.plan.outputs.saturday == 'true' && 45 || 20 }}
           fi
       - name: Veri sağlığını denetle
         continue-on-error: true
