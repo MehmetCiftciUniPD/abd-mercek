@@ -11,6 +11,7 @@ from datetime import date, datetime, timezone
 
 from common import load, now_iso, num, save
 import contract
+import vintages
 
 TITLE = 'Veri sağlığı'
 
@@ -39,6 +40,60 @@ def period_freshness(companies, members, today):
     detail = (f'son çeyrek ortanca {median} gün önce; {len(stale)} şirkette {PERIOD_STALE_DAYS} günden eski'
               + (': ' + ', '.join(stale[:10]) if stale else '') + (f'; {missing} şirkette çeyreklik tablo yok' if missing else ''))
     return ok, detail
+
+
+# A row the source used to return and no longer does (2026-12-05: Yahoo stopped sending EPS and average shares for
+# every symbol, and it went unnoticed for three days): among records fetched in the last DROP_DAYS days, the share of
+# figures the version store knows for the same period that came back empty (null, or filled from the store: `held`).
+DROP_DAYS = 7
+DROP_SHARE = 0.1
+DROP_MIN = 20
+
+
+def dropped_rows(companies, store, today):
+    """(status, detail): fields that recent retrievals lack although earlier ones of the same periods had them.
+
+    Judged per retrieval day, so a bad day is not diluted by the good days around it. A stored period that is newer
+    than the record's oldest period but missing from the record (dropped, e.g. too few rows left to keep it) counts
+    as lost for every field the store knows. With nothing to compare the check is not verified, never ok."""
+    known, lost = {}, {}
+    for sym, rec in companies.items():
+        try:
+            fetched = date.fromisoformat((rec.get('fetched') or '')[:10])
+        except ValueError:
+            continue
+        if (today - fetched).days > DROP_DAYS:
+            continue
+        day = fetched.isoformat()
+        held = rec.get('held') or {}
+        for kind in vintages.KINDS:
+            have = rec.get(kind) or {}
+            if not have:
+                continue
+            for period, versions in ((store.get(sym) or {}).get(kind) or {}).items():
+                if period < min(have):
+                    continue
+                vals = have.get(period) or {}
+                marks = (held.get(kind) or {}).get(period) or {}
+                for k in vintages.current(versions):
+                    known.setdefault(day, {}).setdefault(k, 0)
+                    known[day][k] += 1
+                    if vals.get(k) is None or k in marks:
+                        lost.setdefault(day, {}).setdefault(k, 0)
+                        lost[day][k] += 1
+    bad = {}
+    for day, fields in known.items():
+        for k, n in fields.items():
+            share = lost.get(day, {}).get(k, 0) / n
+            if n >= DROP_MIN and share > DROP_SHARE and share > bad.get(k, (0, ''))[0]:
+                bad[k] = (share, day)
+    judged = sum(1 for fields in known.values() if any(n >= DROP_MIN for n in fields.values()))
+    if not judged:
+        return NOT_VERIFIED, f'son {DROP_DAYS} günde karşılaştırılacak kadar yeni alım yok'
+    if not bad:
+        return 'ok', f'son {DROP_DAYS} günün {judged} alım gününde önceki alımlarda olan satırlar geliyor'
+    return 'uyarı', ', '.join(f'{k} %{100 * v[0]:.0f} ({v[1]})' for k, v in sorted(bad.items())) + \
+        ' boş geldi (önceki alımlarda vardı; en kötü alım günü)'
 
 
 def secondary_status(compared, mismatches):
@@ -116,6 +171,9 @@ def main():
         check(label, age <= 8 and bool(cov.get('periods')),
               f"{cov.get('companies')} şirket, {cov.get('periods')} dönem, {cov.get('versions')} sürüm ({cov.get('revisedVersions')} düzeltme); "
               f"{vint.get('started')} tarihinden beri, son kayıt {last or 'yok'}", warn_only=True)
+        recent = (load('fundamentals.json', universe=uni) or {}).get('companies', {})
+        status, detail = dropped_rows(recent, vint.get('companies') or {}, date.today())
+        check('Kaynak satırları' + (' (Nasdaq)' if uni == 'nasdaq' else ''), status == 'ok', detail, status=status)
     fund = load('fundamentals.json') or {}
     fc = fund.get('companies', {})
     with_annual = sum(1 for x in fc.values() if x.get('annual'))

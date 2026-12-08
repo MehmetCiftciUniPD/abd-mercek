@@ -65,3 +65,47 @@ def test_price_history_names_lost_members_and_kept_series():
     assert health.price_history({})[0]                       # an older prices.json without the fields
     many = health.price_history({'gaps': [{'symbol': f'S{i}'} for i in range(12)]})[1]
     assert many.endswith('S9 +2')
+
+
+def test_dropped_rows_flags_figures_the_source_stopped_sending():
+    today = date(2026, 12, 8)
+    store = {f'S{i}': {'annual': {p: [{'seen': '2026-11-28', 'kind': 'new', 'values': {'revenue': 10.0, 'eps': 1.0, 'shares': 5.0}}]
+                                  for p in ('2024-12-31', '2025-12-31')}} for i in range(30)}
+    vals = {'revenue': 10.0, 'eps': 1.0, 'shares': 5.0}
+
+    def rec(day='2026-12-07', **v):
+        return {'fetched': day + 'T08:00:00+00:00', 'annual': {'2024-12-31': dict(vals), '2025-12-31': {**vals, **v}}}
+    fine = {f'S{i}': rec() for i in range(30)}
+    assert health.dropped_rows(fine, store, today)[0] == 'ok'
+    # eps empty and shares only filled from the store (held): both flagged, with the day
+    gone = {f'S{i}': {**rec('2026-12-05', eps=None), 'held': {'annual': {'2025-12-31': {'shares': '2026-11-28'}}}} for i in range(25)}
+    status, detail = health.dropped_rows({**fine, **gone}, store, today)
+    assert status == 'uyarı' and 'eps %50 (2026-12-05)' in detail and 'shares %50' in detail and 'revenue' not in detail
+    # judged per day: the same loss is not diluted by many sound records fetched on another day
+    many = {f'T{i}': rec() for i in range(200)}
+    assert health.dropped_rows({**many, **gone}, {**store, **{f'T{i}': store['S0'] for i in range(200)}}, today)[0] == 'uyarı'
+    # old retrievals are not judged; a handful of gaps stays below the threshold
+    stale = {s: {**r, 'fetched': '2026-11-20T08:00:00+00:00'} for s, r in gone.items()}
+    both = {**store, **{f'T{i}': store['S0'] for i in range(200)}}
+    assert health.dropped_rows({**many, **stale}, both, today)[0] == 'ok'
+    assert health.dropped_rows({**fine, 'S1': rec(eps=None), 'S2': rec(eps=None)}, store, today)[0] == 'ok'
+
+
+def test_dropped_rows_counts_a_vanished_period_and_is_not_ok_without_data():
+    today = date(2026, 12, 8)
+    store = {f'S{i}': {'quarterly': {p: [{'seen': '2026-11-28', 'kind': 'new', 'values': {'revenue': 10.0}}]
+                                     for p in ('2025-12-31', '2026-03-31', '2026-06-30')}} for i in range(30)}
+    # the middle quarter is gone from every record (too few rows left), the oldest one is still there
+    recs = {f'S{i}': {'fetched': '2026-12-07', 'quarterly': {'2025-12-31': {'revenue': 10.0}, '2026-06-30': {'revenue': 10.0}}}
+            for i in range(30)}
+    status, detail = health.dropped_rows(recs, store, today)
+    assert status == 'uyarı' and 'revenue %33' in detail
+    # a period older than everything the record keeps has only aged out: not a loss
+    aged = {s: {**r, 'quarterly': {'2026-06-30': {'revenue': 10.0}}} for s, r in recs.items()}
+    assert health.dropped_rows(aged, store, today)[0] == 'ok'
+    # nothing recent, no store, too few values, or an unreadable date: not verified rather than ok
+    assert health.dropped_rows({}, store, today)[0] == health.NOT_VERIFIED
+    assert health.dropped_rows(recs, {}, today)[0] == health.NOT_VERIFIED
+    few = {f'S{i}': recs[f'S{i}'] for i in range(5)}
+    assert health.dropped_rows(few, store, today)[0] == health.NOT_VERIFIED
+    assert health.dropped_rows({'X': {'fetched': 'n/a', 'quarterly': {}}}, store, today)[0] == health.NOT_VERIFIED
