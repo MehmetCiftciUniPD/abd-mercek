@@ -10,6 +10,17 @@ Amounts are in millions of the reporting currency (`currency`). Missing rows
 stay null; nothing is estimated. Every period also goes to the append-only version
 store (vintages.py, statement-vintages.json), which keeps restatements and periods
 Yahoo no longer returns.
+
+Two figures have a defined fallback when Yahoo leaves out the row (from 2026-12-05 its timeseries API stopped
+returning Total Revenue, EBITDA, EPS and average shares for every symbol):
+- revenue: Total Revenue, else Gross Profit + Cost Of Revenue (Yahoo's own sum: 1678 of 1685 S&P periods
+  matched to 0.1 million), else Operating Revenue for financial companies only (Yahoo's own sector, info.sector, the
+  one this was measured on: 180 of 180 matched; for other companies Operating Revenue is a different line, 22 of 34
+  matched, and is not used);
+- ebitda: EBITDA, else EBIT + Reconciled Depreciation (10178 of 10340 stored periods matched), and only where Yahoo
+  shows Normalized EBITDA, i.e. where it reports an EBITDA at all. Normalized EBITDA itself excludes unusual items
+  and is not used.
+EPS and diluted shares have no such sum and stay null when the row is missing.
 """
 import argparse
 import json
@@ -24,8 +35,8 @@ from common import CACHE, clean, load, now_iso, save, envelope
 import vintages
 
 ROWS = {
-    'revenue': ['Total Revenue', 'Operating Revenue'], 'grossProfit': ['Gross Profit'],
-    'operating': ['Operating Income'], 'ebit': ['EBIT'], 'ebitda': ['EBITDA', 'Normalized EBITDA'],
+    'revenue': ['Total Revenue'], 'grossProfit': ['Gross Profit'],
+    'operating': ['Operating Income'], 'ebit': ['EBIT'], 'ebitda': ['EBITDA'],
     'interest': ['Interest Expense'], 'pretax': ['Pretax Income'], 'tax': ['Tax Provision'],
     'netIncome': ['Net Income Common Stockholders', 'Net Income'], 'eps': ['Diluted EPS'],
     'shares': ['Diluted Average Shares'], 'depreciation': ['Reconciled Depreciation'],
@@ -106,6 +117,22 @@ def pick(rows, key):
     return None
 
 
+METHOD = 'fundamentals@2'
+FINANCIAL = 'Financial Services'
+
+
+def derived(rows, key, financial):
+    """Raw value of revenue or EBITDA from the rows Yahoo adds up, when its own row is missing (see the docstring)."""
+    def both(a, b):
+        return rows[a] + rows[b] if rows.get(a) is not None and rows.get(b) is not None else None
+    if key == 'revenue':
+        total = both('Gross Profit', 'Cost Of Revenue')
+        return total if total is not None or not financial else rows.get('Operating Revenue')
+    if key == 'ebitda' and rows.get('Normalized EBITDA') is not None:
+        return both('EBIT', 'Reconciled Depreciation')
+    return None
+
+
 def scale(key, v):
     if v is None:
         return None
@@ -115,10 +142,15 @@ def scale(key, v):
 
 
 def normalize(sym, raw):
+    financial = (raw.get('info') or {}).get('sector') == FINANCIAL
+
     def periods(block, limit):
         out = {}
         for p in sorted(block, reverse=True)[:limit]:
             vals = {k: scale(k, pick(block[p], k)) for k in ROWS}
+            for k in ('revenue', 'ebitda'):
+                if vals[k] is None:
+                    vals[k] = scale(k, derived(block[p], k, financial))
             if vals['fcf'] is None and vals['ocf'] is not None and vals['capex'] is not None:
                 vals['fcf'] = round(vals['ocf'] + vals['capex'], 1)
             if sum(v is not None for v in vals.values()) >= 5:
@@ -223,8 +255,10 @@ def main():
         lost, store, started = str(e), None, prev_doc.get('vintagesStarted')
     vintages_started = started or now_iso()[:10]
     save('fundamentals.json', {**envelope(as_of=now_iso()[:10], sources=['Yahoo Finance (yfinance) mali tablolar ve şirket bilgisi'],
-                                         coverage={'companies': len(out), 'gaps': len(gaps)}, methodology='fundamentals@1', validation='partial' if gaps else 'passed',
-                                         limitations=['Tek kaynak (Yahoo); SEC karşılaştırması SEC_USER_AGENT tanımlanınca eklenecek. TTM yalnızca dört ardışık çeyrekle.']),
+                                         coverage={'companies': len(out), 'gaps': len(gaps)}, methodology=METHOD, validation='partial' if gaps else 'passed',
+                                         limitations=['Tek kaynak (Yahoo); SEC karşılaştırması SEC_USER_AGENT tanımlanınca eklenecek. TTM yalnızca dört ardışık çeyrekle.',
+                                                      '2026-12-05 itibarıyla Yahoo toplam hasılat, FAVÖK, HBK ve ortalama hisse satırlarını vermiyor: hasılat brüt kâr + satış maliyetinden '
+                                                      '(finans şirketlerinde faaliyet hasılatı), FAVÖK FVÖK + amortismandan hesaplanır; HBK ve seyreltilmiş hisse sayısı yeni alınan kayıtlarda boştur.']),
                                'source': 'Yahoo Finance (yfinance): income_stmt, balance_sheet, cashflow, info, calendar, upgrades_downgrades',
                                'unit': 'milyon, raporlama para birimi; hisse başı değerler birim', 'retrieved': now_iso(),
                                'companies': dict(sorted(out.items())), 'gaps': gaps,

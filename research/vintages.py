@@ -117,6 +117,9 @@ def save_store(store, started, added):
                     coverage={'companies': len(store), 'periods': periods, 'versions': versions, 'revisedVersions': revised},
                     methodology='vintages@1',
                     limitations=[f'Sürüm tarihi, rakamın bu sitede ilk alındığı gündür, SEC başvuru tarihi değildir; {started} öncesi sürüm yoktur.',
-                                 'Boşalan bir rakam sürüm sayılmaz; saklanan değer korunur.'])
+                                 'Boşalan bir rakam sürüm sayılmaz; saklanan değer korunur.',
+                                 '2026-12-05 ile 2026-12-08 arasında kaydedilen hasılat ve FAVÖK düzeltmelerinin çoğu yeniden beyan değil, '
+                                 'Yahoo satırları düşürünce kullanılan başka bir kalemdir (faaliyet hasılatı, normalleştirilmiş FAVÖK); '
+                                 'fundamentals@2 ile gelen sonraki sürüm eski tanıma döner.'])
     save(FILE, {**meta, 'started': started, 'lastRun': {'at': now_iso(), **added}, 'companies': dict(sorted(store.items()))})
     return {'periods': periods, 'versions': versions, 'revised': revised}
