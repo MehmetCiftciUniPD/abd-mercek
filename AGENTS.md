@@ -18,6 +18,9 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   `risk.py` → `membership.py` → `backtest.py` → `pairs.py` → `earnings.py` → `options.py` → `providers.py` →
   `scorecard.py` → `ai-analyses.py` → `health.py` → `site.py`. `risk.py`, `backtest.py`, `pairs.py`
   ve `earnings.py` günlük kapanışları `.cache/close.pkl` dosyasından okur (`prices.py` yazar).
+- Planlı çalışmalar: GitHub tetiklemeleri geç başlatıyor ya da düşürüyor; iki saatte bir ek tetikleme var ve hangi işin
+  yapılacağını `research/run_plan.py` seçer (yuvası son çalışmadan beri geçen görev: `close` 22:17 hafta içi, `saturday`
+  06:41 cumartesi). Görev yoksa çalışma durur; görev başlarken işaretlenir, böylece AI kotası tekrar harcanmaz.
 - Seans içi çubuk: GitHub planlı çalışmaları saatlerce geç başlatır; `prices.py`, `factors.py` ve `membership.py`
   New York saatiyle hafta içi 16:30'dan önce bugünün günlük çubuğunu atar (`common.drop_unfinished`), seans süren gün kapanış sayılmaz.
 - Fiyat denetimi: `prices.py` her indirmede `price_checks.py` ile tek günlük geri dönen sıçramayı (hissenin kendi oynaklığına göre aşırı ve hacmi normalin 5 katının

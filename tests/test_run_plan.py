@@ -44,3 +44,21 @@ def test_slots_match_the_workflow_triggers():
         dow = '1-5' if list(days) == list(range(5)) else '6'
         assert f'{minute} {hour} * * {dow}' in crons
     assert 'needs.plan.outputs.saturday' in text and 'github.event.schedule' not in text
+
+
+def test_a_mark_saved_at_the_start_counts_before_the_data_branch_has_it(tmp_path):
+    (tmp_path / 'prices.json').write_text(json.dumps({'generatedAt': '2026-12-08T10:46+03:00'}))
+    early = tmp_path / 'cache.json'
+    early.write_text(json.dumps({'lastRun': {'close': '2026-12-08T23:00:00+00:00'}}))   # the run died before its push
+    now = at('2026-12-09T01:30:00')
+    assert rp.plan('schedule', now, tmp_path) == ['close', 'saturday']
+    assert rp.plan('schedule', now, tmp_path, [early]) == ['saturday']
+    assert rp.plan('schedule', now, tmp_path, [tmp_path / 'missing.json']) == ['close', 'saturday']
+
+
+def test_weekly_batches_only_on_a_scheduled_saturday_duty(tmp_path, capsys):
+    rp.main(['plan', '--event', 'workflow_dispatch', '--data', str(tmp_path)])
+    out = capsys.readouterr().out
+    assert 'saturday=true' in out and 'weekly=false' in out
+    rp.main(['plan', '--event', 'schedule', '--data', str(tmp_path), '--now', '2026-12-12T07:00:00+00:00'])
+    assert 'weekly=true' in capsys.readouterr().out

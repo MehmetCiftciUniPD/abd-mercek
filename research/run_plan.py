@@ -52,25 +52,27 @@ def stamp(value):
     return (t if t.tzinfo else t.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
 
 
-def last_runs(data):
-    """duty -> time it last ran: data/run-plan.json, else the generatedAt of the duty's product."""
-    def read(name):
+def last_runs(data, extra=()):
+    """duty -> time it last ran: the latest mark in data/run-plan.json and in `extra` (copies of it saved as soon as
+    a run starts), else the generatedAt of the duty's product."""
+    def read(path):
         try:
-            return json.loads((data / name).read_text())
+            return json.loads(Path(path).read_text())
         except (OSError, ValueError):
             return {}
-    marks = read(FILE).get('lastRun') or {}
+    marked = [read(data / FILE).get('lastRun') or {}] + [read(x).get('lastRun') or {} for x in extra]
     out = {}
     for duty in SLOTS:
-        out[duty] = stamp(marks.get(duty)) or stamp(read(FALLBACK[duty]).get('generatedAt'))
+        times = [t for t in (stamp(m.get(duty)) for m in marked if m.get(duty)) if t]
+        out[duty] = max(times) if times else stamp(read(data / FALLBACK[duty]).get('generatedAt'))
     return out
 
 
-def plan(event, now, data):
+def plan(event, now, data, extra=()):
     """Sorted list of due duties."""
     if event == 'workflow_dispatch':
         return sorted(SLOTS)
-    runs = last_runs(data)
+    runs = last_runs(data, extra)
     return sorted(d for d, slot in SLOTS.items() if runs[d] is None or runs[d] < last_slot(now, *slot))
 
 
@@ -96,6 +98,7 @@ def main(argv=None):
     ap.add_argument('--event', default='schedule')
     ap.add_argument('--now')
     ap.add_argument('--data', default=str(ROOT / 'data'))
+    ap.add_argument('--marks', action='append', default=[], help='another copy of run-plan.json to read')
     args = ap.parse_args(argv)
     now = stamp(args.now) if args.now else datetime.now(timezone.utc)
     data = Path(args.data)
@@ -105,12 +108,14 @@ def main(argv=None):
             raise SystemExit(f'unknown duties: {sorted(unknown)}')
         mark(args.duties, now, data)
         return
-    due = plan(args.event, now, data)
+    due = plan(args.event, now, data, args.marks)
     print(f"duties={' '.join(due)}")
     print(f"run={'true' if due else 'false'}")
     for d in SLOTS:
         print(f"{d}={'true' if d in due else 'false'}")
-    runs = last_runs(data) if args.event != 'workflow_dispatch' else {}
+    # the larger weekly batches only on the Saturday duty of a schedule (a dispatch keeps the daily limits)
+    print(f"weekly={'true' if 'saturday' in due and args.event != 'workflow_dispatch' else 'false'}")
+    runs = last_runs(data, args.marks) if args.event != 'workflow_dispatch' else {}
     print('due: ' + (', '.join(due) or 'nothing') + '; last runs: '
           + ', '.join(f"{d} {runs[d].isoformat(timespec='minutes') if runs.get(d) else '-'}" for d in SLOTS), file=sys.stderr)
 

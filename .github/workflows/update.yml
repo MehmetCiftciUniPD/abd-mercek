@@ -30,17 +30,29 @@ jobs:
       run: ${{ steps.plan.outputs.run }}
       duties: ${{ steps.plan.outputs.duties }}
       saturday: ${{ steps.plan.outputs.saturday }}
+      weekly: ${{ steps.plan.outputs.weekly }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
           sparse-checkout: research
+      # The marks a run saves as soon as it starts (see the update job); data/run-plan.json only reaches the data
+      # branch at the end of a run.
+      - uses: actions/cache/restore@v4
+        with:
+          path: .run-plan
+          key: run-plan-${{ github.run_id }}
+          restore-keys: run-plan-
       - name: Sırada ne var
         id: plan
+        shell: bash   # pipefail: a failing plan (or data branch fetch) fails the run instead of skipping it silently
         run: |
           d="$(mktemp -d)"
-          if git fetch -q --depth 1 origin data; then git archive FETCH_HEAD data | tar -x -C "$d"; fi
-          python3 research/run_plan.py plan --event "${{ github.event_name }}" --data "$d/data" | tee -a "$GITHUB_OUTPUT"
+          git fetch -q --depth 1 origin data
+          for f in run-plan.json prices.json nasdaq-universe.json; do
+            if git show "FETCH_HEAD:data/$f" > "$d/$f.new" 2>/dev/null; then mv "$d/$f.new" "$d/$f"; fi
+          done
+          python3 research/run_plan.py plan --event "${{ github.event_name }}" --data "$d" --marks .run-plan/run-plan.json | tee -a "$GITHUB_OUTPUT"
 
   update:
     needs: plan
@@ -66,6 +78,14 @@ jobs:
         run: |
           bash research/data-branch.sh pull
           python research/run_plan.py mark ${{ needs.plan.outputs.duties }}
+          mkdir -p .run-plan && cp data/run-plan.json .run-plan/
+      # Saved now, not with the data at the end: a run that times out or fails after the AI step must not leave the
+      # duty due for every extra trigger (the free OpenRouter quota).
+      - name: Görev işaretini hemen sakla
+        uses: actions/cache/save@v4
+        with:
+          path: .run-plan
+          key: run-plan-${{ github.run_id }}
       - name: S&P 500 üye listesi
         continue-on-error: true
         run: python research/universe.py
@@ -73,7 +93,7 @@ jobs:
         run: python research/prices.py
       - name: Mali tablolar (yfinance, en eski kayıtlardan başlayarak)
         continue-on-error: true
-        run: python research/fundamentals.py --workers 2 --limit ${{ needs.plan.outputs.saturday == 'true' && 400 || 120 }}
+        run: python research/fundamentals.py --workers 2 --limit ${{ needs.plan.outputs.weekly == 'true' && 400 || 120 }}
       - name: Makro göstergeler (FRED / pandas-datareader)
         continue-on-error: true
         run: python research/macro.py
@@ -97,7 +117,7 @@ jobs:
         run: python research/pairs.py
       - name: Bilanço sürprizleri ve fiyat tepkisi (yfinance)
         continue-on-error: true
-        run: python research/earnings.py --workers 2 --limit ${{ needs.plan.outputs.saturday == 'true' && 503 || 150 }}
+        run: python research/earnings.py --workers 2 --limit ${{ needs.plan.outputs.weekly == 'true' && 503 || 150 }}
       - name: Opsiyon zincirleri, en büyük 100 şirket (yfinance)
         continue-on-error: true
         run: python research/options.py --top 100 --workers 2
@@ -158,7 +178,7 @@ jobs:
           if [ -z "$OPENROUTER_API_KEY" ]; then
             echo "::warning::OPENROUTER_API_KEY tanımlı değil; yeni analiz üretilmedi."
           else
-            python research/ai-analyses.py --limit ${{ needs.plan.outputs.saturday == 'true' && 45 || 20 }}
+            python research/ai-analyses.py --limit ${{ needs.plan.outputs.weekly == 'true' && 45 || 20 }}
           fi
       - name: Veri sağlığını denetle
         continue-on-error: true
