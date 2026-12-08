@@ -63,3 +63,40 @@ def test_quarters_and_ttm_use_the_same_fallbacks():
     assert rec['ttm']['revenue'] == round(4 * 455.7, 1)
     assert rec['ttm']['ebitda'] == round(4 * -15.5, 1)
     assert rec['ttm']['eps'] is None
+
+
+def stored(**periods):
+    """Store entry with one version per quarter, seen before Yahoo dropped the rows."""
+    return {'quarterly': {p: [{'seen': '2026-11-28', 'kind': 'new', 'values': v}] for p, v in periods.items()}}
+
+
+def test_held_figures_come_from_the_same_period_in_the_store():
+    q = {d: {**BASE, 'Cost Of Revenue': 318.8 * M} for d in ('2025-12-31', '2026-03-31', '2026-06-30', '2026-09-30')}
+    rec = f.normalize('X', {**raw(BASE), 'quarterly': q})
+    assert rec['ttm']['eps'] is None
+    entry = stored(**{'2025-12-31': {'eps': 0.1, 'shares': 80.0}, '2026-03-31': {'eps': 0.2, 'shares': 81.0},
+                      '2026-06-30': {'eps': -0.3, 'shares': 82.0}})          # the newest quarter was never seen with EPS
+    f.hold(rec, entry)
+    assert rec['quarterly']['2026-03-31']['eps'] == 0.2
+    assert rec['quarterly']['2026-09-30']['eps'] is None               # nothing stored for it: stays null
+    assert rec['held']['quarterly']['2026-06-30'] == {'eps': '2026-11-28', 'shares': '2026-11-28'}
+    assert rec['ttm']['eps'] is None                                   # one quarter still missing: no TTM EPS
+    assert rec['ttm']['shares'] is None
+
+
+def test_held_never_replaces_a_figure_yahoo_returns():
+    rec = f.normalize('X', raw({**BASE, 'Diluted EPS': -0.64}))
+    entry = {'annual': {'2025-12-31': [{'seen': '2026-11-28', 'kind': 'new', 'values': {'eps': -0.5, 'shares': 60.18}}]}}
+    f.hold(rec, entry)
+    assert rec['annual']['2025-12-31']['eps'] == -0.64
+    assert rec['annual']['2025-12-31']['shares'] == 60.18
+    assert rec['held'] == {'annual': {'2025-12-31': {'shares': '2026-11-28'}}}
+    assert 'held' not in f.hold(f.normalize('Y', raw(BASE)), None)
+
+
+def test_marks_of_a_carried_over_record_are_kept():
+    rec = f.normalize('X', raw(BASE))
+    rec['held'] = {'quarterly': {'2025-09-30': {'eps': '2026-11-28'}}}
+    entry = {'annual': {'2025-12-31': [{'seen': '2026-11-28', 'kind': 'new', 'values': {'eps': -0.64}}]}}
+    f.hold(rec, entry)
+    assert rec['held'] == {'quarterly': {'2025-09-30': {'eps': '2026-11-28'}}, 'annual': {'2025-12-31': {'eps': '2026-11-28'}}}

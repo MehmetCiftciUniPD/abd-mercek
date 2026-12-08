@@ -814,8 +814,12 @@ const PANELS = {
     const draw = () => {
       const block = d[mode] || {};
       const periods = Object.keys(block).sort().reverse().slice(0, mode === 'annual' ? 4 : 5);
-      const cols = mode === 'annual' && d.ttm ? [['TTM', d.ttm]] : [];
-      periods.forEach(p => cols.push([mode === 'annual' ? 'MY ' + p.slice(0, 7) : p.slice(0, 7), block[p]]));
+      const cols = mode === 'annual' && d.ttm ? [['TTM', d.ttm, 'TTM']] : [];
+      periods.forEach(p => cols.push([mode === 'annual' ? 'MY ' + p.slice(0, 7) : p.slice(0, 7), block[p], p]));
+      // Figures Yahoo stopped returning (EPS, diluted shares) kept from an earlier retrieval of the same period.
+      const held = d.held || {}, lastQ = Object.keys(d.quarterly || {}).sort().slice(-4);
+      const heldDay = (p, k) => p === 'TTM' ? lastQ.map(q => ((held.quarterly || {})[q] || {})[k]).find(Boolean) : ((held[mode] || {})[p] || {})[k];
+      const anyHeld = cols.some(c => ROWS_FIN.some(([k]) => isNum(c[1][k]) && heldDay(c[2], k)));
       const chartBox = h('div');
       const ordered = cols.slice().reverse().filter(c => c[0] !== 'TTM');
       el.replaceChildren(
@@ -824,9 +828,13 @@ const PANELS = {
         chartBox,
         h('div', { class: 'ftable' }, h('table', null,
           h('thead', null, h('tr', null, h('th', { class: 'l' }, 'Kalem'), cols.map(c => h('th', null, c[0])))),
-          h('tbody', null, ROWS_FIN.map(([k, t, dg]) => h('tr', null, h('td', { class: 'l' }, t), cols.map(c => h('td', { class: 'num ' + (isNum(c[1][k]) && c[1][k] < 0 ? 'neg' : '') , text: fnum(c[1][k], dg ?? 0) })))))
+          h('tbody', null, ROWS_FIN.map(([k, t, dg]) => h('tr', null, h('td', { class: 'l' }, t), cols.map(c => {
+            const kept = isNum(c[1][k]) && heldDay(c[2], k);
+            return h('td', { class: 'num ' + (isNum(c[1][k]) && c[1][k] < 0 ? 'neg' : ''), title: kept ? `${fdate(kept)} tarihinde alınan değer` : null, text: fnum(c[1][k], dg ?? 0) + (kept ? ' *' : '') });
+          }))))
         )),
-        h('p', { class: 'note', text: `Kaynak: Yahoo Finance mali tabloları; ${fdate(d.fetched)} tarihinde alındı. TTM, son dört çeyrek eksiksizse hesaplanır.` }));
+        h('p', { class: 'note', text: `Kaynak: Yahoo Finance mali tabloları; ${fdate(d.fetched)} tarihinde alındı. TTM, son dört çeyrek eksiksizse hesaplanır.` }),
+        anyHeld ? h('p', { class: 'note', text: '* Yahoo 5 Aralık 2026\'dan beri HBK ve seyreltilmiş hisse sayısını vermiyor; yıldızlı değerler aynı dönem için daha önce alınan rakamdır (tarih, hücrenin üzerine gelince görünür). Yeni dönemlerde bu kalem boş kalır.' }) : null);
       barChart(chartBox, ordered.map(c => c[0].replace('MY ', '')), [
         { name: 'Hasılat', color: '--s1', v: ordered.map(c => c[1].revenue) },
         { name: 'Net kâr', color: '--s2', v: ordered.map(c => c[1].netIncome) },

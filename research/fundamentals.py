@@ -20,7 +20,8 @@ returning Total Revenue, EBITDA, EPS and average shares for every symbol):
 - ebitda: EBITDA, else EBIT + Reconciled Depreciation (10178 of 10340 stored periods matched), and only where Yahoo
   shows Normalized EBITDA, i.e. where it reports an EBITDA at all. Normalized EBITDA itself excludes unusual items
   and is not used.
-EPS and diluted shares have no such sum and stay null when the row is missing.
+EPS and diluted shares have no such sum: a period the version store already holds keeps the figure Yahoo gave for
+it earlier (listed under `held` with the day it was seen, see hold()); a new period without the row stays null.
 """
 import argparse
 import json
@@ -141,6 +142,48 @@ def scale(key, v):
     return round(v / 1e6, 2 if key in COUNTS else 1)
 
 
+def trailing(quarterly):
+    """TTM column: flows summed over the last four quarters (only when all four exist, within 300 days), stocks from
+    the latest quarter."""
+    qs = sorted(quarterly, reverse=True)[:4]
+    if len(qs) < 4 or (datetime.fromisoformat(qs[0]) - datetime.fromisoformat(qs[3])).days >= 300:
+        return None
+    ttm = {'end': qs[0]}
+    for k in ROWS:
+        if k in FLOWS:
+            vals = [quarterly[q].get(k) for q in qs]
+            ttm[k] = round(sum(vals), 3 if k in PER_SHARE else 1) if all(v is not None for v in vals) else None
+        else:
+            ttm[k] = quarterly[qs[0]].get(k)
+    return ttm
+
+
+# Rows Yahoo stopped returning on 2026-12-05 that no sum can rebuild. A period the version store already holds keeps
+# the figure Yahoo gave for that same period earlier; the record lists them under `held` with the day they were seen.
+HELD = ('eps', 'shares')
+
+
+def hold(rec, entry):
+    """Fill HELD figures that are missing in `rec` from the store entry of the same company (vintages.py)."""
+    held = {}
+    for kind in vintages.KINDS:
+        for period, vals in (rec.get(kind) or {}).items():
+            versions = ((entry or {}).get(kind) or {}).get(period) or []
+            for k in HELD:
+                if vals.get(k) is not None:
+                    continue
+                seen = [v['seen'] for v in versions if v['values'].get(k) is not None]
+                if seen:
+                    vals[k] = vintages.current(versions)[k]
+                    held.setdefault(kind, {}).setdefault(period, {})[k] = seen[-1]
+    if held:
+        for kind, periods in held.items():          # a record carried over from the previous file keeps its marks
+            for period, fields in periods.items():
+                rec.setdefault('held', {}).setdefault(kind, {}).setdefault(period, {}).update(fields)
+        rec['ttm'] = trailing(rec.get('quarterly') or {})
+    return rec
+
+
 def normalize(sym, raw):
     financial = (raw.get('info') or {}).get('sector') == FINANCIAL
 
@@ -157,16 +200,7 @@ def normalize(sym, raw):
                 out[p] = vals
         return out
     annual, quarterly = periods(raw['annual'], 5), periods(raw['quarterly'], 6)
-    ttm = None
-    qs = sorted(quarterly, reverse=True)[:4]
-    if len(qs) == 4 and (datetime.fromisoformat(qs[0]) - datetime.fromisoformat(qs[3])).days < 300:
-        ttm = {'end': qs[0]}
-        for k in ROWS:
-            if k in FLOWS:
-                vals = [quarterly[q].get(k) for q in qs]
-                ttm[k] = round(sum(vals), 3 if k in PER_SHARE else 1) if all(v is not None for v in vals) else None
-            else:
-                ttm[k] = quarterly[qs[0]].get(k)
+    ttm = trailing(quarterly)
     info = raw['info']
     rec = {'currency': info.get('financialCurrency') or info.get('currency'), 'annual': annual, 'quarterly': quarterly, 'ttm': ttm,
            'fetched': raw['fetched']}
@@ -254,11 +288,15 @@ def main():
     except vintages.LostStore as e:
         lost, store, started = str(e), None, prev_doc.get('vintagesStarted')
     vintages_started = started or now_iso()[:10]
+    if store is not None:
+        for code, rec in out.items():
+            hold(rec, store.get(code))
     save('fundamentals.json', {**envelope(as_of=now_iso()[:10], sources=['Yahoo Finance (yfinance) mali tablolar ve şirket bilgisi'],
                                          coverage={'companies': len(out), 'gaps': len(gaps)}, methodology=METHOD, validation='partial' if gaps else 'passed',
                                          limitations=['Tek kaynak (Yahoo); SEC karşılaştırması SEC_USER_AGENT tanımlanınca eklenecek. TTM yalnızca dört ardışık çeyrekle.',
                                                       '2026-12-05 itibarıyla Yahoo toplam hasılat, FAVÖK, HBK ve ortalama hisse satırlarını vermiyor: hasılat brüt kâr + satış maliyetinden '
-                                                      '(finans şirketlerinde faaliyet hasılatı), FAVÖK FVÖK + amortismandan hesaplanır; HBK ve seyreltilmiş hisse sayısı yeni alınan kayıtlarda boştur.']),
+                                                      '(finans şirketlerinde faaliyet hasılatı), FAVÖK FVÖK + amortismandan hesaplanır; HBK ve seyreltilmiş hisse sayısı, sürüm deposunda olan dönemlerde '
+                                                      'Yahoo\'nun o dönem için daha önce verdiği değerdir (`held`, görüldüğü gün), yeni dönemlerde boştur.']),
                                'source': 'Yahoo Finance (yfinance): income_stmt, balance_sheet, cashflow, info, calendar, upgrades_downgrades',
                                'unit': 'milyon, raporlama para birimi; hisse başı değerler birim', 'retrieved': now_iso(),
                                'companies': dict(sorted(out.items())), 'gaps': gaps,
