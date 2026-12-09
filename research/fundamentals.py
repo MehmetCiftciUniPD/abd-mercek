@@ -14,14 +14,18 @@ Yahoo no longer returns.
 Two figures have a defined fallback when Yahoo leaves out the row (from 2026-12-05 its timeseries API stopped
 returning Total Revenue, EBITDA, EPS and average shares for every symbol):
 - revenue: Total Revenue, else Gross Profit + Cost Of Revenue (Yahoo's own sum: 1678 of 1685 S&P periods
-  matched to 0.1 million), else Operating Revenue for financial companies only (Yahoo's own sector, info.sector, the
-  one this was measured on: 180 of 180 matched; for other companies Operating Revenue is a different line, 22 of 34
-  matched, and is not used);
+  matched to 0.1 million), else Operating Revenue for financial companies (Yahoo's own sector, info.sector, the
+  one this was measured on: 180 of 180 matched). For other companies Operating Revenue can be a different line (22 of
+  34 matched), so it is used only for a company whose Operating Revenue equalled the stored Total Revenue in every
+  earlier period where both exist, at least two of them (operating_revenue(); listed under `basis`). A period the
+  version store already holds keeps the revenue Yahoo gave for it earlier (`held`, as for EPS below);
 - ebitda: EBITDA, else EBIT + Reconciled Depreciation (10178 of 10340 stored periods matched), and only where Yahoo
   shows Normalized EBITDA, i.e. where it reports an EBITDA at all. Normalized EBITDA itself excludes unusual items
   and is not used.
 EPS and diluted shares have no such sum: a period the version store already holds keeps the figure Yahoo gave for
 it earlier (listed under `held` with the day it was seen, see hold()); a new period without the row stays null.
+The same holding applies to revenue (2026-12-09: 13 Nasdaq companies without gross profit, such as BEAM and CLDX, had
+lost it).
 """
 import argparse
 import json
@@ -118,7 +122,7 @@ def pick(rows, key):
     return None
 
 
-METHOD = 'fundamentals@2'
+METHOD = 'fundamentals@3'   # @3 (2026-12-09): revenue held from the store; Operating Revenue checked per company
 FINANCIAL = 'Financial Services'
 
 
@@ -160,7 +164,23 @@ def trailing(quarterly):
 
 # Rows Yahoo stopped returning on 2026-12-05 that no sum can rebuild. A period the version store already holds keeps
 # the figure Yahoo gave for that same period earlier; the record lists them under `held` with the day they were seen.
-HELD = ('eps', 'shares')
+HELD = ('eps', 'shares', 'revenue')
+# Revenue comes only from versions seen before Yahoo dropped Total Revenue: what was stored from 2026-12-05 on is another
+# line for some companies (vintages.py limitations), or a value filled by operating_revenue() below.
+TOTAL_GONE = '2026-12-05'
+# Operating Revenue of a non-financial company is used for a period without any other revenue row only when, for
+# that company, it equalled the stored Total Revenue in at least CHECKED_MIN periods of at least CHECKED_SIZE million
+# and differed in none (2026-12-09: 12 of 13 affected Nasdaq companies matched in every period, 103 of 103; PAYO
+# matched in none).
+CHECKED_MIN = 2
+CHECKED_SIZE = 1.0
+
+
+def stored(versions, k):
+    """(value, day seen) of field k in a period's versions; revenue only from versions seen before TOTAL_GONE."""
+    use = [v for v in versions if k != 'revenue' or v['seen'] < TOTAL_GONE]
+    seen = [v['seen'] for v in use if v['values'].get(k) is not None]
+    return (vintages.current(use)[k], seen[-1]) if seen else (None, None)
 
 
 def hold(rec, entry):
@@ -172,38 +192,72 @@ def hold(rec, entry):
             for k in HELD:
                 if vals.get(k) is not None:
                     continue
-                seen = [v['seen'] for v in versions if v['values'].get(k) is not None]
-                if seen:
-                    vals[k] = vintages.current(versions)[k]
-                    held.setdefault(kind, {}).setdefault(period, {})[k] = seen[-1]
+                value, seen = stored(versions, k)
+                if value is not None:
+                    vals[k] = value
+                    held.setdefault(kind, {}).setdefault(period, {})[k] = seen
     if held:
         for kind, periods in held.items():          # a record carried over from the previous file keeps its marks
             for period, fields in periods.items():
                 rec.setdefault('held', {}).setdefault(kind, {}).setdefault(period, {}).update(fields)
+    checked = operating_revenue(rec, entry)
+    if held or checked:
         rec['ttm'] = trailing(rec.get('quarterly') or {})
     return rec
+
+
+def operating_revenue(rec, entry):
+    """Fill revenue from Operating Revenue (kept aside by normalize as `_oprev` for the periods of this fetch that
+    lack revenue). The evidence is those same periods: where the store has Total Revenue seen before TOTAL_GONE and of
+    at least CHECKED_SIZE million, Operating Revenue must equal it (to 0.1 million) in all of them, at least
+    CHECKED_MIN. Filled periods are listed under `basis` (kind -> period -> {'revenue': 'Operating Revenue'}); a value
+    filled here is never evidence later, since it is stored after TOTAL_GONE."""
+    oprev = rec.pop('_oprev', None) or {}
+    pairs = []
+    for kind, periods in oprev.items():
+        for period, v in periods.items():
+            old, _ = stored(((entry or {}).get(kind) or {}).get(period) or [], 'revenue')
+            if old is not None and abs(old) >= CHECKED_SIZE:
+                pairs.append(round(abs(old - v), 1) <= 0.1)
+    if len(pairs) < CHECKED_MIN or not all(pairs):
+        return 0
+    n = 0
+    for kind, periods in oprev.items():
+        for period, v in periods.items():
+            vals = (rec.get(kind) or {}).get(period)
+            if vals is not None and vals.get('revenue') is None:
+                vals['revenue'] = v
+                rec.setdefault('basis', {}).setdefault(kind, {}).setdefault(period, {})['revenue'] = 'Operating Revenue'
+                n += 1
+    return n
 
 
 def normalize(sym, raw):
     financial = (raw.get('info') or {}).get('sector') == FINANCIAL
 
-    def periods(block, limit):
+    aside = {}
+
+    def periods(block, limit, name):
         out = {}
         for p in sorted(block, reverse=True)[:limit]:
             vals = {k: scale(k, pick(block[p], k)) for k in ROWS}
             for k in ('revenue', 'ebitda'):
                 if vals[k] is None:
                     vals[k] = scale(k, derived(block[p], k, financial))
+            if vals['revenue'] is None and block[p].get('Operating Revenue') is not None:   # checked in hold()
+                aside.setdefault(name, {})[p] = scale('revenue', block[p]['Operating Revenue'])
             if vals['fcf'] is None and vals['ocf'] is not None and vals['capex'] is not None:
                 vals['fcf'] = round(vals['ocf'] + vals['capex'], 1)
             if sum(v is not None for v in vals.values()) >= 5:
                 out[p] = vals
         return out
-    annual, quarterly = periods(raw['annual'], 5), periods(raw['quarterly'], 6)
+    annual, quarterly = periods(raw['annual'], 5, 'annual'), periods(raw['quarterly'], 6, 'quarterly')
     ttm = trailing(quarterly)
     info = raw['info']
     rec = {'currency': info.get('financialCurrency') or info.get('currency'), 'annual': annual, 'quarterly': quarterly, 'ttm': ttm,
            'fetched': raw['fetched']}
+    if aside:
+        rec['_oprev'] = {kind: {p: v for p, v in periods_.items() if p in rec[kind]} for kind, periods_ in aside.items()}
     rec['info'] = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in info.items()
                    if k not in ('longBusinessSummary', 'earningsTimestamp', 'exDividendDate', 'mostRecentQuarter') and v is not None}
     summary = info.get('longBusinessSummary') or ''
@@ -288,14 +342,16 @@ def main():
     except vintages.LostStore as e:
         lost, store, started = str(e), None, prev_doc.get('vintagesStarted')
     vintages_started = started or now_iso()[:10]
-    if store is not None:
-        for code, rec in out.items():
+    for code, rec in out.items():
+        if store is not None:
             hold(rec, store.get(code))
+        rec.pop('_oprev', None)   # unchecked without the store: revenue stays null
     save('fundamentals.json', {**envelope(as_of=now_iso()[:10], sources=['Yahoo Finance (yfinance) mali tablolar ve şirket bilgisi'],
                                          coverage={'companies': len(out), 'gaps': len(gaps)}, methodology=METHOD, validation='partial' if gaps else 'passed',
                                          limitations=['Tek kaynak (Yahoo); SEC karşılaştırması SEC_USER_AGENT tanımlanınca eklenecek. TTM yalnızca dört ardışık çeyrekle.',
                                                       '2026-12-05 itibarıyla Yahoo toplam hasılat, FAVÖK, HBK ve ortalama hisse satırlarını vermiyor: hasılat brüt kâr + satış maliyetinden '
-                                                      '(finans şirketlerinde faaliyet hasılatı), FAVÖK FVÖK + amortismandan hesaplanır; HBK ve seyreltilmiş hisse sayısı, sürüm deposunda olan dönemlerde '
+                                                      '(finans şirketlerinde ve önceki dönemlerde toplam hasılatla birebir tutan şirketlerde faaliyet hasılatı), FAVÖK FVÖK + amortismandan hesaplanır; '
+                                                      'hasılat, HBK ve seyreltilmiş hisse sayısı, sürüm deposunda olan dönemlerde '
                                                       'Yahoo\'nun o dönem için daha önce verdiği değerdir (`held`, görüldüğü gün), yeni dönemlerde boştur.']),
                                'source': 'Yahoo Finance (yfinance): income_stmt, balance_sheet, cashflow, info, calendar, upgrades_downgrades',
                                'unit': 'milyon, raporlama para birimi; hisse başı değerler birim', 'retrieved': now_iso(),

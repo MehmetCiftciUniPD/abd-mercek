@@ -100,3 +100,60 @@ def test_marks_of_a_carried_over_record_are_kept():
     entry = {'annual': {'2025-12-31': [{'seen': '2026-11-28', 'kind': 'new', 'values': {'eps': -0.64}}]}}
     f.hold(rec, entry)
     assert rec['held'] == {'quarterly': {'2025-09-30': {'eps': '2026-11-28'}}, 'annual': {'2025-12-31': {'eps': '2026-11-28'}}}
+
+
+def oprev_record(values):
+    """A biotech-like company: Operating Revenue is its only revenue row (no gross profit, no cost of revenue)."""
+    rows = {k: v for k, v in BASE.items() if k != 'Gross Profit'}
+    q = {d: {**rows, 'Operating Revenue': v * M} for d, v in values.items()}
+    return f.normalize('X', {**raw(rows), 'annual': {}, 'quarterly': q})
+
+
+QS = ('2025-12-31', '2026-03-31', '2026-06-30', '2026-09-30')
+
+
+def test_operating_revenue_used_where_it_matched_the_stored_total():
+    # 2026-12-09 BEAM: Operating Revenue equalled the old Total Revenue in 9 of 9 periods
+    rec = oprev_record(dict(zip(QS, (30.0, 31.5, 40.2, 55.0))))
+    f.hold(rec, stored(**{QS[0]: {'revenue': 30.0}, QS[1]: {'revenue': 31.5}, QS[2]: {'revenue': 40.2}}))
+    assert [rec['quarterly'][q]['revenue'] for q in QS] == [30.0, 31.5, 40.2, 55.0]
+    assert rec['basis'] == {'quarterly': {QS[3]: {'revenue': 'Operating Revenue'}}}   # the new quarter
+    assert rec['held']['quarterly'][QS[0]]['revenue'] == '2026-11-28'                  # stored ones are held
+    assert rec['ttm']['revenue'] == 156.7
+    assert '_oprev' not in rec
+
+
+def test_operating_revenue_not_used_where_it_is_another_line():
+    # PAYO: Operating Revenue 813.4 is not its total revenue; old periods keep the stored total, the new one stays null
+    rec = oprev_record(dict(zip(QS, (250.0, 260.0, 270.0, 280.0))))
+    f.hold(rec, stored(**{QS[0]: {'revenue': 262.1}, QS[1]: {'revenue': 270.4}, QS[2]: {'revenue': 281.9}}))
+    assert rec['quarterly'][QS[0]]['revenue'] == 262.1
+    assert rec['quarterly'][QS[3]]['revenue'] is None and 'basis' not in rec
+
+
+def test_operating_revenue_needs_two_matching_periods():
+    rec = oprev_record(dict(zip(QS, (30.0, 31.5, 40.2, 55.0))))
+    f.hold(rec, stored(**{QS[2]: {'revenue': 40.2}}))
+    assert rec['quarterly'][QS[3]]['revenue'] is None
+    rec = oprev_record(dict(zip(QS, (30.0, 31.5, 40.2, 55.0))))
+    f.hold(rec, None)
+    assert rec['quarterly'][QS[3]]['revenue'] is None and '_oprev' not in rec
+
+
+def test_revenue_stored_after_yahoo_dropped_it_is_neither_held_nor_evidence():
+    rec = oprev_record(dict(zip(QS, (30.0, 31.5, 40.2, 55.0))))
+    entry = stored(**{QS[0]: {'revenue': 30.0}, QS[1]: {'revenue': 31.5}, QS[2]: {'revenue': 40.2}})
+    # 2026-12-06: another line was stored for QS[0]; 2026-12-10: the value filled for QS[3] on an earlier run
+    entry['quarterly'][QS[0]].append({'seen': '2026-12-06', 'kind': 'revised', 'values': {'revenue': 99.0}})
+    entry['quarterly'][QS[3]] = [{'seen': '2026-12-10', 'kind': 'new', 'values': {'revenue': 55.0}}]
+    f.hold(rec, entry)
+    assert rec['quarterly'][QS[0]]['revenue'] == 30.0                         # the Total Revenue seen before 12-05
+    assert rec['basis'] == {'quarterly': {QS[3]: {'revenue': 'Operating Revenue'}}}   # filled again, still labelled
+    assert QS[3] not in rec['held']['quarterly']
+
+
+def test_zero_revenue_quarters_are_not_evidence():
+    # CLDX-like: stored quarters of 0.0 would "match" any line
+    rec = oprev_record(dict(zip(QS, (0.0, 0.0, 0.1, 5.0))))
+    f.hold(rec, stored(**{QS[0]: {'revenue': 0.0}, QS[1]: {'revenue': 0.0}, QS[2]: {'revenue': 0.0}}))
+    assert rec['quarterly'][QS[3]]['revenue'] is None and 'basis' not in rec
