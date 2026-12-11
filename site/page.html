@@ -6,7 +6,7 @@
    that slides in from the right. Light theme is a selected variant, not an automatic flip. */
 :root {
   --bg: #f4f2ee; --bg2: #ebe8e1; --surface: #ffffff; --raise: #faf9f6;
-  --ink: #16181d; --ink2: #4a4f5a; --muted: #7a7f89; --line: #dcd8cf; --grid: #ebe8e1;
+  --ink: #16181d; --ink2: #4a4f5a; --muted: #646973; --line: #dcd8cf; --grid: #ebe8e1;
   --brand: #b7791f; --brand-ink: #ffffff; --brand-soft: #f6ead3; --glow: transparent;
   --up: #2370cd; --down: #dc3c3d; --mid: #e6e4df; --up-t: #1b64be; --down-t: #c22f30;
   --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
@@ -207,6 +207,7 @@ th.l, td.l { text-align: left; }
 .plain .note { color: var(--ink2); }
 td.num.dim { color: var(--ink2); }
 .warnline { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+.idx .stale { margin: 6px 0 2px; padding: 4px 8px; font-size: 12px; }
 .ai h4 { font: 600 15px var(--display); margin: 14px 0 4px; } .ai ul { margin: 0; padding-left: 18px; } .ai li { margin: 2px 0; }
 .sig { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 12px; font-size: 13px; }
 .news li { margin: 6px 0; } .news small { color: var(--muted); }
@@ -1063,6 +1064,25 @@ function seqTint(v) {
   return { bg: `color-mix(in oklab, var(--brand) ${Math.round(8 + v * 0.92)}%, var(--mid))`, fg: v > 55 ? 'var(--brand-ink)' : 'var(--ink)' };
 }
 
+/* ---------- freshness: is a later US close missing from the data? ---------- */
+// GitHub starts scheduled runs hours late or drops them, so a close can stay unprocessed for a day. The latest weekday whose
+// 16:00 New York close is at least 6 hours past is the close the data should carry; US holidays are not known here, so the
+// note allows for one outside NYSE_CLOSED. New York time comes from Intl (daylight saving included).
+// Full NYSE closures (nyse.com holiday calendar; a Saturday holiday is observed on Friday, a Sunday one on Monday). Extend yearly.
+const NYSE_CLOSED = new Set(['2026-01-01', '2026-01-19', '2026-02-16', '2026-04-03', '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-11-26', '2026-12-25',
+  '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24']);
+const NY_PARTS = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short' });
+function expectedClose(now) {
+  for (let i = 0; i < 8; i++) {
+    const p = Object.fromEntries(NY_PARTS.formatToParts(new Date(now - 6 * 3600e3 - i * 864e5)).map(x => [x.type, x.value]));
+    const day = `${p.year}-${p.month}-${p.day}`;
+    if (p.weekday === 'Sat' || p.weekday === 'Sun' || NYSE_CLOSED.has(day) || (i === 0 && +p.hour * 60 + +p.minute < 16 * 60)) continue;
+    return day;
+  }
+  return null;
+}
+function missedClose(asOf, now) { const d = asOf ? expectedClose(now) : null; return d && d > asOf ? d : null; }
+
 /* ---------- hero ---------- */
 function renderHero() {
   const B = DATA.benchmarks || {}, spy = B.SPY || {}, hist = DATA.benchHistory && DATA.benchHistory.SPY;
@@ -1070,6 +1090,8 @@ function renderHero() {
   const chart = h('div');
   const idx = h('div', { class: 'idx' },
     h('div', { class: 'k', text: `S&P 500 · SPY · ${fdate(DATA.meta.asOf)}` }),
+    (() => { const m = missedClose(DATA.meta.asOf, Date.now()), dm = d => `${d.slice(8, 10)}.${d.slice(5, 7)}`;
+      return m ? h('div', { class: 'warnline stale', role: 'status', text: `⚠ ${dm(m)} kapanışı henüz yok (tatil olabilir); veriler ${dm(DATA.meta.asOf)} kapanışından.` }) : null; })(),
     h('div', { class: 'v', text: fnum(spy.close, 2) + ' $' }),
     h('div', { class: 'c' }, h('span', { class: cls(spy.d1), text: fsign(spy.d1, 2) + ' gün' }), h('span', { class: 'mut', text: '  ·  ' }),
       h('span', { class: cls(spy.ytd), text: fsign(spy.ytd) + ' yılbaşı' }), h('span', { class: 'mut', text: '  ·  ' }), h('span', { class: cls(spy.y1), text: fsign(spy.y1) + ' 1 yıl' })),
