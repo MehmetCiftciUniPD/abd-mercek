@@ -32,13 +32,13 @@ jobs:
       saturday: ${{ steps.plan.outputs.saturday }}
       weekly: ${{ steps.plan.outputs.weekly }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
           sparse-checkout: research
       # The marks a run saves as soon as it starts (see the update job); data/run-plan.json only reaches the data
       # branch at the end of a run.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         with:
           path: .run-plan
           key: run-plan-${{ github.run_id }}
@@ -60,16 +60,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
           cache: pip
       - run: pip install -q -r requirements.txt
       - name: Önbelleği geri yükle
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: .cache
           key: mercek-${{ github.run_id }}
@@ -82,7 +82,7 @@ jobs:
       # Saved now, not with the data at the end: a run that times out or fails after the AI step must not leave the
       # duty due for every extra trigger (the free OpenRouter quota).
       - name: Görev işaretini hemen sakla
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: .run-plan
           key: run-plan-${{ github.run_id }}
