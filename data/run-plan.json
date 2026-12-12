@@ -1,0 +1,21 @@
+{
+ "schemaVersion": 1,
+ "market": "US",
+ "generatedAt": "2026-12-12T14:54+03:00",
+ "asOf": "2026-12-12T11:54+00:00",
+ "sources": [
+  "GitHub Actions planlı çalışmaları"
+ ],
+ "coverage": {
+  "duties": 2
+ },
+ "validationStatus": "not_validated",
+ "methodologyVersion": "run-plan@1",
+ "limitations": [
+  "Görevin başladığı zamandır, başarıyla bittiği değil."
+ ],
+ "lastRun": {
+  "close": "2026-12-11T23:50:05+00:00",
+  "saturday": "2026-12-12T11:54:03+00:00"
+ }
+}
