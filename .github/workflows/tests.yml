@@ -30,6 +30,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Page logic tests (stale-close check)
+        run: node tests/frontend/freshness.test.cjs
       - name: Data snapshot from the data branch
         run: bash research/data-branch.sh pull
       - run: pip install -q -r requirements.txt

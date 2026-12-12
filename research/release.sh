@@ -27,6 +27,7 @@ git checkout -q "$branch"
 git merge -q origin/main -m "Merge main into $branch before release" || { echo "Merge conflict: resolve on $branch, then rerun." >&2; exit 1; }
 python3 -m py_compile research/*.py
 python3 -m pytest -q tests
+node tests/frontend/freshness.test.cjs
 # Frontend smoke test on the site about to be published (skipped only when Playwright is absent).
 python3 research/site.py >/dev/null
 if node -e "require('playwright')" 2>/dev/null; then

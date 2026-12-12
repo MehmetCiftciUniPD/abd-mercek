@@ -195,6 +195,7 @@ jobs:
           pip install -q pytest || true
           python -m py_compile research/*.py
           python -m pytest -q tests
+          node tests/frontend/freshness.test.cjs
           python research/site.py
           mkdir -p /tmp/pw && (cd /tmp/pw && npm init -y >/dev/null && npm i -q playwright@1.63.0 axe-core@4.11.4 && npx playwright install --with-deps chromium >/dev/null)
           (python -m http.server 8799 -d site/dist >/dev/null 2>&1 &) ; sleep 2

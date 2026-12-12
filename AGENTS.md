@@ -5,8 +5,8 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
 `research/publish-site.sh` `gh-pages` dalına gönderir. Sunucu yok.
 
 - Python 3.12, `pip install -r requirements.txt`. Sözdizimi denetimi: `python -m py_compile research/*.py`.
-- Testler: `python -m pytest -q tests` (çevrimdışı) ve tarayıcı smoke testi `node tests/frontend/smoke.cjs`
-  (`BASE_URL` ile sunulan `site/dist`, Playwright). İkisi de CI'da ve yayından önce çalışır.
+- Testler: `python -m pytest -q tests` (çevrimdışı), `node tests/frontend/freshness.test.cjs` (sayfadaki kapanış denetimi) ve tarayıcı smoke testi `node tests/frontend/smoke.cjs`
+  (`BASE_URL` ile sunulan `site/dist`, Playwright). Hepsi CI'da ve yayından önce çalışır.
 - Yayın yalnızca `bash research/release.sh` ile yapılır. Önce `rollback/main-`, `rollback/pages-` ve `rollback/data-<damga>` dallarını
   iter, testleri çalıştırır, `main`'i ileri sarar (zorla push yok) ve yayımlar. `LOCAL_DATA=1`
   yerel `data/`'yı veri dalına yazar; veri dalı bu arada değiştiyse yazmaz. Geri almak için
