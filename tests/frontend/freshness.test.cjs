@@ -36,6 +36,9 @@ eq(missedClose('2026-12-24', at('2026-12-28T12:00:00-05:00')), null);        // 
 eq(missedClose('2026-12-24', at('2026-12-29T03:00:00-05:00')), '2026-12-28');
 eq(missedClose('2026-11-25', at('2026-11-27T10:00:00-05:00')), null);        // Thanksgiving
 eq(expectedClose(at('2027-07-06T10:00:00-04:00')), '2027-07-02');            // 4 July observed on Monday 5 July
+eq(expectedClose(at('2028-01-01T12:00:00-05:00')), '2027-12-31');            // New Year 2028 on a Saturday: 31 Dec trades
+eq(expectedClose(at('2028-01-18T10:00:00-05:00')), '2028-01-14');            // Martin Luther King Jr. Day 2028
+eq(expectedClose(at('2028-04-17T10:00:00-04:00')), '2028-04-13');            // Good Friday 2028
 // Empty input gives null.
 eq(missedClose('', Date.now()), null);
 eq(missedClose(undefined, Date.now()), null);
