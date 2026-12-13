@@ -7,7 +7,8 @@
 :root {
   --bg: #f4f2ee; --bg2: #ebe8e1; --surface: #ffffff; --raise: #faf9f6;
   --ink: #16181d; --ink2: #4a4f5a; --muted: #646973; --line: #dcd8cf; --grid: #ebe8e1;
-  --brand: #b7791f; --brand-ink: #ffffff; --brand-soft: #f6ead3; --glow: transparent;
+  --brand: #b7791f; --brand-ink: #1a1203; --brand-soft: #f6ead3; --glow: transparent;
+  --brand-t: #8f5d12;   /* brand as text: #b7791f is 3.1–3.6:1 on the light backgrounds, this one 4.7–5.6:1 */
   --up: #2370cd; --down: #dc3c3d; --mid: #e6e4df; --up-t: #1b64be; --down-t: #c22f30;
   --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
   --bench: #8d918f; --good: #0f7a2a; --good-bg: #e2f3e5; --bad: #b42a2b; --bad-bg: #fbe5e3; --warn-bg: #fff1cf; --warn-ink: #6b4a00;
@@ -16,13 +17,16 @@
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light;
   --up-tile: #2468b8; --down-tile: #b8383a;
+  /* Tile labels (tint, seqTint): on a light-to-dark ramp only pure black reaches 4.5:1 where white stops doing so. */
+  --tile-ink: #000; --seq-lo: var(--ink); --seq-hi: var(--ink);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #080b12; --bg2: #0d121c; --surface: #111723; --raise: #161e2c;
     --ink: #eef1f6; --ink2: #b3bccb; --muted: #7d889a; --line: #222c3c; --grid: #1a2230;
-    --brand: #f5b544; --brand-ink: #1a1203; --brand-soft: #2a2110; --glow: rgb(245 181 68 / 0.12);
+    --brand: #f5b544; --brand-ink: #1a1203; --brand-soft: #2a2110; --glow: rgb(245 181 68 / 0.12); --brand-t: var(--brand);
     --up: #338ced; --down: #eb6263; --up-tile: #2468b8; --down-tile: #b8383a; --mid: #2a3140; --up-t: #6aabf1; --down-t: #f08a8a;
+    --tile-ink: var(--ink); --seq-lo: #fff; --seq-hi: #000;
     --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
     --bench: #7d889a; --good: #53c556; --good-bg: #10291a; --bad: #f08a8a; --bad-bg: #331516; --warn-bg: #2e2408; --warn-ink: #f5d58a;
     color-scheme: dark;
@@ -31,8 +35,9 @@
 :root[data-theme="dark"] {
   --bg: #080b12; --bg2: #0d121c; --surface: #111723; --raise: #161e2c;
   --ink: #eef1f6; --ink2: #b3bccb; --muted: #7d889a; --line: #222c3c; --grid: #1a2230;
-  --brand: #f5b544; --brand-ink: #1a1203; --brand-soft: #2a2110; --glow: rgb(245 181 68 / 0.12);
+  --brand: #f5b544; --brand-ink: #1a1203; --brand-soft: #2a2110; --glow: rgb(245 181 68 / 0.12); --brand-t: var(--brand);
   --up: #338ced; --down: #eb6263; --up-tile: #2468b8; --down-tile: #b8383a; --mid: #2a3140; --up-t: #6aabf1; --down-t: #f08a8a;
+  --tile-ink: var(--ink); --seq-lo: #fff; --seq-hi: #000;
   --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
   --bench: #7d889a; --good: #53c556; --good-bg: #10291a; --bad: #f08a8a; --bad-bg: #331516; --warn-bg: #2e2408; --warn-ink: #f5d58a;
   color-scheme: dark;
@@ -43,7 +48,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 420px; p
   background: radial-gradient(60% 100% at 15% 0%, var(--glow), transparent 70%); }
 button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-a { color: var(--brand); }
+a { color: var(--brand-t); }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .pos { color: var(--up-t); } .neg { color: var(--down-t); } .mut { color: var(--muted); }
 .wrap { max-width: 1480px; margin: 0 auto;
@@ -113,9 +118,9 @@ select, .ctl input[type=search] { background: var(--raise); border: 1px solid va
   text-transform: uppercase; color: var(--ink2); background: var(--bg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map .t { position: absolute; border: 1px solid var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center;
   overflow: hidden; cursor: pointer; line-height: 1.1; text-align: center; transition: filter .12s; }
-.map .t:hover, .map .t:focus-visible { filter: brightness(1.18); outline: 2px solid var(--ink); outline-offset: -2px; z-index: 2; }
+.map .t:hover, .map .t:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; z-index: 2; }
 .map .t b { font: 600 var(--fs, 12px) var(--display); }
-.map .t i { font: 500 calc(var(--fs, 12px) * 0.78) var(--mono); font-style: normal; opacity: 0.92; }
+.map .t i { font: 500 calc(var(--fs, 12px) * 0.78) var(--mono); font-style: normal; }
 .scale { display: flex; align-items: center; gap: 8px; font: 500 11.5px var(--mono); color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
 .scale .ramp { display: flex; height: 10px; border-radius: 3px; overflow: hidden; width: 220px; }
 .scale .ramp i { flex: 1; }
@@ -157,7 +162,7 @@ th, td { padding: 6px 10px; text-align: right; white-space: nowrap; border-botto
 th.l, td.l { text-align: left; }
 .reg table { font-size: 13px; }
 .reg thead th { position: sticky; top: 0; background: var(--raise); color: var(--muted); font: 600 11.5px var(--body); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; z-index: 1; }
-.reg thead th[aria-sort="descending"]::after { content: " ↓"; color: var(--brand); } .reg thead th[aria-sort="ascending"]::after { content: " ↑"; color: var(--brand); }
+.reg thead th[aria-sort="descending"]::after { content: " ↓"; color: var(--brand-t); } .reg thead th[aria-sort="ascending"]::after { content: " ↑"; color: var(--brand-t); }
 .reg tbody tr { cursor: pointer; } .reg tbody tr:hover { background: var(--raise); }
 .sym { font: 600 13px var(--mono); }
 .cname { max-width: 220px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
@@ -240,12 +245,12 @@ td.num.dim { color: var(--ink2); }
 .bar-in { display: inline-block; height: 8px; border-radius: 2px; vertical-align: middle; }
 .info { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--muted); background: none;
   color: var(--muted); font: 600 10px/1 var(--body); font-style: italic; cursor: help; padding: 0; vertical-align: 1px; text-transform: none; letter-spacing: 0; }
-.info:hover, .info:focus-visible { border-color: var(--brand); color: var(--brand); }
+.info:hover, .info:focus-visible { border-color: var(--brand); color: var(--brand-t); }
 .pop { position: fixed; z-index: 60; max-width: 320px; background: var(--surface); border: 1px solid var(--brand); border-radius: 10px; padding: 10px 12px;
   box-shadow: 0 14px 34px rgb(0 0 0 / 0.35); font-size: 13px; line-height: 1.45; }
 .pop b { font: 600 14px var(--display); } .pop p { margin: 5px 0 0; color: var(--ink2); } .pop .how, .gl .how { color: var(--ink); }
 .plain { background: var(--brand-soft); border: 1px solid color-mix(in srgb, var(--brand) 40%, transparent); border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; }
-.plain .pt { font: 700 13px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); margin-bottom: 4px; }
+.plain .pt { font: 700 13px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--brand-t); margin-bottom: 4px; }
 .plain ul { list-style: none; margin: 0; padding: 0; } .plain li { margin: 5px 0; line-height: 1.45; }
 .plain .tag { min-width: 20px; text-align: center; }
 .gl { border-bottom: 1px solid var(--grid); padding: 10px 0; } .gl b { font: 600 15px var(--display); } .gl p { margin: 4px 0 0; color: var(--ink2); }
@@ -1054,14 +1059,16 @@ const tipRow = (k, v, c) => h('div', { class: 'r' }, h('span', { class: 'mut', t
 /* ---------- diverging / sequential colour ---------- */
 // Returns: blue (up) <-> red (down) around a neutral grey; scores: one-hue ramp of the brand colour.
 function tint(v, max) {
-  if (!isNum(v)) return { bg: 'var(--grid)', fg: 'var(--muted)' };
-  const t = Math.min(Math.abs(v) / max, 1), pct = Math.round(18 + t * 82);
-  // Tiles use darker ends of the scale so white labels keep at least 4.5:1 contrast (WCAG AA).
-  return { bg: `color-mix(in oklab, var(${v >= 0 ? '--up-tile' : '--down-tile'}) ${t < 0.04 ? 0 : pct}%, var(--mid))`, fg: t > 0.45 ? '#fff' : 'var(--ink)' };
+  if (!isNum(v)) return { bg: 'var(--grid)', fg: 'var(--ink2)' };   // --muted on --grid is 4.45:1 in dark
+  const t = Math.min(Math.abs(v) / max, 1), pct = (18 + t * 82).toFixed(1);
+  // Labels switch to white at t > 0.86 (up) / 0.84 (down): with --tile-ink (black in light, light ink in dark) every tile
+  // keeps at least 4.5:1 (WCAG AA; worst 4.57 in light at the switch, checked in oklab over t). Switching at 0.45 left
+  // mid tiles at 2.6–4.4.
+  return { bg: `color-mix(in oklab, var(${v >= 0 ? '--up-tile' : '--down-tile'}) ${t < 0.04 ? 0 : pct}%, var(--mid))`, fg: t > (v >= 0 ? 0.86 : 0.84) ? '#fff' : 'var(--tile-ink)' };
 }
 function seqTint(v) {
-  if (!isNum(v)) return { bg: 'var(--grid)', fg: 'var(--muted)' };
-  return { bg: `color-mix(in oklab, var(--brand) ${Math.round(8 + v * 0.92)}%, var(--mid))`, fg: v > 55 ? 'var(--brand-ink)' : 'var(--ink)' };
+  if (!isNum(v)) return { bg: 'var(--grid)', fg: 'var(--ink2)' };
+  return { bg: `color-mix(in oklab, var(--brand) ${Math.round(8 + v * 0.92)}%, var(--mid))`, fg: v > 46 ? 'var(--seq-hi)' : 'var(--seq-lo)' };   // ≥ 4.5:1 for every v: light ink only in light; white/black around 46 in dark
 }
 
 /* ---------- freshness: is a later US close missing from the data? ---------- */
@@ -1596,7 +1603,9 @@ function openGlossary() {
 
 /* ================= QUANT LAB ================= */
 const LAB = {};
-const labGet = name => LAB[name] || (LAB[name] = fetch('lab/' + name).then(r => r.json()).catch(() => null));
+// meta.lab lists the Lab files the build wrote; one not listed is absent (e.g. the SEC files), so it is not requested.
+const labGet = name => LAB[name] || (LAB[name] = (DATA?.meta?.lab && !DATA.meta.lab.includes(name)) ? Promise.resolve(null)
+  : fetch('lab/' + name).then(r => r.ok ? r.json() : null).catch(() => null));
 
 // Generic sortable table: cols = [{k, t, f(row), l (left), c (colour by sign), sv(row) sort value}]
 function sortTable(rowsIn, cols, key, dir = -1, opt = {}) {

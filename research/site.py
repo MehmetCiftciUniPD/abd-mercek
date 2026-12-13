@@ -109,6 +109,12 @@ def main():
         r = load('returns.json', universe='nasdaq')
         if r:
             write(OUT / 'lab' / 'returns-nasdaq.json', r)
+    # The Lab files this build writes (below), so the page does not request one that is absent (insiders.json and
+    # institutions.json need SEC_USER_AGENT; a 404 is a console error on every Lab visit).
+    meta['lab'] = sorted([n for n in ('returns.json', 'backtest.json', 'regime.json', 'pairs.json') if load(n)]
+                         + (['returns-nasdaq.json'] if nq and load('returns.json', universe='nasdaq') else [])
+                         + (['insiders.json'] if ins else []) + (['institutions.json'] if inst else [])
+                         + (['earnings.json'] if load('earnings.json') else []))
     write(OUT / 'data.json', {'meta': meta, 'rows': sp['rows'], 'benchmarks': prices.get('benchmarks'), 'sectorEtf': prices.get('sectorEtf'),
                               'sectorMedians': sc.get('sectorMedians'), 'benchHistory': hist.get('benchmarks'),
                               'sentiment': extras.get('sentiment') or [], 'health': load('health.json')})
