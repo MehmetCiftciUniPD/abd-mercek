@@ -109,3 +109,40 @@ def test_dropped_rows_counts_a_vanished_period_and_is_not_ok_without_data():
     few = {f'S{i}': recs[f'S{i}'] for i in range(5)}
     assert health.dropped_rows(few, store, today)[0] == health.NOT_VERIFIED
     assert health.dropped_rows({'X': {'fetched': 'n/a', 'quarterly': {}}}, store, today)[0] == health.NOT_VERIFIED
+
+
+def test_step_freshness_flags_skipped_and_stale_outputs():
+    # continue-on-error steps leave their old file in place; size checks alone missed that (2026-12-13).
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 14, 23, 0, tzinfo=timezone.utc)
+    run = health.stamp({'generatedAt': '2026-12-14T22:30+00:00'})
+    fresh = {'generatedAt': '2026-12-15T01:35+03:00'}                       # 22:35 UTC, written after prices.json
+    status, detail = health.step_freshness({'risk.json': fresh, 'pairs.json': fresh}, run, now)
+    assert status == 'ok' and '2 adım çıktısı' in detail
+    status, detail = health.step_freshness({'risk.json': fresh, 'options.json': {'generatedAt': '2026-12-12T15:00+03:00'}}, run, now)
+    assert status == 'uyarı' and 'options.json (2026-12-12 12:00 UTC)' in detail and 'risk.json' not in detail
+    status, detail = health.step_freshness({'backtest.json': {'generatedAt': '2026-12-08T15:00+03:00'},
+                                            'sector-macro.json': None, 'pairs.json': {}}, run, now)
+    assert status == 'hata'
+    assert 'backtest.json (6.5 gün)' in detail and 'sector-macro.json (yok)' in detail and 'pairs.json (tarih yok)' in detail
+
+
+def test_step_freshness_weekly_file_has_its_own_limit():
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 14, 23, 0, tzinfo=timezone.utc)
+    saturday = {'generatedAt': '2026-12-12T15:00+03:00'}
+    assert health.step_freshness({}, None, now, weekly=('nasdaq-universe.json', saturday))[0] == 'ok'
+    old = {'generatedAt': '2026-12-03T15:00+03:00'}
+    status, detail = health.step_freshness({}, None, now, weekly=('nasdaq-universe.json', old))
+    assert status == 'hata' and 'cumartesi görevi' in detail
+
+
+def test_step_freshness_age_only_and_bad_dates():
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 14, 23, 0, tzinfo=timezone.utc)
+    run = health.stamp({'generatedAt': '2026-12-14T22:30+00:00'})
+    before_prices = {'generatedAt': '2026-12-14T22:29+00:00'}     # universe.py runs before prices.py
+    assert health.step_freshness({'universe.json': before_prices}, run, now)[0] == 'ok'
+    assert health.stamp({'generatedAt': 'not a date'}) is None and health.stamp(None) is None
+    status, detail = health.step_freshness({'risk.json': {'generatedAt': '14.12.2026'}}, run, now)
+    assert status == 'hata' and 'risk.json (tarih yok)' in detail

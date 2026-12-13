@@ -7,7 +7,7 @@ import argparse
 import json
 import os
 import subprocess
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from common import load, now_iso, num, save
 import contract
@@ -115,6 +115,55 @@ def price_history(prices):
     return not gaps and not kept, '; '.join(parts) or 'her üyenin fiyat geçmişi tam'
 
 
+# Outputs of the steps that run with continue-on-error in update.yml: a step that fails leaves its previous file in
+# place, and the size checks above still pass, so a silently failing step went unseen (2026-12-13). Every one of these
+# is rewritten on every run after prices.py (the gate step), so a file older than this run's prices.json was not
+# rewritten this run (warning), and one older than MAX_STEP_AGE days has failed for several runs (error).
+# (file, universe); nasdaq-universe.json is written only by the Saturday duty and has its own limit.
+STEP_OUTPUTS = [(f, 'sp500') for f in ('fundamentals.json', 'price-history.json', 'macro.json', 'factors.json', 'risk.json',
+                                       'returns.json', 'regime.json', 'sector-macro.json', 'membership.json', 'backtest.json',
+                                       'pairs.json', 'earnings.json', 'options.json', 'extras.json', 'scorecard.json',
+                                       'confidence.json')] + \
+               [(f, 'nasdaq') for f in ('prices.json', 'fundamentals.json', 'factors.json', 'risk.json', 'returns.json',
+                                        'earnings.json', 'scorecard.json', 'confidence.json')]
+MAX_STEP_AGE = 5      # days; the longest normal gap (Saturday duty to a late Monday close run) is about 2.7 days
+AGE_ONLY = ('universe.json',)   # continue-on-error, but written before prices.json: checked for age only
+MAX_WEEKLY_AGE = 9    # nasdaq-universe.json (Saturday duty)
+
+
+def stamp(doc):
+    """When a file was written (its contract envelope's generatedAt), as an aware datetime; None when unknown."""
+    iso = (doc or {}).get('generatedAt') or (doc or {}).get('generated')
+    try:
+        d = datetime.fromisoformat(iso.replace('Z', '+00:00'))
+    except (AttributeError, TypeError, ValueError):     # missing or malformed: reported as 'tarih yok', never a crash
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def step_freshness(docs, run_start, now, weekly=None):
+    """(status, detail) for the step outputs. docs maps a display name to the loaded file (None when missing);
+    run_start is this run's prices.json write time. weekly is the Saturday-only file, checked against its own limit."""
+    old, skipped = [], []
+    for name, doc in docs.items():
+        t = stamp(doc)
+        age = (now - t).total_seconds() / 86400 if t else None
+        if age is None or age > MAX_STEP_AGE:
+            old.append(f"{name} ({'yok' if doc is None else 'tarih yok' if t is None else f'{age:.1f} gün'})")
+        elif run_start and name not in AGE_ONLY and t < run_start - timedelta(minutes=5):
+            skipped.append(f"{name} ({t.astimezone(timezone.utc):%Y-%m-%d %H:%M} UTC)")
+    if weekly is not None:
+        name, doc = weekly
+        t = stamp(doc)
+        age = (now - t).total_seconds() / 86400 if t else None
+        if age is None or age > MAX_WEEKLY_AGE:
+            old.append(f"{name} ({'tarih yok' if t is None else f'{age:.1f} gün'}; cumartesi görevi)")
+    parts = ([f"{MAX_STEP_AGE} günden eski ya da eksik (adım birkaç çalışmadır başarısız): {', '.join(old)}"] if old else []) + \
+            ([f"bu çalışmada yeniden yazılmadı (adım hata vermiş olabilir): {', '.join(skipped)}"] if skipped else [])
+    status = 'hata' if old else 'uyarı' if skipped else 'ok'
+    return status, '; '.join(parts) or f'{len(docs)} adım çıktısı bu çalışmada yeniden yazıldı'
+
+
 def age_days(iso):
     if not iso:
         return None
@@ -215,6 +264,12 @@ def main():
     pr = load('pairs.json') or {}
     check('Çift taraması', 'pairs' in pr, f"{pr.get('tested', 0)} çift test edildi, {pr.get('passing', 0)} çift FDR'den geçti, "
                                           f"{len(pr.get('pairs', []))} keşif amaçlı listede", warn_only=True)
+    nasdaq_on = bool(load('nasdaq-universe.json'))
+    docs = {(f if u == 'sp500' else f'nasdaq-{f}'): load(f, universe=u) for f, u in STEP_OUTPUTS if u == 'sp500' or nasdaq_on}
+    docs.update({f: load(f) for f in AGE_ONLY})
+    status, detail = step_freshness(docs, stamp(prices), datetime.now(timezone.utc),
+                                    weekly=('nasdaq-universe.json', load('nasdaq-universe.json')) if nasdaq_on else None)
+    check('Adım çıktılarının tazeliği', status == 'ok', detail, status=status)
     # Cross-source closes: compare on the same date only.
     extras = load('extras.json') or {}
     mism, compared = [], 0
