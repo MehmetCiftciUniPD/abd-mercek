@@ -74,10 +74,17 @@ jobs:
           path: .cache
           key: mercek-${{ github.run_id }}
           restore-keys: mercek-
+      # The newest marks an earlier run saved (it may have failed before writing the data branch): this run's mark
+      # starts from them, so a failed price step below puts back the latest mark, not an older one.
+      - uses: actions/cache/restore@v5
+        with:
+          path: .run-plan
+          key: run-plan-${{ github.run_id }}
+          restore-keys: run-plan-
       - name: Son veri kesitini data dalından al
         run: |
           bash research/data-branch.sh pull
-          python research/run_plan.py mark ${{ needs.plan.outputs.duties }}
+          python research/run_plan.py mark ${{ needs.plan.outputs.duties }} --marks .run-plan/run-plan.json
           mkdir -p .run-plan && cp data/run-plan.json .run-plan/
       # Saved now, not with the data at the end: a run that times out or fails after the AI step must not leave the
       # duty due for every extra trigger (the free OpenRouter quota).
@@ -90,7 +97,24 @@ jobs:
         continue-on-error: true
         run: python research/universe.py
       - name: Fiyatlar (yfinance)
+        id: prices
+        timeout-minutes: 20   # about a minute normally; a hung download fails here, so the step below can run
         run: python research/prices.py
+      # Every duty of this run was marked when it started, and nothing after the price step has run (no AI quota
+      # spent). Without this the day's close waits for the next weekday's slot (BIST lost 2026-12-14's this way).
+      # run_plan.py unmark only acts within 12 h of a duty's slot.
+      - name: Fiyatlar alınamadı, görevleri sonraki tetiklemeye bırak
+        id: unmark
+        if: failure() && steps.prices.outcome == 'failure'
+        run: |
+          python research/run_plan.py unmark ${{ needs.plan.outputs.duties }} --data .run-plan
+          echo "::warning::Fiyatlar alınamadı; görevler bir sonraki tetiklemede yeniden denenecek."
+      - name: Geri alınan görev işaretini sakla
+        if: failure() && steps.unmark.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: .run-plan
+          key: run-plan-${{ github.run_id }}-${{ github.run_attempt }}-retry
       - name: Mali tablolar (yfinance, en eski kayıtlardan başlayarak)
         continue-on-error: true
         run: python research/fundamentals.py --workers 2 --limit ${{ needs.plan.outputs.weekly == 'true' && 400 || 120 }}

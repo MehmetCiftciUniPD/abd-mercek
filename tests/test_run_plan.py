@@ -62,3 +62,65 @@ def test_weekly_batches_only_on_a_scheduled_saturday_duty(tmp_path, capsys):
     assert 'saturday=true' in out and 'weekly=false' in out
     rp.main(['plan', '--event', 'schedule', '--data', str(tmp_path), '--now', '2026-12-12T07:00:00+00:00'])
     assert 'weekly=true' in capsys.readouterr().out
+
+
+def test_unmark_puts_the_duties_back_after_a_failed_price_step(tmp_path):
+    # The price step fails before anything that spends quota; the marks must not hide the missed close.
+    rp.mark(['saturday'], at('2026-12-12T11:54:00'), tmp_path)
+    rp.mark(['close'], at('2026-12-11T23:50:00'), tmp_path)             # Friday's close run
+    rp.mark(['close'], at('2026-12-14T22:40:00'), tmp_path)             # Monday's, whose price step fails
+    assert rp.plan('schedule', at('2026-12-15T00:29:00'), tmp_path) == []
+    assert rp.unmark(['close'], at('2026-12-14T22:45:00'), tmp_path) == ['close']
+    doc = json.loads((tmp_path / rp.FILE).read_text())
+    assert doc['lastRun'] == {'close': '2026-12-11T23:50:00+00:00', 'saturday': '2026-12-12T11:54:00+00:00'}
+    assert rp.plan('schedule', at('2026-12-15T00:29:00'), tmp_path) == ['close']    # the next extra trigger retries
+
+
+def test_unmark_a_first_mark_removes_it(tmp_path):
+    (tmp_path / 'prices.json').write_text(json.dumps({'generatedAt': '2026-12-11T23:55+00:00'}))
+    (tmp_path / 'nasdaq-universe.json').write_text(json.dumps({'generatedAt': '2026-12-12T12:10+00:00'}))
+    rp.mark(['close'], at('2026-12-14T22:40:00'), tmp_path)
+    assert rp.unmark(['close'], at('2026-12-14T22:45:00'), tmp_path) == ['close']
+    assert 'close' not in json.loads((tmp_path / rp.FILE).read_text())['lastRun']
+    assert rp.plan('schedule', at('2026-12-15T00:29:00'), tmp_path) == ['close']    # falls back to prices.json
+
+
+def test_unmark_stops_after_the_retry_window(tmp_path):
+    rp.mark(['close'], at('2026-12-11T23:50:00'), tmp_path)
+    rp.mark(['close'], at('2026-12-14T22:40:00'), tmp_path)
+    assert rp.unmark(['close'], at('2026-12-15T10:30:00'), tmp_path) == []           # 12 h 13 min after 22:17
+    assert json.loads((tmp_path / rp.FILE).read_text())['lastRun']['close'] == '2026-12-14T22:40:00+00:00'
+    assert rp.unmark(['close'], at('2026-12-14T22:45:00'), tmp_path / 'missing') == []   # no file: nothing to do
+
+
+def test_unmark_keeps_a_slot_that_already_ran(tmp_path):
+    # A dispatch (every duty) after Saturday's and Monday's runs: neither slot is put back.
+    rp.mark(['saturday'], at('2026-12-12T11:54:00'), tmp_path)
+    rp.mark(['close'], at('2026-12-14T23:10:00'), tmp_path)
+    rp.mark(['close', 'saturday'], at('2026-12-15T01:00:00'), tmp_path)
+    assert rp.unmark(['close', 'saturday'], at('2026-12-15T01:05:00'), tmp_path) == []
+    assert json.loads((tmp_path / rp.FILE).read_text())['lastRun']['close'] == '2026-12-15T01:00:00+00:00'
+
+
+def test_unmark_command_line_and_workflow(tmp_path, capsys):
+    rp.mark(['close'], at('2026-12-11T23:50:00'), tmp_path)
+    rp.mark(['close'], at('2026-12-14T22:40:00'), tmp_path)
+    rp.main(['unmark', 'close', '--now', '2026-12-14T22:45:00+00:00', '--data', str(tmp_path)])
+    assert 'retry at the next trigger: close' in capsys.readouterr().out
+    text = (ROOT / '.github' / 'workflows' / 'update.yml').read_text()
+    assert 'run_plan.py unmark ${{ needs.plan.outputs.duties }} --data .run-plan' in text
+    assert 'run_plan.py mark ${{ needs.plan.outputs.duties }} --marks .run-plan/run-plan.json' in text
+    assert "steps.prices.outcome == 'failure'" in text and '-retry' in text
+
+
+def test_mark_starts_from_a_newer_saved_copy(tmp_path):
+    # Monday's run marked close at 22:40 and failed after the AI step: its mark is only in the cache copy.
+    rp.mark(['close'], at('2026-12-11T23:50:00'), tmp_path)             # the data branch still has Friday's
+    saved = tmp_path / 'saved'
+    saved.mkdir()
+    rp.mark(['close'], at('2026-12-14T22:40:00'), saved)
+    rp.mark(['close', 'saturday'], at('2026-12-15T01:00:00'), tmp_path, [saved / rp.FILE, tmp_path / 'missing.json'])
+    doc = json.loads((tmp_path / rp.FILE).read_text())
+    assert doc['previous']['close'] == '2026-12-14T22:40:00+00:00'
+    assert rp.unmark(['close'], at('2026-12-15T01:05:00'), tmp_path) == []   # Monday's slot already ran
+    assert json.loads((tmp_path / rp.FILE).read_text())['lastRun']['close'] == '2026-12-15T01:00:00+00:00'
