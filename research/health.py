@@ -190,6 +190,15 @@ def main():
     lag = (date.today() - date.fromisoformat(prices['asOf'])).days if prices.get('asOf') else 99
     check('Fiyat geçmişi', *price_history(prices), warn_only=True)
     check('Fiyat tazeliği', lag <= 4, f"son kapanış {prices.get('asOf')} ({lag} gün önce)")
+    for uni, label in (('sp500', 'Fiyatsız seans çubuğu'), ('nasdaq', 'Fiyatsız seans çubuğu (Nasdaq)')):
+        doc = prices if uni == 'sp500' else load('prices.json', universe='nasdaq')
+        if doc is None:
+            continue
+        bars = doc.get('unpricedBars') or []
+        check(label, not bars,
+              'Yahoo ' + ', '.join(f"{b['date']} çubuğunu fiyatsız döndürdü ({b['priced']}/{b['members']} üye fiyatlı)" for b in bars)
+              + f"; doldurulmadı, son kapanış {doc.get('asOf')}" if bars else 'son 10 seansta fiyatsız çubuk yok',
+              warn_only=True)
     for uni, label in (('sp500', 'Fiyat denetimi'), ('nasdaq', 'Fiyat denetimi (Nasdaq)')):
         anomalies = load('price-anomalies.json', universe=uni)
         uni_prices = prices if uni == 'sp500' else (load('prices.json', universe='nasdaq') or {})

@@ -58,3 +58,18 @@ def test_a_kept_series_that_cannot_be_extended_expires():
     longer.loc[longer.index[-1], 'A'] = 99.0
     out, kept = prices.keep_history(longer, old)
     assert kept == [] and out['A'].dropna().tolist() == [99.0]
+
+
+def test_unpriced_bars_reports_sessions_most_members_lack_and_fills_nothing():
+    # 2026-12-15: Yahoo's daily bar had volume but no prices; the newest close stays 12-14.
+    idx = pd.to_datetime(['2026-12-11', '2026-12-14', '2026-12-15'])
+    close = pd.DataFrame({'AAPL': [338.65, 332.67, np.nan], 'MSFT': [439.91, 428.19, np.nan],
+                          'NVDA': [180.0, 178.0, np.nan], 'SPY': [705.29, 697.43, 690.0]}, index=idx)
+    members = ['AAPL', 'MSFT', 'NVDA', 'GONE']                 # GONE: no column; SPY is a benchmark, not counted
+    assert prices.unpriced_bars(close, members) == [{'date': '2026-12-15', 'priced': 0, 'members': 3}]
+    assert close[['AAPL', 'MSFT', 'NVDA']].iloc[-1].isna().all()        # nothing was filled
+    close.loc[pd.Timestamp('2026-12-15'), 'AAPL'] = 335.0              # a partial bar: still reported
+    assert prices.unpriced_bars(close, members)[0]['priced'] == 1
+    close.loc[pd.Timestamp('2026-12-16')] = [336.0, 430.0, 179.0, 692.0]   # the next day priced: the hole stays listed
+    assert [b['date'] for b in prices.unpriced_bars(close, members)] == ['2026-12-15']
+    assert prices.unpriced_bars(close.iloc[:2], members) == [] and prices.unpriced_bars(close, ['X']) == []

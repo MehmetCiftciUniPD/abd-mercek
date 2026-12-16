@@ -130,6 +130,21 @@ def keep_history(new, old, returned=None):
     return out, kept
 
 
+def unpriced_bars(close, members, sessions=10, share=0.5):
+    """Recent sessions Yahoo returned without prices for most members (2026-12-15: the daily bar had volume but no
+    open, high, low or close). Among the last `sessions` rows, a day where fewer than `share` of the members priced
+    in that window have a close; benchmarks are not counted. Nothing is filled: health.py reports them, the page
+    notes a missing latest close, and returns across the hole stay missing."""
+    cols = [c for c in members if close is not None and c in close.columns]
+    if not cols:
+        return []
+    recent = close[cols].iloc[-sessions:]
+    active = int(recent.notna().any().sum())
+    priced = recent.notna().sum(axis=1)
+    return [{'date': d.date().isoformat(), 'priced': int(priced[d]), 'members': active}
+            for d in recent.index if active and priced[d] < share * active]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--period', default='6y')
@@ -178,7 +193,8 @@ def main():
                            validation='passed' if len(out) >= 0.9 * (len(out) + len(gaps)) else 'partial',
                            limitations=['Bölünme ve temettüye göre düzeltilmiş kapanış (Yahoo); gecikmeli, gün sonu.']), **meta}
     save('prices.json', {**meta, 'companies': out, 'benchmarks': {k: {x: y for x, y in v.items() if x != 'weekly'} for k, v in bench.items()},
-                         'sectorEtf': SECTOR_ETF, 'gaps': gaps, 'historyKept': kept})
+                         'sectorEtf': SECTOR_ETF, 'gaps': gaps, 'historyKept': kept,
+                         'unpricedBars': unpriced_bars(close, syms)})
     save('price-history.json', {**meta, 'companies': hist, 'benchmarks': {k: {'label': v['label'], **v['weekly']} for k, v in bench.items()}})
     print(f"{len(out)} priced, {len(gaps)} gaps, as of {meta['asOf']}")
 
