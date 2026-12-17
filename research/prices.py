@@ -145,6 +145,29 @@ def unpriced_bars(close, members, sessions=10, share=0.5):
             for d in recent.index if active and priced[d] < share * active]
 
 
+RETRY_WITHIN = 13   # hours after a session's 16:00 New York close in which an unpriced newest bar stops the run;
+                    # ends before run_plan.RETRY_HOURS (12 h after the 22:17 UTC close slot), so a stop can always be retried
+
+
+def fresh_unpriced(close, members, now=None, hours=RETRY_WITHIN):
+    """The newest bar's date when Yahoo returned it without prices for most members (unpriced_bars) and its close is
+    less than `hours` old; else None. 2026-12-17 01:30 UTC: the 12-16 bar came back with 0/503 members priced, the close
+    duty was marked done and the day stayed missing until the next weekday's slot. main() then stops before writing
+    anything, so the previous files stay and the workflow's unmark step lets the next trigger retry. An older unpriced
+    bar is only reported (health.py), never a reason to stop every later run."""
+    if close is None or len(close.index) == 0:
+        return None
+    last = close.index[-1]
+    if not any(b['date'] == last.date().isoformat() for b in unpriced_bars(close, members)):
+        return None
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    ny = ZoneInfo('America/New_York')
+    shut = datetime(last.year, last.month, last.day, 16, 0, tzinfo=ny)
+    age = (now or datetime.now(timezone.utc)) - shut
+    return last.date().isoformat() if age.total_seconds() < hours * 3600 else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--period', default='6y')
@@ -152,6 +175,10 @@ def main():
     members = load('universe.json')['members']
     syms = [m['yahoo'] for m in members]
     close, volume = download(syms + list(BENCH), args.period)
+    day = fresh_unpriced(close, syms)
+    if day:
+        raise SystemExit(f'Yahoo {day} çubuğunu üyelerin çoğu için fiyatsız döndürdü; hiçbir dosya yazılmadı, '
+                         'önceki fiyatlar kaldı. Görev sonraki tetiklemede yeniden denenir.')
     CACHE.mkdir(parents=True, exist_ok=True)
     returned = close.notna().sum()   # raw closes per ticker, before the price checks cut anything
     close = price_checks.check(close, volume=volume)   # flags bad stretches, writes price-anomalies.json, starts each flagged series after them

@@ -155,7 +155,8 @@ jobs:
           MERCEK_UNIVERSE: nasdaq
         run: |
           if [ ! -f data/nasdaq-universe.json ]; then echo "Nasdaq listesi yok"; exit 0; fi
-          python research/prices.py
+          # A fresh unpriced bar stops prices.py before it writes; the rest goes on with the previous Nasdaq prices.
+          python research/prices.py || echo "::warning::Nasdaq fiyatları yazılmadı; önceki fiyatlarla devam."
           python research/fundamentals.py --workers 2 --limit 150 || true
           python research/factors.py || true
           python research/risk.py || true

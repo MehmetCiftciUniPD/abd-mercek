@@ -73,3 +73,24 @@ def test_unpriced_bars_reports_sessions_most_members_lack_and_fills_nothing():
     close.loc[pd.Timestamp('2026-12-16')] = [336.0, 430.0, 179.0, 692.0]   # the next day priced: the hole stays listed
     assert [b['date'] for b in prices.unpriced_bars(close, members)] == ['2026-12-15']
     assert prices.unpriced_bars(close.iloc[:2], members) == [] and prices.unpriced_bars(close, ['X']) == []
+
+
+def test_a_fresh_unpriced_newest_bar_stops_the_run_and_an_old_one_does_not():
+    from datetime import datetime, timezone
+    idx = pd.to_datetime(['2026-12-14', '2026-12-15', '2026-12-16'])
+    close = pd.DataFrame({'AAPL': [332.0, 330.0, np.nan], 'MSFT': [428.0, 427.0, np.nan],
+                          'SPY': [697.0, 690.0, 688.0]}, index=idx)
+    at = lambda s: datetime.fromisoformat(s).replace(tzinfo=timezone.utc)
+    # 2026-12-17 01:30 UTC is 4.5 h after the 12-16 close (21:00 UTC): retry
+    assert prices.fresh_unpriced(close, ['AAPL', 'MSFT'], now=at('2026-12-17T01:30')) == '2026-12-16'
+    # 15 h after the close: report only, the run goes on
+    assert prices.fresh_unpriced(close, ['AAPL', 'MSFT'], now=at('2026-12-17T12:00')) is None
+    # priced newest bar, an unpriced older one: no stop
+    ok = close.copy(); ok.loc[pd.Timestamp('2026-12-16'), ['AAPL', 'MSFT']] = [331.0, 426.0]
+    ok.loc[pd.Timestamp('2026-12-15'), ['AAPL', 'MSFT']] = np.nan
+    assert prices.fresh_unpriced(ok, ['AAPL', 'MSFT'], now=at('2026-12-17T01:30')) is None
+    # summer time: 16:00 New York is 20:00 UTC
+    summer = close.rename(index={idx[-1]: pd.Timestamp('2026-07-16')})
+    assert prices.fresh_unpriced(summer, ['AAPL', 'MSFT'], now=at('2026-07-17T08:59')) == '2026-07-16'
+    assert prices.fresh_unpriced(summer, ['AAPL', 'MSFT'], now=at('2026-07-17T09:01')) is None
+    assert prices.fresh_unpriced(close.iloc[:0], ['AAPL']) is None

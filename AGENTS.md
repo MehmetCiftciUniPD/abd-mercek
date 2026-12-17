@@ -30,6 +30,9 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   Yahoo bir hissenin geçmişinin yarısından fazlasını düşürürse (`prices.keep_history`) önceki çalışmanın serisi korunur; yeni kapanışlar
   yalnızca son ortak gün %1 içinde tutuyorsa eklenir, yoksa seri en çok 10 seans son bilinen kapanışta kalır (`prices.json` → `historyKept`).
   Karar ham indirme sayısıyla verilir; fiyat denetiminin kestiği seri geri getirilmez.
+- Fiyatsız çubuk: Yahoo en yeni seans çubuğunu üyelerin çoğu için fiyatsız döndürürse ve o seansın kapanışından bu yana 13 saatten az geçtiyse
+  `prices.py` hiçbir dosya yazmadan durur (`prices.fresh_unpriced`); görev geri alınır ve sonraki tetikleme yeniden dener. Daha eski fiyatsız çubuk yalnızca
+  `health.py` uyarısıdır; doldurma yok.
 - Mali tablo sürümleri: `fundamentals.py` her dönemi `vintages.py` ile yalnızca eklenen bir depoya yazar
   (`statement-vintages.json`; düzeltmeler ve Yahoo'nun bıraktığı dönemler kalır, sürüm tarihi alındığı gündür).
   Depo bir önceki çalışmada varken bulunamazsa yeniden başlatılmaz, adım hata verir; `data-branch.sh push`
