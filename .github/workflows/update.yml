@@ -197,6 +197,8 @@ jobs:
           python research/confidence.py
       - name: Yapay zekâ analizleri (ücretsiz OpenRouter kotası)
         continue-on-error: true
+        # ai-analyses.py starts no new symbol after 25 minutes; a request can take 3 × 150 s, so the step stops at 40.
+        timeout-minutes: 40
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |

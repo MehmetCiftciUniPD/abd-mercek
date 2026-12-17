@@ -125,6 +125,9 @@ def main():
     ap.add_argument('--limit', type=int, default=40)
     ap.add_argument('--pause', type=float, default=4)
     ap.add_argument('--max-age', type=float, default=45, help='regenerate analyses older than this many days')
+    ap.add_argument('--minutes', type=float, default=25,
+                    help='no new symbol is started after this many minutes (2026-12-17: slow free models held the step '
+                         'for 1 h 45 min until the job timeout cancelled the run, data and publish included)')
     ap.add_argument('--print', dest='show', help='print the prompt for one symbol and exit')
     args = ap.parse_args()
     uni = {m['symbol']: m for m in load('universe.json')['members']}
@@ -153,9 +156,12 @@ def main():
         return d.get('periods') != stamp(s) or age > args.max_age
     todo = sorted((s for s in fund if s in uni and fund[s].get('annual') and stale(s)),
                   key=lambda s: (s in done, -((fund[s].get('info') or {}).get('marketCap') or 0)))
-    made = 0
+    made, start = 0, time.monotonic()
     for s in todo:
         if made >= args.limit:
+            break
+        if time.monotonic() - start > args.minutes * 60:
+            print(f'{args.minutes:g} dakikalık süre doldu; {made} analiz yazıldı, kalanlar sonraki çalışmada.', flush=True)
             break
         text, answer, used, finish = prompt(s, uni[s], fund[s], prices.get(s), sc.get(s), fx.get(s)), '', None, None
         for model in MODELS:
