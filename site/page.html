@@ -284,6 +284,7 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
 .mkt a[aria-current] { background: var(--brand-soft); color: var(--ink); opacity: 1; font-weight: 700; box-shadow: inset 0 -2px 0 var(--brand); }
 .mkt a:not([aria-current]):hover { opacity: 1; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+#tvbox{margin:6px 0 10px}#tvbox .tvopen{gap:10px;flex-wrap:wrap}.tvchart{height:560px;margin-top:6px}.tvchart .tradingview-widget-container{height:100%;display:flex;flex-direction:column}.tvchart .tradingview-widget-container__widget{flex:1;min-height:0}.tvchart .tradingview-widget-copyright{font-size:12px;padding-top:4px}@media(max-width:640px){.tvchart{height:480px}}
 </style>
 
 <header class="bar">
@@ -389,6 +390,7 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
 <div class="scrim" id="scrim" hidden></div>
 <aside class="dossier" id="file" aria-label="Şirket dosyası" hidden></aside>
 
+<script src="tv.js"></script>
 <script>
 (() => {
 'use strict';
@@ -707,11 +709,12 @@ async function openFile(sym, push = true) {
     const d = cache[sym] || (cache[sym] = await (await fetch('co/' + encodeURIComponent(sym) + '.json')).json());
     if (d.u === 'nasdaq') await loadNQ();
     if (openSym === sym) renderFile(d);
-  } catch (e) { box.replaceChildren(h('div', { class: 'empty', text: 'Şirket dosyası yüklenemedi.' })); }
+  } catch (e) { if (tvOff) { tvOff(); tvOff = null; } box.replaceChildren(h('div', { class: 'empty', text: 'Şirket dosyası yüklenemedi.' })); }
 }
 function closeFile() {
   if (!openSym) return;
   openSym = null;
+  if (tvOff) { tvOff(); tvOff = null; }
   const box = $('#file'), scrim = $('#scrim');
   box.classList.remove('on'); scrim.classList.remove('on');
   setTimeout(() => { if (!openSym) { box.hidden = true; scrim.hidden = true; box.replaceChildren(); } }, 260);
@@ -749,6 +752,7 @@ function renderFile(d) {
     d.confidence ? h('p', { class: 'note' }, 'Veri güveni ', h('b', { text: `${d.confidence.score}/100` }),
       ` (eksiksizlik, tazelik, iç tutarlılık; ikinci kaynak karşılaştırması yok)${d.confidence.reasons.filter(r => !/SEC/.test(r)).length ? ': ' + d.confidence.reasons.filter(r => !/SEC/.test(r)).join('; ') : ''}.`) : null,
     h('div', { id: 'pchart' }),
+    h('div', { id: 'tvbox' }),
     h('div', { class: 'subtabs', role: 'tablist' }),
     h('div', { id: 'fpanel' }));
   box.replaceChildren(
@@ -764,6 +768,7 @@ function renderFile(d) {
       h('div', { class: 'rings' }, ring('Değer', sc.value), ring('Kalite', sc.quality), ring('Momentum', sc.momentum), ring('Düşük oyn.', sc.lowVol), ring('Bileşik', sc.composite))),
     body);
   priceChart(d);
+  tvChart(d);
   const tabs = [['ozet', 'Özet'], ['tablo', 'Mali tablolar'], ['skor', 'Skor kartı'], ['risk', 'Risk'], ['faktor', 'Faktörler'],
     ...(d.earnings && d.earnings.length ? [['bilanco', 'Bilançolar']] : []), ...(d.options ? [['opsiyon', 'Opsiyon']] : []), ['analist', 'Analistler'],
     ...(d.insiders || d.funds ? [['iceriden', 'İçeriden']] : []), ['ai', 'Yapay zekâ'], ...(d.news && d.news.length ? [['haber', 'Haberler']] : [])];
@@ -773,6 +778,26 @@ function renderFile(d) {
   show('ozet');
   box.scrollTop = 0;
   box.querySelector('.close').focus({ preventScroll: true });
+}
+
+// TradingView's chart with drawing tools (site/static/tv.js), loaded from TradingView only on request.
+let tvOff = null;
+function tvChart(d) {
+  const box = $('#tvbox'), T = typeof MercekTV !== 'undefined' ? MercekTV : null, sym = T && T.tvSymbol(d.s);
+  if (tvOff) { tvOff(); tvOff = null; }
+  if (!box || !sym) return;
+  const open = () => {
+    const light = root.dataset.theme === 'light', chart = h('div', { class: 'tvchart' });
+    box.replaceChildren(h('div', { class: 'row' }, h('span', { class: 'note', text: `TradingView grafiği (${sym}, gecikmeli veri): çizim araçları solda, göstergeler üstteki “Göstergeler” menüsünde. Bu site çizimleri saklamaz.` }),
+      h('button', { class: 'chip', type: 'button', onclick: () => { if (tvOff) { tvOff(); tvOff = null; } tvChart(d); } }, 'Kapat')), chart);
+    tvOff = T.mount(chart, T.config(sym, { light, background: css('--surface') }), () => {
+      tvOff = null;
+      box.replaceChildren(h('p', { class: 'note' }, 'TradingView grafiği yüklenemedi (reklam engelleyici ya da bağlantı sorunu olabilir). ',
+        h('a', { href: T.chartUrl(sym), target: '_blank', rel: 'noopener noreferrer nofollow' }, 'TradingView’da aç ↗')));
+    });
+  };
+  box.replaceChildren(h('div', { class: 'row tvopen' }, h('button', { class: 'chip', type: 'button', onclick: open }, 'TradingView grafiği: çizim araçları ve göstergeler'),
+    h('span', { class: 'note', text: 'TradingView’dan yüklenir; tarayıcınız o zaman TradingView’a bağlanır.' })));
 }
 
 function priceChart(d) {

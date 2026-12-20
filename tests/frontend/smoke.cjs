@@ -36,6 +36,23 @@ const fail = msg => { failures.push(msg); console.log('FAIL', msg); };
     const file = await p.locator('#file').innerText();
     if (!/AAPL|Apple/.test(file)) fail(`${name}: AAPL file did not open`);
     if (/yüklenemedi/i.test(file)) fail(`${name}: company file failed to load`);
+    // TradingView chart only on request (a stand-in for TradingView's embed script keeps the test offline)
+    if (await p.locator('#tvbox iframe').count()) fail(`${name}: TradingView loaded before the click`);
+    await p.route(/s3\.tradingview\.com\/external-embedding\//, r => r.fulfill({ contentType: 'text/javascript',
+      body: "(function(){var s=document.currentScript,f=document.createElement('iframe');f.src='https://www.tradingview-widget.com/embed-widget/advanced-chart/#'+encodeURIComponent(s.textContent);s.parentNode.querySelector('.tradingview-widget-container__widget').appendChild(f);})();" }));
+    await p.route(/tradingview-widget\.com/, r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>tv</title>' }));
+    await p.locator('#tvbox button', { hasText: 'TradingView grafiği' }).click();
+    try {
+      await p.waitForSelector('#tvbox iframe', { timeout: 10000 });
+      const cfg = JSON.parse(decodeURIComponent((await p.locator('#tvbox iframe').getAttribute('src')).split('#')[1]));
+      if (cfg.symbol !== 'AAPL' || cfg.hide_side_toolbar !== false) fail(`${name}: TradingView settings ${JSON.stringify(cfg).slice(0, 80)}`);
+      const tb = await p.locator('#tvbox .tvchart').boundingBox();
+      if (!tb || tb.height < 300) fail(`${name}: TradingView chart too small`);
+      const w = await p.evaluate(() => document.documentElement.scrollWidth);
+      if (w > vp.width) fail(`${name}: TradingView chart scrolls sideways (${w}px)`);
+      await p.locator('#tvbox button', { hasText: 'Kapat' }).click();
+      if (await p.locator('#tvbox iframe').count()) fail(`${name}: TradingView chart did not close`);
+    } catch (e) { fail(`${name}: TradingView chart did not open (${e.message.split('\n')[0]})`); }
     await ctx.close();
   }
   // A failed detail request must show a message, not break the page.
@@ -46,6 +63,15 @@ const fail = msg => { failures.push(msg); console.log('FAIL', msg); };
   await p.goto(BASE + '/#MSFT');
   await p.waitForTimeout(2500);
   if (!/yüklenemedi/.test(await p.locator('#file').innerText())) fail('failed detail request shows no message');
+  await p.unroute('**/co/*.json');
+  // TradingView blocked (as by an ad blocker): a message and a link out
+  await p.route(/tradingview/, r => r.abort());
+  await p.reload();
+  await p.waitForTimeout(2500);
+  await p.locator('#tvbox button', { hasText: 'TradingView grafiği' }).click();
+  try { await p.waitForFunction(() => /TradingView grafiği yüklenemedi/.test(document.querySelector('#tvbox').innerText), null, { timeout: 10000 }); }
+  catch (e) { fail('blocked TradingView shows no message'); }
+  if ((await p.locator('#tvbox a').getAttribute('href') || '') !== 'https://www.tradingview.com/chart/?symbol=MSFT') fail('blocked TradingView: no link out');
   await ctx.close();
   // Accessibility (axe-core): every tab and a company file, desktop (light) and phone (dark).
   // Serious and critical violations fail; moderate and minor ones are printed. Skipped when axe-core is absent.
