@@ -82,8 +82,34 @@ an arrow (▲ ▼) is always present.
 | Scroll regions with unique labels, axe 0 | Done on every view changed since 2026-11-30 |
 | Data-confidence scale and reading | Same on both (BIST `validate-sources.py`, ABD `confidence.py`) |
 | Gain colour: BIST green, ABD blue | Deliberate difference (ABD chose blue/red for colour-blind contrast); owner's call to unify |
-| Fonts: BIST IBM Plex, ABD Space Grotesk / Inter / JetBrains Mono | Deliberate site identity; owner's call |
+| Fonts: IBM Plex Sans / Mono on both sites (ABD moved from Space Grotesk / Inter / JetBrains Mono on 2026-12-21) | Carbon basis, section 7 |
 | Breakpoints | Open: align on 640 / 1000–1180 when either site's layout is next revised |
+| Colour, corners, focus, type: IBM Carbon v11 | Both sites, Kripto and MADP pages 2026-12-21 on the owner's request ("daha profesyonel"), section 7. Brand colour stays per site: BIST Carbon blue, ABD Carbon teal (#007d79 / #3ddbd9) |
+
+## 7. IBM Carbon basis (2026-12-21, owner's request)
+Reference: IBM Carbon Design System v11, github.com/carbon-design-system/carbon (Apache 2.0); token
+values from the published package `@carbon/themes` 11.88 (`js/generated/themes/white.js`, `g100.js`),
+pattern guidance from carbondesignsystem.com (filtering, UI shell left panel). Only values and rules
+are used; no Carbon code is vendored.
+- **Themes**: light = Carbon `white` (background #ffffff layers on #f4f4f4 page), dark = `g100`
+  (#161616 page, #262626 layer, #393939 borders and table head). Text #161616 / #525252 / #6f6f6f
+  (light), #f4f4f4 / #c6c6c6 / #a8a8a8 (dark). Accent = Carbon blue (link-primary #0f62fe / #78a9ff),
+  focus ring = Carbon focus (#0f62fe / #ffffff). Gains and losses use green 60 / red 60 on white
+  (4.5:1) and Carbon's dark-theme success / text-error (#42be65 / #ff8389).
+- **Shape**: square corners everywhere; tags and counts are pills (Carbon tag). Shadows only on floating layers
+  (menus, tooltips, side panels), as in Carbon.
+- **Type**: IBM Plex Sans for headings and body (the condensed face is no longer loaded), Plex Mono
+  for figures; headings at weight 600 at most.
+- **Filtering** (Carbon filtering pattern): the BIST list's screens sit in their own panel
+  (`site/static/filters.js`), categories stacked vertically under headings, each category and each
+  filter with one line on what it is for, multiselect checkboxes applied at once, a clear action per
+  category and one for all, the closed button shows the number of filters on, selected filters show
+  above the list as removable tags. The left panel is navigation only (Carbon: two tiers at most).
+- **Section purpose**: on the Kripto page each section starts with one muted line saying what it is for.
+- **ABD**: same neutrals, type, corners, pills and focus. The brand accent is Carbon teal 60 / 30 instead of blue
+  (links, pressed buttons, charts); gains and losses keep ABD's blue / red. The score map's sequential tint uses
+  teal 50 in light (`--seq`) so dark labels keep at least 5.4:1. The TradingView chart loads when scrolled into
+  view and says that the browser then connects to TradingView.
 
 Visual changes beyond this table need the owner's review and a `tasarim-elestirmeni` pass
 (screenshots in both themes, desktop and phone).

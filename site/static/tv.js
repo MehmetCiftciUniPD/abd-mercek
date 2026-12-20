@@ -1,6 +1,6 @@
 'use strict';
 // TradingView's free embeddable Advanced Chart for a company (drawing tools, indicators, intervals), loaded from
-// TradingView only when the reader asks for it. Its data (delayed, as TradingView states on the chart) stays inside TradingView's own
+// TradingView when its box in the company file scrolls into view (site/page.html tvChart). Its data (delayed, as TradingView states on the chart) stays inside TradingView's own
 // frame; this page reads nothing from it and none of its numbers enter the site's analysis.
 (function () {
 const SCRIPT = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
@@ -17,7 +17,7 @@ function chartUrl(symbol) { return 'https://www.tradingview.com/chart/?symbol=' 
 
 function config(symbol, { light = false, background } = {}) {
   return {
-    autosize: true, symbol, interval: 'D', timezone: 'America/New_York', locale: 'tr', theme: light ? 'light' : 'dark', style: '1',
+    autosize: true, symbol, interval: 'D', range: '60M', timezone: 'America/New_York', locale: 'tr', theme: light ? 'light' : 'dark', style: '1',
     ...(background ? { backgroundColor: background } : {}),
     hide_side_toolbar: false, hide_top_toolbar: false, withdateranges: true, save_image: true, allow_symbol_change: false,
     calendar: false, details: false, hotlist: false, studies: ['STD;RSI'], support_host: 'https://www.tradingview.com',

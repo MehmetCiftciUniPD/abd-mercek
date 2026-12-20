@@ -31,27 +31,25 @@ const fail = msg => { failures.push(msg); console.log('FAIL', msg); };
     const rows = await p.locator('#t-list tbody tr').count();
     if (rows < 400) fail(`${name}: only ${rows} rows in the list`);
     // Company file from co/<SYMBOL>.json.
+    await p.route(/s3\.tradingview\.com\/external-embedding\//, r => r.fulfill({ contentType: 'text/javascript',
+      body: "(function(){var s=document.currentScript,f=document.createElement('iframe');f.src='https://www.tradingview-widget.com/embed-widget/advanced-chart/#'+encodeURIComponent(s.textContent);s.parentNode.querySelector('.tradingview-widget-container__widget').appendChild(f);})();" }));
+    await p.route(/tradingview-widget\.com/, r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>tv</title>' }));
     await p.goto(BASE + '/#AAPL');
     await p.waitForTimeout(2500);
     const file = await p.locator('#file').innerText();
     if (!/AAPL|Apple/.test(file)) fail(`${name}: AAPL file did not open`);
     if (/yüklenemedi/i.test(file)) fail(`${name}: company file failed to load`);
-    // TradingView chart only on request (a stand-in for TradingView's embed script keeps the test offline)
-    if (await p.locator('#tvbox iframe').count()) fail(`${name}: TradingView loaded before the click`);
-    await p.route(/s3\.tradingview\.com\/external-embedding\//, r => r.fulfill({ contentType: 'text/javascript',
-      body: "(function(){var s=document.currentScript,f=document.createElement('iframe');f.src='https://www.tradingview-widget.com/embed-widget/advanced-chart/#'+encodeURIComponent(s.textContent);s.parentNode.querySelector('.tradingview-widget-container__widget').appendChild(f);})();" }));
-    await p.route(/tradingview-widget\.com/, r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>tv</title>' }));
-    await p.locator('#tvbox button', { hasText: 'TradingView grafiği' }).click();
+    // TradingView chart loads by itself when it scrolls into view (a stand-in for the embed script, routed before the
+    // company file opened, keeps the test offline); daily candles over five years.
+    await p.locator('#tvbox').scrollIntoViewIfNeeded();
     try {
       await p.waitForSelector('#tvbox iframe', { timeout: 10000 });
       const cfg = JSON.parse(decodeURIComponent((await p.locator('#tvbox iframe').getAttribute('src')).split('#')[1]));
-      if (cfg.symbol !== 'AAPL' || cfg.hide_side_toolbar !== false) fail(`${name}: TradingView settings ${JSON.stringify(cfg).slice(0, 80)}`);
+      if (cfg.symbol !== 'AAPL' || cfg.hide_side_toolbar !== false || cfg.range !== '60M') fail(`${name}: TradingView settings ${JSON.stringify(cfg).slice(0, 80)}`);
       const tb = await p.locator('#tvbox .tvchart').boundingBox();
       if (!tb || tb.height < 300) fail(`${name}: TradingView chart too small`);
       const w = await p.evaluate(() => document.documentElement.scrollWidth);
       if (w > vp.width) fail(`${name}: TradingView chart scrolls sideways (${w}px)`);
-      await p.locator('#tvbox button', { hasText: 'Kapat' }).click();
-      if (await p.locator('#tvbox iframe').count()) fail(`${name}: TradingView chart did not close`);
     } catch (e) { fail(`${name}: TradingView chart did not open (${e.message.split('\n')[0]})`); }
     await ctx.close();
   }
@@ -68,7 +66,7 @@ const fail = msg => { failures.push(msg); console.log('FAIL', msg); };
   await p.route(/tradingview/, r => r.abort());
   await p.reload();
   await p.waitForTimeout(2500);
-  await p.locator('#tvbox button', { hasText: 'TradingView grafiği' }).click();
+  await p.locator('#tvbox').scrollIntoViewIfNeeded();
   try { await p.waitForFunction(() => /TradingView grafiği yüklenemedi/.test(document.querySelector('#tvbox').innerText), null, { timeout: 10000 }); }
   catch (e) { fail('blocked TradingView shows no message'); }
   if ((await p.locator('#tvbox a').getAttribute('href') || '') !== 'https://www.tradingview.com/chart/?symbol=MSFT') fail('blocked TradingView: no link out');
