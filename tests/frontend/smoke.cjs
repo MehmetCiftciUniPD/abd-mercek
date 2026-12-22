@@ -8,13 +8,24 @@ const fail = msg => { failures.push(msg); console.log('FAIL', msg); };
 
 (async () => {
   const b = await chromium.launch();
+  // The whole menu fits at common widths (at 1600 and 1920 px the last two sections used to be cut).
+  {
+    const p = await b.newPage();
+    await p.goto(BASE + '/'); await p.waitForSelector('#t-map .map *', { timeout: 20000 });
+    for (const w of [320, 360, 641, 768, 1024, 1240, 1241, 1366, 1600, 1920]) {
+      await p.setViewportSize({ width: w, height: 800 }); await p.waitForTimeout(100);
+      const out = await p.evaluate(() => { const n = document.getElementById('tabs').getBoundingClientRect(); return [...document.querySelectorAll('#tabs button')].filter(x => x.getBoundingClientRect().right > Math.min(n.right, innerWidth) + 1 || x.scrollWidth > x.clientWidth + 1).map(x => x.textContent); });
+      if (out.length) fail(`${w} px: menu cuts ${out.join(', ')}`);
+    }
+    await p.close();
+  }
   for (const [name, vp] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
     const ctx = await b.newContext({ viewport: vp });
     const p = await ctx.newPage();
     p.on('pageerror', e => fail(`${name}: page error ${e.message}`));
     await p.goto(BASE + '/');
     await p.waitForSelector('#t-map .map *', { timeout: 20000 });
-    // All ten sections are visible without scrolling the menu (on a phone only one of them used to be).
+    // All sections are visible without scrolling the menu (on a phone only one of them used to be).
     const cut = await p.evaluate(() => [...document.querySelectorAll('#tabs button')].filter(x => { const r = x.getBoundingClientRect(), n = document.getElementById('tabs').getBoundingClientRect(); return r.right > Math.min(innerWidth, n.right) + 1 || r.left < n.left - 1; }).map(x => x.textContent));
     if (cut.length) fail(`${name}: menu cuts ${cut.join(', ')}`);
     // A pressed button says so on the first draw (aria-pressed was written empty).
@@ -32,6 +43,39 @@ const fail = msg => { failures.push(msg); console.log('FAIL', msg); };
       const w = await p.evaluate(() => document.documentElement.scrollWidth);
       if (w > vp.width) fail(`${name} ${t}: page scrolls sideways (${w}px)`);
     }
+    // The menu has no section alone on its last row (eleven sections used to wrap as ten and one).
+    const last = await p.evaluate(() => { const t = [...document.querySelectorAll('#tabs button')].map(x => Math.round(x.getBoundingClientRect().top)); return [new Set(t).size, t.filter(y => y === Math.max(...t)).length]; });
+    if (last[0] > 1 && last[1] < 3) fail(`${name}: ${last[1]} section(s) alone on the last menu row`);
+    // Karşılaştır: a company added while another tab is open shows when the tab opens again; only signed changes are coloured.
+    const shown = () => p.locator('#t-cmp thead th button').allInnerTexts();
+    await p.click('#tabs button[data-tab="cmp"]');
+    await p.locator('#t-cmp .chip', { hasText: 'AAPL' }).first().click();
+    await p.click('#tabs button[data-tab="map"]');
+    await p.goto(BASE + '/#MSFT');
+    await p.locator('#file button', { hasText: 'Karşılaştır' }).click();
+    await p.click('#file .close');
+    await p.waitForSelector('#file', { state: 'hidden' });
+    await p.click('#tabs button[data-tab="cmp"]');
+    if ((await shown()).join() !== 'AAPL,MSFT') fail(`${name}: comparison shows ${(await shown()).join() || 'nothing'}`);
+    const red = await p.evaluate(() => [...document.querySelectorAll('#t-cmp tbody tr')].filter(tr => tr.querySelector('.neg, .pos')).map(tr => tr.cells[0].firstChild.textContent.trim()).filter(t => /borç|Altman|F\/K|ROE|marj/.test(t)));
+    if (red.length) fail(`${name}: comparison colours levels: ${red.join(', ')}`);
+    // Command palette: every section is in it, each result does something, Escape closes only the palette.
+    await p.keyboard.press('Control+k');
+    const pal = await p.locator('#palList li').allInnerTexts(), menu = await p.locator('#tabs button').allInnerTexts();
+    const absent = menu.filter(t => !pal.some(x => x.startsWith(t.trim())));
+    if (absent.length) fail(`${name}: palette misses ${absent.join(', ')}`);
+    await p.fill('#palQ', 'nvda'); await p.keyboard.press('Enter');
+    await p.waitForSelector('#file .snapshot', { timeout: 10000 });
+    const snap = await p.locator('#file .snapshot').innerText();
+    if (!/NVDA/.test(await p.locator('#file').innerText()) || /(ROIC|ROE|marj|VaR %95|FCF getirisi)\s*\+/.test(snap)) fail(`${name}: research snapshot ${snap.slice(0, 120)}`);
+    await p.waitForTimeout(500);   // the file slides in
+    const over = await p.evaluate(() => [...document.querySelectorAll('#file .snap-l dd > span')].filter(x => x.getBoundingClientRect().right > innerWidth).length);
+    if (over) fail(`${name}: ${over} snapshot figure(s) cut at the edge`);
+    await p.keyboard.press('Control+k'); await p.keyboard.press('Escape');
+    if (await p.locator('#pal').isVisible() || !(await p.locator('#file').isVisible())) fail(`${name}: Escape in the palette closed the company file`);
+    await p.keyboard.press('Control+k'); await p.fill('#palQ', 'makro'); await p.keyboard.press('Enter');
+    await p.waitForTimeout(500);
+    if (await p.locator('#file').isVisible() || !(await p.locator('#t-macro').isVisible())) fail(`${name}: palette did not open Makro over a company file`);
     // List tab has the full S&P 500 register.
     await p.click('#tabs button[data-tab="list"]');
     const rows = await p.locator('#t-list tbody tr').count();
@@ -102,6 +146,12 @@ const fail = msg => { failures.push(msg); console.log('FAIL', msg); };
       await page.goto(BASE + '/#MSFT');
       await page.waitForTimeout(2500);
       await check('#MSFT');
+      await page.locator('#file button', { hasText: 'Karşılaştır' }).click();
+      await page.keyboard.press('Control+k');
+      await check('palette');
+      await page.fill('#palQ', 'karşılaştır'); await page.keyboard.press('Enter');
+      await page.waitForTimeout(800);
+      await check('cmp with a company');
       await page.close();
     }
   }

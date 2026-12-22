@@ -180,7 +180,9 @@ th.l, td.l { text-align: left; }
 .snap-l dd span { white-space: nowrap; }
 .snap-l dd small { font-size: 12px; color: var(--muted); }
 .snap-l dd b { font: 500 13px var(--mono); }
-.snap-l dd b.txt { font-family: inherit; }
+.snap-l dd b.txt { font-family: inherit; white-space: normal; }
+.snap-l dd span.long { white-space: normal; }
+.cmpt table { width: auto; min-width: min(100%, 560px); } .cmpt th:not(.l), .cmpt td:not(.l) { min-width: 96px; }
 .snap-l dd .none { font-size: 12px; color: var(--muted); }
 .snap-go { font-size: 12px; font-weight: 400; font-family: inherit; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .snap-go:hover, .snap-go:focus-visible { color: var(--ink, inherit); }
@@ -310,24 +312,25 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
 .empty { color: var(--muted); padding: 30px; text-align: center; }
 .more { margin: 10px; background: var(--raise); border: 1px solid var(--line); border-radius: 0; padding: 6px 14px; cursor: pointer; }
 
-@media (max-width: 1480px) { .bar .in { gap: 12px; } .nav { gap: 0; } .nav button { padding: 7px 8px; } .find input { width: 150px; } }
+/* The bar is 1480 px at most, so eleven sections need the tight spacing at every width. */
+.bar .in { gap: 12px; } .nav { gap: 0; } .nav button { padding: 7px 8px; } .find input { width: 150px; }
 @media (max-width: 1400px) { .logo small { display: none; } .nav button { padding: 7px 6px; font-size: 13px; } }
-@media (max-width: 1180px) {
+@media (max-width: 1240px) {
   .hero { grid-template-columns: minmax(0, 1fr); }
   .xp { grid-template-columns: minmax(0, 1fr); }
   .find input { width: 140px; }
-  /* The ten sections get their own row under the logo (two rows on a phone), all of them visible; the row stays while
+  /* The eleven sections get their own row under the logo (two rows on a phone), all of them visible; the row stays while
      the page scrolls, the logo row goes. */
   .bar { top: -56px; }
   .bar .in { flex-wrap: wrap; height: auto; row-gap: 0; padding-bottom: 4px; }
   .bar .in > :not(.nav) { margin-block: 10px; }
   .bar .in > .iconbtn:first-of-type, .find { margin-left: auto; } .find ~ .iconbtn:first-of-type { margin-left: 0; }
-  .nav { order: 9; flex: 1 0 100%; display: grid; grid-template-columns: repeat(10, minmax(0, auto)); }
+  .nav { order: 9; flex: 1 0 100%; display: grid; grid-template-columns: repeat(11, minmax(0, auto)); }
   .nav button { padding: 9px 4px; min-height: 40px; }
 }
 @media (max-width: 640px) {
-  .nav { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
-  .nav button { font-size: 13px; padding: 8px 2px; }
+  .nav { grid-template-columns: repeat(6, auto); gap: 0; }
+  .nav button { font-size: clamp(11.5px, 3.4vw, 12.5px); padding: 8px 1px; }
   .find ~ .iconbtn:first-of-type, #gloss { margin-left: auto; }
   .bar .in { gap: 10px; }
   .logo small, .find, .logo > span { display: none; }
@@ -373,7 +376,7 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
       <button role="tab" data-tab="health" aria-selected="false">Veri</button>
     </nav>
     <div class="find"><input type="search" id="find" placeholder="Hisse bul… ( / )" aria-label="Hisse bul" autocomplete="off"><div class="sugg" id="sugg" hidden></div></div>
-    <button class="iconbtn" id="gloss" type="button" aria-label="Sözlük" title="Sözlük: terimler ne demek?" style="font:600 15px var(--display)">?</button>
+    <button class="iconbtn" id="gloss" type="button" aria-label="Sözlük" title="Sözlük: terimler ne demek? (Ctrl+K: hızlı arama)" style="font:600 15px var(--display)">?</button>
     <button class="iconbtn" id="theme" type="button" aria-label="Temayı değiştir" title="Tema"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
 </header>
@@ -808,7 +811,7 @@ function closeFile() {
 }
 $('#scrim').addEventListener('click', closeFile);
 addEventListener('keydown', e => {
-  if (e.key === 'Escape' && openSym) closeFile();
+  if (e.key === 'Escape' && openSym && !$('#pal').open) closeFile();   // Escape in the palette closes only the palette
   if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('#find').focus(); }
 });
 
@@ -919,7 +922,6 @@ const ROWS_FIN = [['revenue', 'Hasılat'], ['grossProfit', 'Brüt kâr'], ['oper
   ['eps', 'Seyreltilmiş HBK', 2], ['assets', 'Toplam varlıklar'], ['equity', 'Özkaynak'], ['debt', 'Finansal borç'], ['cash', 'Nakit ve k.v. yatırımlar'],
   ['ocf', 'İşletme nakit akışı'], ['capex', 'Yatırım harcaması'], ['fcf', 'Serbest nakit akışı'], ['dividends', 'Ödenen temettü'], ['buybacks', 'Hisse geri alımı'],
   ['sbc', 'Hisse bazlı ödeme'], ['sharesOut', 'Hisse sayısı (milyon)', 1]];
-let SNAP_MED = null;   // sector medians for the research snapshot, computed once from the list
 function provHtml(d) {
   if (typeof Provenance === 'undefined') return '';
   const m = DATA.meta || {};
@@ -931,20 +933,20 @@ function provHtml(d) {
   ].filter(Boolean), '');
 }
 function html_of_snapshot(d) {
-  const ls = Snapshot.lines(d, SNAP_MED);
-  const tabs = ['ozet', 'tablo', 'skor', 'risk', 'faktor', 'bilanco', 'opsiyon', 'analist', 'iceriden', 'ai', 'haber'];
+  const med = ((d.u === 'nasdaq' ? NQ && NQ.sectorMedians : DATA.sectorMedians) || {})[d.m.sector];   // the medians "Kısaca" quotes
+  const ls = Snapshot.lines(d, med, rowAny(d.s));
+  const tabs = [...document.querySelectorAll('#file .subtabs [data-k]')].map(b => b.dataset.k);
   const wrap = h('div'); wrap.innerHTML = Snapshot.html(ls, tabs);
   return wrap.firstChild || '';
 }
 const PANELS = {
   ozet(d, el) {
     const sc = d.score || {};
-    if (typeof Snapshot !== 'undefined' && !SNAP_MED) SNAP_MED = Snapshot.sectorMedians((DATA.rows || []).concat((NQ && NQ.rows) || []));
     const snap = typeof Snapshot !== 'undefined' ? html_of_snapshot(d) : '';
     el.replaceChildren(
       ...(snap ? [snap] : []),
       d.summary ? h('p', { text: d.summary }) : h('p', { class: 'mut', text: 'Şirket tanıtımı yok.' }),
-      h('h3', null, 'S&P 500 içinde yüzdelik sıra'),
+      h('h3', null, d.u === 'nasdaq' ? 'Nasdaq listesi içinde yüzdelik sıra' : 'S&P 500 içinde yüzdelik sıra'),
       h('div', { class: 'kf' }, [['Değer', sc.value], ['Kalite', sc.quality], ['Momentum', sc.momentum], ['Düşük oynaklık', sc.lowVol], ['Bileşik', sc.composite]]
         .map(([l, v]) => h('div', null, h('span', { text: l }), meter(v)))),
       h('p', { class: 'note', text: 'Değer: kazanç, FCF ve defter getirisi. Kalite: ROIC (finansallarda ROE), brüt marj, F-Skor, düşük tahakkuk. Momentum: 12-1 ay getirisi. 0 en zayıf, 100 en güçlü.' }),
@@ -2342,7 +2344,8 @@ const saveCmp = () => { try { localStorage.setItem('abd-cmp', JSON.stringify(cmp
 function toggleCmp(sym) {
   cmpList = cmpList.includes(sym) ? cmpList.filter(x => x !== sym) : [...cmpList, sym].slice(-5);
   saveCmp();
-  if (done.cmp && !$('#t-cmp').hidden) renderCompare();
+  if (!done.cmp) return;
+  if ($('#t-cmp').hidden) done.cmp = 0; else renderCompare();   // drawn again when its tab is next opened
 }
 let lastSeen = {};
 try { lastSeen = JSON.parse(localStorage.getItem('abd-seen') || '{}'); } catch (e) {}
@@ -2416,28 +2419,22 @@ async function renderCompare() {
   await loadNQ();
   const el = $('#t-cmp');
   const head = h('div', { class: 'sect' }, h('div', null, h('h2', null, 'Karşılaştır'),
-    h('p', { text: 'Şirket dosyasındaki ⇄ Karşılaştır düğmesiyle eklediğiniz şirketler (en çok 5). Tablo yalnızca bu tarayıcıda saklanır.' })));
+    h('p', { text: 'Şirket dosyasındaki ⇄ Karşılaştır düğmesiyle eklediğiniz şirketler (en çok 5; altıncı eklenince ilk eklenen çıkar). Liste yalnızca bu tarayıcıda saklanır.' })));
   const list = cmpList.map(rowAny).filter(Boolean);
   if (!list.length) {
     el.replaceChildren(head, h('div', { class: 'card' }, h('p', null, 'Henüz karşılaştırma listeniz boş. Bir şirket dosyası açıp ', h('b', { text: '⇄ Karşılaştır' }), ' düğmesine basın.'),
       h('div', { class: 'chips' }, rows.filter(r => isNum(r.mcap)).sort((a, b) => b.mcap - a.mcap).slice(0, 8).map(r => h('button', { class: 'chip', type: 'button', onclick: () => toggleCmp(r.s) }, '＋ ' + r.s)))));
     return;
   }
-  const FIELDS = [['close', 'Fiyat $', fnum], ['mcap', 'Piy. değeri $', fmoney], ['pe', 'F/K', fnum], ['evEbitda', 'FD/FAVÖK', fnum], ['pb', 'PD/DD', fnum],
-    ['fcfYield', 'FCF getirisi', fpct], ['divYield', 'Temettü getirisi', fpct], ['roic', 'ROIC', fpct], ['roe', 'ROE', fpct], ['opMargin', 'Faaliyet marjı', fpct],
-    ['revCagr3', '3 yıllık hasılat büyümesi', fsign], ['netDebtEbitda', 'Net borç/FAVÖK', fnum], ['altmanZ', 'Altman Z', fnum], ['vol', 'Oynaklık', fpct],
-    ['beta', 'Beta', fnum], ['rsi', 'RSI', fnum], ['ytd', 'Yılbaşı', fsign], ['y1', '1 yıl', fsign], ['relSpy', "S&P 500'e göre", fsign], ['targetUpside', 'Analist hedefi', fsign]];
-  const cell = (v, f) => isNum(v) ? f(v) : '—';
-  const table = h('div', { class: 'ftable' }, h('table', null,
-    h('thead', null, h('tr', null, h('th', { class: 'l' }, 'Ölçü'), ...list.map(r => h('th', null, h('button', { class: 'chip', type: 'button', onclick: () => openFile(r.s) }, r.s))), h('th', null, 'Sektör'))),
-    h('tbody', null, FIELDS.map(([k, t, f]) => h('tr', null, h('td', { class: 'l' }, t), ...list.map(r => h('td', { class: 'num ' + (isNum(r[k]) && k !== 'pe' && k !== 'pb' && r[k] < 0 ? 'neg' : ''), text: cell(r[k], f) })), h('td', { class: 'l mut', text: list.map(r => sec(r.sec)).filter((x, i, a) => a.indexOf(x) === i).length === 1 ? sec(list[0].sec) : '—' }))),
-      h('tr', null, h('td', { class: 'l' }, 'Değer sırası'), ...list.map(r => h('td', null, meter(r.value))), h('td')),
-      h('tr', null, h('td', { class: 'l' }, 'Kalite sırası'), ...list.map(r => h('td', null, meter(r.quality))), h('td')),
-      h('tr', null, h('td', { class: 'l' }, 'Momentum sırası'), ...list.map(r => h('td', null, meter(r.momentum))), h('td')),
-      h('tr', null, h('td', { class: 'l' }, 'Düşük oynaklık'), ...list.map(r => h('td', null, meter(r.lowVol))), h('td')),
-      h('tr', null, h('td', { class: 'l' }, 'Bileşik'), ...list.map(r => h('td', null, meter(r.composite))), h('td'))),
-    h('p', { class: 'note', text: 'Sıralar S&P 500 içindeki yüzdelik konumdur (0–100), öngörü değildir. Boş hücre veri yok demektir; sıfır değildir.' })));
-  el.replaceChildren(head, h('div', { class: 'card' }, h('div', { class: 'chips' }, list.map(r => h('button', { class: 'chip', type: 'button', 'aria-pressed': 'true', title: 'Karşılaştırmadan çıkar', onclick: () => toggleCmp(r.s) }, r.s + ' ×'))), table));
+  // The list's own columns (COLS): same names, decimals and colour rule (green/red only for signed changes).
+  const KEYS = ['close', 'mcap', 'pe', 'evEbitda', 'pb', 'fcfYield', 'divYield', 'roic', 'roe', 'opMargin', 'revCagr3', 'netDebtEbitda', 'altmanZ', 'vol', 'beta', 'rsi',
+    'ytd', 'y1', 'relSpy', 'targetUpside', 'value', 'quality', 'momentum', 'lowVol', 'composite'];
+  const table = h('div', { class: 'ftable cmpt' }, h('table', null,
+    h('thead', null, h('tr', null, h('th', { class: 'l' }, 'Ölçü'), list.map(r => h('th', null, h('button', { class: 'chip', type: 'button', title: r.n + ': dosyayı aç', onclick: () => openFile(r.s) }, r.s))))),
+    h('tbody', null, h('tr', null, h('td', { class: 'l' }, 'Sektör'), list.map(r => h('td', { text: sec(r.sec) }))),
+      KEYS.map(k => h('tr', null, h('td', { class: 'l' }, COLS[k].t), list.map(r => h('td', { class: 'num ' + (COLS[k].c ? cls(r[k]) : '') }, COLS[k].f(r))))))),
+    h('p', { class: 'note', text: 'Değer, Kalite, Momentum, Düşük oyn. ve Bileşik: şirketin kendi listesindeki (S&P 500 ya da Nasdaq) yüzdelik sırası, 0–100; öngörü değildir. — veri yok demektir.' }));
+  el.replaceChildren(head, h('div', { class: 'card' }, h('div', { class: 'chips', style: 'margin-bottom:10px' }, list.map(r => h('button', { class: 'chip', type: 'button', 'aria-label': r.s + ': karşılaştırmadan çıkar', title: 'Karşılaştırmadan çıkar', onclick: () => toggleCmp(r.s) }, r.s + ' ×'))), table));
 }
 
 const RENDER = {
@@ -2469,24 +2466,27 @@ function setupPalette() {
   if (!pal || !q) return;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   let hits = [], at = 0;
-  const TABS = [['map', 'Harita'], ['watch', 'İzleme'], ['nasdaq', 'Nasdaq'], ['explore', 'Keşfet'], ['lab', 'Lab'], ['smart', 'Akıllı para'], ['list', 'Liste'], ['macro', 'Makro'], ['factors', 'Faktörler'], ['health', 'Veri']];
   const items = () => {
     const co = rows.concat(nqRows).map(r => ({ kind: 'co', code: r.s, label: r.n || r.s, hint: sec(r.sec || ''), run: () => { pal.close(); openFile(r.s); } }));
-    const view = TABS.map(([k, t]) => ({ kind: 'view', id: 'tab:' + k, label: t, hint: 'sekme', run: () => { pal.close(); selectTab(k); } }));
+    const view = [...document.querySelectorAll('#tabs button')].map(b => ({ kind: 'view', id: 'tab:' + b.dataset.tab, label: b.textContent.trim(), run: () => { pal.close(); closeFile(); selectTab(b.dataset.tab); } }));   // the menu itself, so a new section is here too
     const act = [
       { kind: 'act', id: 'a:theme', label: 'Temayı değiştir', hint: 'açık / koyu', keys: 'tema koyu acik', run: () => { $('#theme').click(); pal.close(); } },
-      { kind: 'act', id: 'a:keys', label: 'Klavye kısayolları', hint: '?' },
-      { kind: 'act', id: 'a:sym', label: 'Sembol ara (üstteki kutu)', hint: '/', run: () => { pal.close(); $('#find').focus(); } },
+      { kind: 'act', id: 'a:gloss', label: 'Sözlük', hint: 'terimler ne demek?', keys: 'sozluk terim aciklama', run: () => { pal.close(); openGlossary(); } },
+      { kind: 'act', id: 'a:sym', label: 'Sembol ara (üstteki kutu)', hint: '/', run: () => { pal.close(); closeFile(); $('#find').focus(); } },
     ];
     return [...view, ...act, ...co];
   };
-  const mark = () => { for (const li of list.querySelectorAll('[role=option]')) li.setAttribute('aria-selected', String(+li.dataset.i === at)); };
+  const mark = () => {
+    for (const li of list.querySelectorAll('[role=option]')) li.setAttribute('aria-selected', String(+li.dataset.i === at));
+    const cur = document.getElementById('pal-' + at);
+    if (cur) { q.setAttribute('aria-activedescendant', cur.id); cur.scrollIntoView({ block: 'nearest' }); } else q.removeAttribute('aria-activedescendant');
+  };
   const render = () => {
     const qv = q.value;
-    hits = Palette.rank(items(), qv, 14);
+    hits = Palette.rank(items(), qv, qv.trim() ? 14 : 20);
     at = Math.min(at, Math.max(hits.length - 1, 0));
     list.innerHTML = hits.length ? hits.map((it, i) => `<li role="option" id="pal-${i}" data-i="${i}" aria-selected="false"${it.code ? ` data-code="${esc(it.code)}"` : ''}>${it.code ? `<b>${esc(it.code)}</b>` : ''}<span>${esc(it.label)}</span>${it.hint ? `<small>${esc(it.hint)}</small>` : ''}<em>${esc(Palette.KINDS[it.kind] || '')}</em></li>`).join('')
-      : '<li class="pal-none" role="option" aria-disabled="true">Eşleşme yok</li>';
+      : '<li class="pal-none" role="presentation">Eşleşme yok</li>';
     mark();
     stat.textContent = hits.length ? `${hits.length} sonuç` : 'Sonuç yok';
   };
@@ -2496,7 +2496,6 @@ function setupPalette() {
     if (e.key === 'ArrowDown') { at = Palette.step(at, hits.length, 1); mark(); e.preventDefault(); }
     else if (e.key === 'ArrowUp') { at = Palette.step(at, hits.length, -1); mark(); e.preventDefault(); }
     else if (e.key === 'Enter') { e.preventDefault(); run(at); }
-    else if (e.key === 'Escape') { pal.close(); }
   });
   list.addEventListener('mousedown', e => { const li = e.target.closest('[role=option]'); if (!li) return; e.preventDefault(); run(+li.dataset.i); });
   pal.addEventListener('click', e => { if (e.target === pal) pal.close(); });
