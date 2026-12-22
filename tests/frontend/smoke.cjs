@@ -17,6 +17,9 @@ const fail = msg => { failures.push(msg); console.log('FAIL', msg); };
     // All ten sections are visible without scrolling the menu (on a phone only one of them used to be).
     const cut = await p.evaluate(() => [...document.querySelectorAll('#tabs button')].filter(x => { const r = x.getBoundingClientRect(), n = document.getElementById('tabs').getBoundingClientRect(); return r.right > Math.min(innerWidth, n.right) + 1 || r.left < n.left - 1; }).map(x => x.textContent));
     if (cut.length) fail(`${name}: menu cuts ${cut.join(', ')}`);
+    // A pressed button says so on the first draw (aria-pressed was written empty).
+    const pr = await p.evaluate(() => [...document.querySelectorAll('[aria-pressed]')].map(x => x.getAttribute('aria-pressed')));
+    if (pr.some(v => v !== 'true' && v !== 'false') || !pr.includes('true')) fail(`${name}: aria-pressed values ${[...new Set(pr)].join('|')}`);
     // Every top tab renders something and does not scroll sideways.
     for (const t of TABS) {
       await p.click(`#tabs button[data-tab="${t}"]`);

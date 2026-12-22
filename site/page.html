@@ -24,24 +24,24 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0d1420; --bg2: #1c2940; --surface: #152032; --raise: #1c2940;
-    --ink: #f1f5fb; --ink2: #c3cfe2; --muted: #9db0cc; --line: #26364f; --grid: #22314a;
-    --brand: #78a9ff; --brand-ink: #0d1420; --brand-soft: #1b3358; --glow: transparent; --brand-t: var(--brand); --focus: #ffffff;
-    --up: #3ddc84; --down: #ff6b74; --up-tile: #1c7c42; --down-tile: #b8383a; --mid: #24334d; --up-t: #3ddc84; --down-t: #ff7c84;
+    --bg: #0e131b; --bg2: #1b2431; --surface: #151c27; --raise: #1b2431;
+    --ink: #dfe5ee; --ink2: #b3bfd0; --muted: #94a2b7; --line: #273243; --grid: #232d3c;
+    --brand: #82a9dd; --brand-ink: #0e131b; --brand-soft: #1d324f; --glow: transparent; --brand-t: var(--brand); --focus: #ffffff;
+    --up: #5ab58a; --down: #de8086; --up-tile: #2a6a4c; --down-tile: #8b3f48; --mid: #232e3e; --up-t: #5ab58a; --down-t: #de8086;
     --tile-ink: var(--ink); --seq: var(--brand); --seq-lo: #fff; --seq-hi: #000;
-    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
-    --bench: #d2a106; --good: #53c556; --good-bg: #10291a; --bad: #f08a8a; --bad-bg: #331516; --warn-bg: #2e2408; --warn-ink: #f5d58a;
+    --s1: #5b93cf; --s2: #c9794f; --s3: #4aa08c; --s4: #b8924a; --s5: #bd6c8f; --s6: #5c9e68; --s7: #9488cc; --s8: #c96f70;
+    --bench: #b99f5b; --good: #6fb57e; --good-bg: #14291f; --bad: #de8086; --bad-bg: #2e1a1d; --warn-bg: #2a2414; --warn-ink: #e0c27a;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0d1420; --bg2: #1c2940; --surface: #152032; --raise: #1c2940;
-  --ink: #f1f5fb; --ink2: #c3cfe2; --muted: #9db0cc; --line: #26364f; --grid: #22314a;
-  --brand: #78a9ff; --brand-ink: #0d1420; --brand-soft: #1b3358; --glow: transparent; --brand-t: var(--brand); --focus: #ffffff;
-  --up: #3ddc84; --down: #ff6b74; --up-tile: #1c7c42; --down-tile: #b8383a; --mid: #24334d; --up-t: #3ddc84; --down-t: #ff7c84;
+  --bg: #0e131b; --bg2: #1b2431; --surface: #151c27; --raise: #1b2431;
+  --ink: #dfe5ee; --ink2: #b3bfd0; --muted: #94a2b7; --line: #273243; --grid: #232d3c;
+  --brand: #82a9dd; --brand-ink: #0e131b; --brand-soft: #1d324f; --glow: transparent; --brand-t: var(--brand); --focus: #ffffff;
+  --up: #5ab58a; --down: #de8086; --up-tile: #2a6a4c; --down-tile: #8b3f48; --mid: #232e3e; --up-t: #5ab58a; --down-t: #de8086;
   --tile-ink: var(--ink); --seq: var(--brand); --seq-lo: #fff; --seq-hi: #000;
-  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
-  --bench: #d2a106; --good: #53c556; --good-bg: #10291a; --bad: #f08a8a; --bad-bg: #331516; --warn-bg: #2e2408; --warn-ink: #f5d58a;
+  --s1: #5b93cf; --s2: #c9794f; --s3: #4aa08c; --s4: #b8924a; --s5: #bd6c8f; --s6: #5c9e68; --s7: #9488cc; --s8: #c96f70;
+  --bench: #b99f5b; --good: #6fb57e; --good-bg: #14291f; --bad: #de8086; --bad-bg: #2e1a1d; --warn-bg: #2a2414; --warn-ink: #e0c27a;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -452,7 +452,9 @@ const cls = v => isNum(v) ? (v > 0 ? 'pos' : v < 0 ? 'neg' : '') : 'mut';
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   if (attrs) for (const [k, v] of Object.entries(attrs)) {
-    if (v == null || v === false) continue;
+    if (v == null) continue;
+    if (k.startsWith('aria-')) { el.setAttribute(k, String(v)); continue; }   // "true" / "false", never empty
+    if (v === false) continue;
     if (k === 'class') el.className = v;
     else if (k === 'text') el.textContent = v;
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
@@ -1123,8 +1125,8 @@ function tint(v, max) {
 }
 function seqTint(v) {
   if (!isNum(v)) return { bg: 'var(--grid)', fg: 'var(--ink2)' };
-  // In oklab over v = 0..100: light, dark ink throughout; dark, white up to 54 and black above; at least 4.5:1.
-  return { bg: `color-mix(in oklab, var(--seq) ${Math.round(8 + v * 0.92)}%, var(--mid))`, fg: v > 54 ? 'var(--seq-hi)' : 'var(--seq-lo)' };
+  // In oklab over v = 0..100: light, dark ink throughout; dark, white up to 58 and black above; at least 4.5:1.
+  return { bg: `color-mix(in oklab, var(--seq) ${Math.round(8 + v * 0.92)}%, var(--mid))`, fg: v > 58 ? 'var(--seq-hi)' : 'var(--seq-lo)' };
 }
 
 /* ---------- freshness: is a later US close missing from the data? ---------- */

@@ -12,7 +12,7 @@ from common import DATA, ROOT, load
 
 OUT = ROOT / 'site' / 'dist'
 HEAD = ('<!doctype html><html lang="tr"><head><meta charset="utf-8">'
-        '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0d1420">'
+        '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e131b">'
         '<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png">'
         '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ABD Mercek">'
         '<meta name="description" content="S&amp;P 500 şirketleri: fiyat, mali tablolar, skor kartı, Fama-French faktörleri ve FRED makro göstergeleri.">'
