@@ -35,7 +35,7 @@ node tests/frontend/tv.test.cjs
 # Frontend smoke test on the site about to be published (skipped only when Playwright is absent).
 "$PY" research/site.py >/dev/null
 if node -e "require('playwright')" 2>/dev/null; then
-  "$PY" -m http.server 8798 -d site/dist >/dev/null 2>&1 & server=$!
+  "$PY" research/serve.py 8798 site/dist >/dev/null 2>&1 & server=$!
   sleep 1
   if ! BASE_URL=http://127.0.0.1:8798 node tests/frontend/smoke.cjs; then
     kill $server; echo "Frontend smoke test failed: nothing was released." >&2; exit 1
