@@ -103,6 +103,13 @@ const fail = msg => { failures.push(msg); console.log('FAIL', msg); };
     } catch (e) { fail(`${name}: TradingView chart did not open (${e.message.split('\n')[0]})`); }
     await ctx.close();
   }
+  // A direct link to a Nasdaq company opens its file (its list loads after the page).
+  {
+    const p = await b.newPage();
+    await p.goto(BASE + '/#NTRA');
+    try { await p.waitForSelector('#file .snapshot', { timeout: 15000 }); } catch (e) { fail('direct link to a Nasdaq company did not open'); }
+    await p.close();
+  }
   // A failed detail request must show a message, not break the page.
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
   const p = await ctx.newPage();

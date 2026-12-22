@@ -8,7 +8,7 @@ const med = { pe: 6, pb: 1.5 };
 const d = {
   s: 'AAPL', sec: 'Technology', m: { sector: 'Technology' },
   score: { pe: 30, pb: 40, roic: 0.55, grossMargin: 0.46, roe: 1.5, fcfYield: 0.03, altmanZ: 5.2, targetUpside: 0.12, quality: 90, value: 60, momentum: 80 },
-  price: { close: 195, hi52: 210, y1: 0.25, ytd: 0.1, beta: 1.2 },
+  price: { close: 195, hi52: 210, y1: 0.25, ytd: 0.1, y3: 0.8, beta: 1.2 },
   risk: { var95: 0.03, mdd3: -0.2 }, factors: {},
   confidence: { score: 88, reasons: ['KAP özetiyle karşılaştırılamadı'] },
 };
@@ -25,6 +25,16 @@ assert.equal(by.momentum.items[2].c, 'down');
 assert.equal(txt(by.risk), 'Günlük VaR %95=%3,00 | 3 yılda en büyük düşüş=−%20,0 | Beta (1 yıl)=1,20 | Altman Z=5,20');
 assert.equal(txt(by.agenda), 'Analist hedefi=+%12,0 | Bilanço günü ortalama hareket=±%4,0');
 assert.equal(txt(by.trust), 'Puan=88/100 | Not=KAP özetiyle karşılaştırılamadı');
+
+// Short history is named as such; a passed statement day is not "next"; company-specific reasons come before the general one.
+assert.deepEqual([by.momentum.items[2].t, by.risk.items[1].t], ['52 hafta zirvesinden', '3 yılda en büyük düşüş']);
+const young = S.lines({ price: { close: 9, hi52: 10 }, risk: { mdd3: -0.1 } });
+assert.deepEqual([young[2].items[0].t, young[3].items[0].t], ['Eldeki geçmişin zirvesinden', 'Eldeki geçmişte en büyük düşüş']);
+assert.equal(S.nextEarnings({ price: { date: '2026-12-21' }, nextEarnings: ['2026-12-17'] }), null);
+assert.equal(S.nextEarnings({ price: { date: '2026-12-21' }, nextEarnings: ['2026-12-17', '2027-03-18'] }), '2027-03-18');
+const why = r => S.lines({ confidence: { score: 70, reasons: r } })[5].items[1].v;
+assert.equal(why(['SEC verisi yok', 'varlıklar tutmuyor', 'eski dönem']), 'varlıklar tutmuyor; eski dönem'); assert.equal(why(['SEC verisi yok']), 'SEC verisi yok');
+assert.equal(S.lines({ score: { roe: -0.0001 }, price: { beta: -0.4 } })[0].items[0].v, '%0,0', 'no sign on a rounded zero');
 
 // Missing inputs: left out, never zero.
 const bare = S.lines({ s: 'Y', sec: 'Tech', score: { pe: -3 }, price: {}, risk: {}, factors: {} }, med);

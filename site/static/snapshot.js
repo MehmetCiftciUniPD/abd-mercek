@@ -6,12 +6,16 @@
 (function (root) {
   const fin = v => typeof v === 'number' && Number.isFinite(v);
   const nf = d => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
-  const num = (v, d = 1) => nf(d).format(v);
-  const signed = (v, d = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}%${nf(d).format(Math.abs(v))}`;
-  const level = (v, d = 1) => `${v < 0 ? '−' : ''}%${nf(d).format(Math.abs(v))}`;   // a level, not a change: no plus sign
+  const zero = (v, d) => Math.round(Math.abs(v) * 10 ** d) === 0;   // rounds to 0: written without a sign
+  const num = (v, d = 1) => `${v < 0 && !zero(v, d) ? '−' : ''}${nf(d).format(Math.abs(v))}`;
+  const signed = (v, d = 1) => `${zero(v, d) ? '' : v > 0 ? '+' : '−'}%${nf(d).format(Math.abs(v))}`;
+  const level = (v, d = 1) => `${v < 0 && !zero(v, d) ? '−' : ''}%${nf(d).format(Math.abs(v))}`;   // a level, not a change: no plus sign
   const tone = v => (v > 0 ? 'up' : v < 0 ? 'down' : '');
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const day = s => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10).split('-').reverse().join('.') : null);
+
+  // The first announced statement day on or after the last close; Yahoo keeps the old day for a while after it passed.
+  const nextEarnings = d => (d?.nextEarnings || []).find(x => day(x) && x.slice(0, 10) >= (d.price?.date || '')) || null;
 
   // One item: { t: label, v: value text, c?: tone class, h?: title, s?: quiet suffix }.
   const it = (t, v, c, h, sfx) => ({ t, v, c: c || '', h: h || '', s: sfx || '' });
@@ -27,36 +31,38 @@
       fin(sc.roe) && it('ROE', level(sc.roe * 100)),
       rank(d, 'quality'),
     ];
-    const vs = md => (fin(md) ? `sektör ${num(md)}` : '');
+    const vs = (md, d) => (fin(md) ? `sektör ${num(md, d)}` : '');
     const value = [
       fin(sc.pe) && sc.pe > 0 && it('F/K', num(sc.pe), '', 'Sektör: şirketin kendi listesindeki (S&P 500 ya da Nasdaq) aynı sektörün ortancası.', vs(m?.pe)),
-      fin(sc.pb) && sc.pb > 0 && it('PD/DD', num(sc.pb, 2), '', '', vs(m?.pb)),
+      fin(sc.pb) && sc.pb > 0 && it('PD/DD', num(sc.pb, 2), '', '', vs(m?.pb, 2)),
       fin(sc.fcfYield) && it('FCF getirisi', level(sc.fcfYield * 100)),
       rank(d, 'value'),
     ];
     const momentum = [
       fin(p.y1) && it('1 yıl', signed(p.y1 * 100), tone(p.y1)),
       fin(p.ytd) && it('Yılbaşından beri', signed(p.ytd * 100), tone(p.ytd)),
-      fin(p.hi52) && fin(p.close) && p.hi52 > 0 && it('52 hafta zirvesinden', signed((p.close / p.hi52 - 1) * 100), tone(p.close - p.hi52)),
+      fin(p.hi52) && fin(p.close) && p.hi52 > 0 && it(fin(p.y1) ? '52 hafta zirvesinden' : 'Eldeki geçmişin zirvesinden', signed((p.close / p.hi52 - 1) * 100), tone(p.close - p.hi52)),
       rank(d, 'momentum'),
     ];
     const r = d.risk || {};
     const risk = [
       fin(r.var95) && it('Günlük VaR %95', level(Math.abs(r.var95) * 100, 2), '', 'Yirmi günden birinde görülen günlük kayıp en az bu kadardır.'),
-      fin(r.mdd3) && it('3 yılda en büyük düşüş', signed(r.mdd3 * 100), 'down'),
+      fin(r.mdd3) && it(fin(p.y3) ? '3 yılda en büyük düşüş' : 'Eldeki geçmişte en büyük düşüş', signed(r.mdd3 * 100), 'down'),
       fin(p.beta) && it('Beta (1 yıl)', num(p.beta, 2)),
       fin(sc.altmanZ) && it('Altman Z', num(sc.altmanZ, 2)),
     ];
     const agenda = [
-      d.nextEarnings && d.nextEarnings[0] && it('Sonraki bilanço', day(d.nextEarnings[0]) || String(d.nextEarnings[0])),
+      nextEarnings(d) && it('Sonraki bilanço', day(nextEarnings(d))),
       d.fetched && it('Mali tablolar', day(d.fetched), '', 'Yahoo Finance mali tablolarının alındığı gün.'),
       fin(sc.targetUpside) && it('Analist hedefi', signed(sc.targetUpside * 100), tone(sc.targetUpside)),
-      row && fin(row.avgMove) && it('Bilanço günü ortalama hareket', '±' + level(row.avgMove * 100), '', 'Son sekiz bilançoda, yönden bağımsız.'),
+      row && fin(row.avgMove) && it('Bilanço günü ortalama hareket', '±' + level(row.avgMove * 100), '', 'Son bilançolarda (en az dört, en çok sekiz), yönden bağımsız.'),
     ];
     const conf = d.confidence;
+    // Company-specific reasons first; the note that no second source is set up only when it is the only one.
+    const all = conf?.reasons || [], own = all.filter(x => !/SEC/.test(x)), reasons = own.length ? own : all;
     const trust = [
       conf && fin(conf.score) && it('Puan', `${conf.score}/100`, '', '', 'yatırım puanı değildir'),
-      conf && conf.reasons && conf.reasons.length && it('Not', conf.reasons[0]),
+      reasons.length && it('Not', reasons.join('; ')),
     ];
     const list = [
       ['quality', 'Kalite', quality, 'skor'], ['value', 'Değerleme', value, 'skor'], ['momentum', 'Momentum', momentum, 'faktor'],
@@ -81,7 +87,7 @@
       + '<p class="note">Dosyadaki rakamlar; sıralar bugünkü listede yüzdelik konumdur. Yatırım tavsiyesi değildir.</p></section>';
   }
 
-  const api = { lines, html };
+  const api = { nextEarnings, lines, html };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.Snapshot = api;
 })(typeof window !== 'undefined' ? window : globalThis);

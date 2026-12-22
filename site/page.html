@@ -835,7 +835,7 @@ function renderFile(d) {
       kf('FCF getirisi', fpct(sc.fcfYield)), kf('Temettü getirisi', fpct(sc.divYield)), kf('Beta (1 yıl)', fnum(p.beta, 2)),
       kf('52 hafta', `${fnum(p.lo52, 0)}–${fnum(p.hi52, 0)}`), kf('Yılbaşından beri', fsign(p.ytd), cls(p.ytd)), kf('1 yıl', fsign(p.y1), cls(p.y1)),
       kf('Analist hedefi', isNum(tgt) ? fnum(tgt, 0) + ' $ (' + fsign(sc.targetUpside, 0) + ')' : '—'),
-      kf('Sonraki bilanço', d.nextEarnings && d.nextEarnings[0] ? fdate(d.nextEarnings[0]) : '—')),
+      kf('Sonraki bilanço', Snapshot.nextEarnings(d) ? fdate(Snapshot.nextEarnings(d)) : '—')),
     d.confidence ? h('p', { class: 'note' }, 'Veri güveni ', h('b', { text: `${d.confidence.score}/100` }),
       ` (eksiksizlik, tazelik, iç tutarlılık; ikinci kaynak karşılaştırması yok)${d.confidence.reasons.filter(r => !/SEC/.test(r)).length ? ': ' + d.confidence.reasons.filter(r => !/SEC/.test(r)).join('; ') : ''}.`) : null,
     h('div', { id: 'pchart' }),
@@ -2426,7 +2426,7 @@ async function renderCompare() {
       h('div', { class: 'chips' }, rows.filter(r => isNum(r.mcap)).sort((a, b) => b.mcap - a.mcap).slice(0, 8).map(r => h('button', { class: 'chip', type: 'button', onclick: () => toggleCmp(r.s) }, '＋ ' + r.s)))));
     return;
   }
-  // The list's own columns (COLS): same names, decimals and colour rule (green/red only for signed changes).
+  // The list's own columns (COLS): same names, decimals and colour rule (green/red for signed changes; Altman Z below 1.81 is the list's own warning).
   const KEYS = ['close', 'mcap', 'pe', 'evEbitda', 'pb', 'fcfYield', 'divYield', 'roic', 'roe', 'opMargin', 'revCagr3', 'netDebtEbitda', 'altmanZ', 'vol', 'beta', 'rsi',
     'ytd', 'y1', 'relSpy', 'targetUpside', 'value', 'quality', 'momentum', 'lowVol', 'composite'];
   const table = h('div', { class: 'ftable cmpt' }, h('table', null,
@@ -2531,6 +2531,7 @@ function setupPalette() {
   selectTab(start);
   const hash = decodeURIComponent(location.hash.slice(1));
   if (hash && rows.some(r => r.s === hash)) openFile(hash, false);
+  else if (hash) loadNQ().then(() => { if (!openSym && nqRows.some(r => r.s === hash)) openFile(hash, false); });   // a Nasdaq company: its list loads later
   // A link to #SYMBOL on the open page (no reload) opens that file; an empty hash closes it.
   addEventListener('hashchange', () => {
     const s = decodeURIComponent(location.hash.slice(1));
