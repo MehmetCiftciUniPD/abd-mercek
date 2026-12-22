@@ -7,41 +7,41 @@
    Explore is a value/quality scatter with ready-made screens; each company opens as a dossier
    that slides in from the right. Light theme is a selected variant, not an automatic flip. */
 :root {
-  --bg: #f4f4f4; --bg2: #e8e8e8; --surface: #ffffff; --raise: #f4f4f4;
-  --ink: #161616; --ink2: #525252; --muted: #6f6f6f; --line: #e0e0e0; --grid: #e8e8e8;
-  --brand: #007d79; --brand-ink: #ffffff; --brand-soft: #d9fbfb; --glow: transparent; --focus: #0f62fe;
-  --brand-t: #007d79;   /* Carbon teal 60: 5.0:1 on white; gains stay blue, so the brand is not blue */
-  --up: #2370cd; --down: #dc3c3d; --mid: #e6e4df; --up-t: #1b64be; --down-t: #c22f30;
+  --bg: #f1f5fb; --bg2: #e4ecf7; --surface: #ffffff; --raise: #edf2fa;
+  --ink: #101c30; --ink2: #3f5170; --muted: #566885; --line: #d6e0ee; --grid: #e1e9f4;
+  --brand: #0f62fe; --brand-ink: #ffffff; --brand-soft: #d0e2ff; --glow: transparent; --focus: #0f62fe;
+  --brand-t: #0f62fe;   /* the same blue as the BIST site; gains are green, losses red */
+  --up: #1a9c4b; --down: #dc3c3d; --mid: #e8edf5; --up-t: #0f7a35; --down-t: #c5161f;
   --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
-  --bench: #8d918f; --good: #0f7a2a; --good-bg: #e2f3e5; --bad: #b42a2b; --bad-bg: #fbe5e3; --warn-bg: #fff1cf; --warn-ink: #6b4a00;
+  --bench: #b28600; --good: #0f7a2a; --good-bg: #e2f3e5; --bad: #b42a2b; --bad-bg: #fbe5e3; --warn-bg: #fff1cf; --warn-ink: #6b4a00;
   --display: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light;
-  --up-tile: #2468b8; --down-tile: #b8383a;
+  --up-tile: #1c7c42; --down-tile: #b8383a;
   /* Tile labels (tint, seqTint): on a light-to-dark ramp only pure black reaches 4.5:1 where white stops doing so. */
-  --tile-ink: #000; --seq: #009d9a; --seq-lo: var(--ink); --seq-hi: var(--ink);
+  --tile-ink: #000; --seq: #1192e8; --seq-lo: var(--ink); --seq-hi: var(--ink);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #161616; --bg2: #262626; --surface: #262626; --raise: #333333;
-    --ink: #f4f4f4; --ink2: #c6c6c6; --muted: #a8a8a8; --line: #393939; --grid: #333333;
-    --brand: #3ddbd9; --brand-ink: #161616; --brand-soft: #004144; --glow: transparent; --brand-t: var(--brand); --focus: #ffffff;
-    --up: #338ced; --down: #eb6263; --up-tile: #2468b8; --down-tile: #b8383a; --mid: #2a3140; --up-t: #6aabf1; --down-t: #f08a8a;
+    --bg: #0d1420; --bg2: #1c2940; --surface: #152032; --raise: #1c2940;
+    --ink: #f1f5fb; --ink2: #c3cfe2; --muted: #9db0cc; --line: #26364f; --grid: #22314a;
+    --brand: #78a9ff; --brand-ink: #0d1420; --brand-soft: #1b3358; --glow: transparent; --brand-t: var(--brand); --focus: #ffffff;
+    --up: #3ddc84; --down: #ff6b74; --up-tile: #1c7c42; --down-tile: #b8383a; --mid: #24334d; --up-t: #3ddc84; --down-t: #ff7c84;
     --tile-ink: var(--ink); --seq: var(--brand); --seq-lo: #fff; --seq-hi: #000;
     --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
-    --bench: #7d889a; --good: #53c556; --good-bg: #10291a; --bad: #f08a8a; --bad-bg: #331516; --warn-bg: #2e2408; --warn-ink: #f5d58a;
+    --bench: #d2a106; --good: #53c556; --good-bg: #10291a; --bad: #f08a8a; --bad-bg: #331516; --warn-bg: #2e2408; --warn-ink: #f5d58a;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #161616; --bg2: #262626; --surface: #262626; --raise: #333333;
-  --ink: #f4f4f4; --ink2: #c6c6c6; --muted: #a8a8a8; --line: #393939; --grid: #333333;
-  --brand: #3ddbd9; --brand-ink: #161616; --brand-soft: #004144; --glow: transparent; --brand-t: var(--brand); --focus: #ffffff;
-  --up: #338ced; --down: #eb6263; --up-tile: #2468b8; --down-tile: #b8383a; --mid: #2a3140; --up-t: #6aabf1; --down-t: #f08a8a;
+  --bg: #0d1420; --bg2: #1c2940; --surface: #152032; --raise: #1c2940;
+  --ink: #f1f5fb; --ink2: #c3cfe2; --muted: #9db0cc; --line: #26364f; --grid: #22314a;
+  --brand: #78a9ff; --brand-ink: #0d1420; --brand-soft: #1b3358; --glow: transparent; --brand-t: var(--brand); --focus: #ffffff;
+  --up: #3ddc84; --down: #ff6b74; --up-tile: #1c7c42; --down-tile: #b8383a; --mid: #24334d; --up-t: #3ddc84; --down-t: #ff7c84;
   --tile-ink: var(--ink); --seq: var(--brand); --seq-lo: #fff; --seq-hi: #000;
   --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
-  --bench: #7d889a; --good: #53c556; --good-bg: #10291a; --bad: #f08a8a; --bad-bg: #331516; --warn-bg: #2e2408; --warn-ink: #f5d58a;
+  --bench: #d2a106; --good: #53c556; --good-bg: #10291a; --bad: #f08a8a; --bad-bg: #331516; --warn-bg: #2e2408; --warn-ink: #f5d58a;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -66,7 +66,7 @@ a { color: var(--brand-t); }
 .logo svg { width: 26px; height: 26px; }
 .logo small { font: 500 11px var(--mono); color: var(--muted); letter-spacing: 0.06em; }
 .nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; }
-.nav button { background: none; border: 0; border-radius: 0; padding: 7px 12px; cursor: pointer; font: 600 14px var(--display); color: var(--muted); white-space: nowrap; }
+.nav button { background: none; border: 0; border-radius: 0; padding: 7px 10px; cursor: pointer; font: 600 14px var(--display); color: var(--muted); white-space: nowrap; }
 .nav button:hover { color: var(--ink); }
 .nav button[aria-selected="true"] { color: var(--ink); background: var(--raise); box-shadow: inset 0 -2px 0 var(--brand); }
 .iconbtn { background: var(--raise); border: 1px solid var(--line); border-radius: 0; width: 36px; height: 36px; cursor: pointer; display: grid; place-items: center; flex: none; }
@@ -261,12 +261,25 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
 .empty { color: var(--muted); padding: 30px; text-align: center; }
 .more { margin: 10px; background: var(--raise); border: 1px solid var(--line); border-radius: 0; padding: 6px 14px; cursor: pointer; }
 
-@media (max-width: 1000px) {
+@media (max-width: 1480px) { .bar .in { gap: 12px; } .nav { gap: 0; } .nav button { padding: 7px 8px; } .find input { width: 150px; } }
+@media (max-width: 1400px) { .logo small { display: none; } .nav button { padding: 7px 6px; font-size: 13px; } }
+@media (max-width: 1180px) {
   .hero { grid-template-columns: minmax(0, 1fr); }
   .xp { grid-template-columns: minmax(0, 1fr); }
   .find input { width: 140px; }
+  /* The ten sections get their own row under the logo (two rows on a phone), all of them visible; the row stays while
+     the page scrolls, the logo row goes. */
+  .bar { top: -56px; }
+  .bar .in { flex-wrap: wrap; height: auto; row-gap: 0; padding-bottom: 4px; }
+  .bar .in > :not(.nav) { margin-block: 10px; }
+  .bar .in > .iconbtn:first-of-type, .find { margin-left: auto; } .find ~ .iconbtn:first-of-type { margin-left: 0; }
+  .nav { order: 9; flex: 1 0 100%; display: grid; grid-template-columns: repeat(10, minmax(0, auto)); }
+  .nav button { padding: 9px 4px; min-height: 40px; }
 }
 @media (max-width: 640px) {
+  .nav { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
+  .nav button { font-size: 13px; padding: 8px 2px; }
+  .find ~ .iconbtn:first-of-type, #gloss { margin-left: auto; }
   .bar .in { gap: 10px; }
   .logo small, .find, .logo > span { display: none; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -604,11 +617,15 @@ function barChart(box, cats, series, opt = {}) {
   };
   rerender.add(draw); draw();
 }
+// A line's colour is its direction over the drawn period: green up, red down, blue unchanged.
+const dirColor = v => v > 0 ? '--up' : v < 0 ? '--down' : '--s1';
 function spark(pts, color) {
   const W = 200, H = 30, v = pts.map(p => p[1]).filter(isNum); if (v.length < 2) return s('svg');
   const lo = Math.min(...v), hi = Math.max(...v);
   const d = pts.map((p, i) => (i ? 'L' : 'M') + (i / (pts.length - 1) * W).toFixed(1) + ' ' + (H - 2 - (p[1] - lo) / ((hi - lo) || 1) * (H - 4)).toFixed(1)).join('');
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+  color = color || dirColor(v[v.length - 1] - v[0]);
+  svg.append(s('path', { d: `${d}L${W} ${H}L0 ${H}Z`, fill: css(color), opacity: 0.14 }));
   svg.append(s('path', { d, fill: 'none', stroke: css(color), 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke' }));
   return svg;
 }
@@ -828,7 +845,7 @@ function priceChart(d) {
       h('span', { class: 'seg' }, [1, 3, 5].map(y => h('button', { type: 'button', 'aria-pressed': y === range, onclick: () => { range = y; draw(); } }, y + ' yıl'))));
     const c = h('div');
     wrap.replaceChildren(head, c);
-    lineChart(c, [{ name: d.s, color: '--brand', pts: own100, width: 2.2 }, ...(sp100.length ? [{ name: 'S&P 500 (SPY)', color: '--bench', pts: sp100, dash: '4 3', width: 1.5 }] : [])],
+    lineChart(c, [{ name: d.s, color: dirColor(own100.length ? own100[own100.length - 1][1] - own100[0][1] : 0), pts: own100, width: 2.2 }, ...(sp100.length ? [{ name: 'S&P 500 (SPY)', color: '--bench', pts: sp100, dash: '4 3', width: 1.5 }] : [])],
       { height: 210, label: `${d.s} ve S&P 500, ${range} yıl`, fy: v => fnum(v, 0), ft: v => fnum(v, 1) });
   };
   draw();
@@ -1005,8 +1022,8 @@ async function renderMacro() {
     ...Object.entries(groups).map(([g, list]) => h('div', { class: 'mgroup' }, h('h3', null, g), h('div', { class: 'mcards' }, list.map(([id, x]) => {
       const pts = toPts(x.h.d, x.h.v).slice(-104);
       return h('button', { class: 'mcard', type: 'button', 'data-id': id, onclick: () => { sel = id; drawDetail(); window.scrollTo({ top: el.offsetTop, behavior: 'smooth' }); } },
-        h('div', { class: 'l', text: x.label }), h('div', { class: 'v', text: fnum(x.value, Math.abs(x.value) >= 1000 ? 0 : 2) + (x.unit === '%' ? '%' : '') }),
-        h('div', { class: 'c', text: `${fdate(x.date)} · 1 ay ${delta(x, x.m1)} · 1 yıl ${delta(x, x.y1)}` }), spark(pts, '--s1'));
+        h('div', { class: 'l', text: x.label }), h('div', { class: 'v', text: (x.unit === '%' ? '%' : '') + fnum(x.value, Math.abs(x.value) >= 1000 ? 0 : 2) }),
+        h('div', { class: 'c', text: `${fdate(x.date)} · 1 ay ${delta(x, x.m1)} · 1 yıl ${delta(x, x.y1)}` }), spark(pts));
     })))),
     h('p', { class: 'note' }, 'Kaynak: FRED, St. Louis Fed (pandas-datareader). Her kart FRED sayfasındaki seriye karşılık gelir; yıllık değişimler endeksin 12 aylık yüzde değişimidir. Alındı: ', fdate(MACRO.retrieved), '.'));
   drawRates(); drawDetail();
@@ -1144,7 +1161,7 @@ function renderHero() {
     h('div', { class: 'c' }, h('span', { class: cls(spy.d1), text: fsign(spy.d1, 2) + ' gün' }), h('span', { class: 'mut', text: '  ·  ' }),
       h('span', { class: cls(spy.ytd), text: fsign(spy.ytd) + ' yılbaşı' }), h('span', { class: 'mut', text: '  ·  ' }), h('span', { class: cls(spy.y1), text: fsign(spy.y1) + ' 1 yıl' })),
     chart, heroSentence(up, dn));
-  const tile = (k, v, c, extra) => h('div', { class: 'tile' }, h('div', { class: 'k', text: k }), h('div', { class: 'v', text: v }), h('div', { class: 'c', text: c || '' }), extra || null);
+  const tile = (k, v, c, extra) => h('div', { class: 'tile' }, h('div', { class: 'k', text: k }), h('div', { class: 'v' + (/^\+/.test(v) ? ' pos' : /^−/.test(v) ? ' neg' : ''), text: v }), h('div', { class: 'c', text: c || '' }), extra || null);   // a signed value is a change: green up, red down
   const tiles = h('div', { class: 'tiles', id: 'mtiles' },
     tile('Yükselen / düşen', `${up} / ${dn}`, `${fl} değişmedi`,
       h('div', { class: 'breadth', role: 'img', 'aria-label': `${up} yükselen, ${dn} düşen` },
@@ -1155,7 +1172,8 @@ function renderHero() {
   $('#hero').replaceChildren(idx, tiles);
   if (hist) {
     const cut = new Date(); cut.setFullYear(cut.getFullYear() - 1);
-    lineChart(chart, [{ name: 'SPY', color: '--brand', pts: toPts(hist.d, hist.c).filter(p => p[0] >= cut), width: 2 }],
+    const spyPts = toPts(hist.d, hist.c).filter(p => p[0] >= cut);
+    lineChart(chart, [{ name: 'SPY', color: dirColor(spyPts.length ? spyPts[spyPts.length - 1][1] - spyPts[0][1] : 0), pts: spyPts, width: 2 }],
       { height: 110, left: 40, label: 'S&P 500, son bir yıl', fy: v => fnum(v, 0), ft: v => fnum(v, 2) + ' $' });
   }
   // Macro tiles arrive with macro.json.
@@ -1165,7 +1183,7 @@ function renderHero() {
     for (const [id, label] of add) {
       const x = S[id]; if (!x) continue;
       const d = isNum(x.m1) ? x.value - x.m1 : null;
-      const el = tile(label, fnum(x.value, 2) + (x.unit === '%' ? '%' : ''), `1 ayda ${isNum(d) ? (d > 0 ? '+' : d < 0 ? '−' : '') + fnum(Math.abs(d), 2) : '—'}`);
+      const el = tile(label, (x.unit === '%' ? '%' : '') + fnum(x.value, 2), `1 ayda ${isNum(d) ? (d > 0 ? '+' : d < 0 ? '−' : '') + fnum(Math.abs(d), 2) : '—'}`);
       el.title = `${x.label} · ${fdate(x.date)} · FRED ${id}`;
       $('#mtiles').append(el);
     }
@@ -1841,7 +1859,7 @@ async function renderPortfolio(el) {
   const grid = h('div', { style: `display:grid;grid-template-columns:52px repeat(${N}, ${cell}px);gap:2px;font:500 10.5px var(--mono);overflow-x:auto` },
     h('span'), ...basket.map(s => h('span', { style: `writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;color:var(--muted);height:44px`, text: s })),
     ...basket.flatMap((s, i) => [h('span', { style: 'color:var(--muted);align-self:center', text: s }), ...basket.map((t, j) => { const c = tint(corr[i][j], 1); return h('span', { title: `${s} – ${t}: ${fnum(corr[i][j], 2)}`, style: `height:${cell}px;background:${c.bg};color:${c.fg};display:grid;place-items:center;border-radius:0`, text: cell >= 30 ? fnum(corr[i][j], 1) : '' }); })]));
-  cbox.replaceChildren(grid, h('p', { class: 'note', text: 'Haftalık getiri korelasyonu (daraltılmış kovaryanstan). Mavi pozitif, kırmızı negatif.' }));
+  cbox.replaceChildren(grid, h('p', { class: 'note', text: 'Haftalık getiri korelasyonu (daraltılmış kovaryanstan). Yeşil pozitif, kırmızı negatif.' }));
 }
 
 /* ---------- backtest ---------- */

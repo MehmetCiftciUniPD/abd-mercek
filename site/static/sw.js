@@ -1,6 +1,6 @@
 // Offline shell: the page opens without a connection; data is always fetched
 // fresh first and falls back to the last copy only when offline.
-const CACHE = 'abd-mercek-v1';
+const CACHE = 'abd-mercek-v2';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './icon-192.png']))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

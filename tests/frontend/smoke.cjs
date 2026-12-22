@@ -14,6 +14,9 @@ const fail = msg => { failures.push(msg); console.log('FAIL', msg); };
     p.on('pageerror', e => fail(`${name}: page error ${e.message}`));
     await p.goto(BASE + '/');
     await p.waitForSelector('#t-map .map *', { timeout: 20000 });
+    // All ten sections are visible without scrolling the menu (on a phone only one of them used to be).
+    const cut = await p.evaluate(() => [...document.querySelectorAll('#tabs button')].filter(x => { const r = x.getBoundingClientRect(), n = document.getElementById('tabs').getBoundingClientRect(); return r.right > Math.min(innerWidth, n.right) + 1 || r.left < n.left - 1; }).map(x => x.textContent));
+    if (cut.length) fail(`${name}: menu cuts ${cut.join(', ')}`);
     // Every top tab renders something and does not scroll sideways.
     for (const t of TABS) {
       await p.click(`#tabs button[data-tab="${t}"]`);
