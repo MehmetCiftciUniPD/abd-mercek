@@ -40,7 +40,7 @@ Each site keeps its palette; components refer to the role, not the hue.
 | Text / secondary / muted | `--ink` / `--ink2` / `--muted` | `--ink` / `--ink2` / `--muted` |
 | Rule lines | `--line` | `--line`, `--grid` |
 | Brand accent / text on it / soft | `--accent` / `--accent-ink` / `--accent-soft` | `--brand` / `--brand-ink` / `--brand-soft` |
-| Gain / loss (text) | `--pos` / `--neg` (green / red) | `--up-t` / `--down-t` (blue / red) |
+| Gain / loss (text) | `--pos` / `--neg` (green / red) | `--up-t` / `--down-t` (green / red) |
 | Gain / loss (tiles, fills) | `--pos` / `--neg` | `--up-tile` / `--down-tile` |
 | Good / bad state | `--good`, `--good-bg` / `--bad`, `--bad-bg` | same names |
 | Warning | `--warn-bg`, `--warn-ink` | same names |
@@ -81,10 +81,10 @@ an arrow (▲ ▼) is always present.
 | Missing value `—` on both sites | Done 2026-12-01 (ABD used `–`) |
 | Scroll regions with unique labels, axe 0 | Done on every view changed since 2026-11-30 |
 | Data-confidence scale and reading | Same on both (BIST `validate-sources.py`, ABD `confidence.py`) |
-| Gain colour: BIST green, ABD blue | Deliberate difference (ABD chose blue/red for colour-blind contrast); owner's call to unify |
+| Gain colour: green on both sites | Owner's request 2026-12-22 (rises green, falls red, fewer greys); signs and arrows carry the direction for colour-blind readers |
 | Fonts: IBM Plex Sans / Mono on both sites (ABD moved from Space Grotesk / Inter / JetBrains Mono on 2026-12-21) | Carbon basis, section 7 |
 | Breakpoints | Open: align on 640 / 1000–1180 when either site's layout is next revised |
-| Colour, corners, focus, type: IBM Carbon v11 | Both sites, Kripto and MADP pages 2026-12-21 on the owner's request ("daha profesyonel"), section 7. Brand colour stays per site: BIST Carbon blue, ABD Carbon teal (#007d79 / #3ddbd9) |
+| Colour, corners, focus, type: IBM Carbon v11 | Both sites, Kripto and MADP pages 2026-12-21 on the owner's request ("daha profesyonel"), section 7. Since 2026-12-22 both use Carbon blue and navy-tinted neutrals (#0d1420 / #152032 dark, #f1f5fb light) |
 
 ## 7. IBM Carbon basis (2026-12-21, owner's request)
 Reference: IBM Carbon Design System v11, github.com/carbon-design-system/carbon (Apache 2.0); token
@@ -106,9 +106,8 @@ are used; no Carbon code is vendored.
   category and one for all, the closed button shows the number of filters on, selected filters show
   above the list as removable tags. The left panel is navigation only (Carbon: two tiers at most).
 - **Section purpose**: on the Kripto page each section starts with one muted line saying what it is for.
-- **ABD**: same neutrals, type, corners, pills and focus. The brand accent is Carbon teal 60 / 30 instead of blue
-  (links, pressed buttons, charts); gains and losses keep ABD's blue / red. The score map's sequential tint uses
-  teal 50 in light (`--seq`) so dark labels keep at least 5.4:1. The TradingView chart loads when scrolled into
+- **ABD**: same neutrals, type, corners, pills and focus. Brand accent blue, gains green, losses red (2026-12-22);
+  a line is coloured by its direction over the drawn period (`dirColor`). The TradingView chart loads when scrolled into
   view and says that the browser then connects to TradingView.
 
 Visual changes beyond this table need the owner's review and a `tasarim-elestirmeni` pass

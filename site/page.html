@@ -2,7 +2,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
 /* Colours, corners and type follow IBM Carbon Design System v11 (white and g100 themes, @carbon/themes, Apache 2.0;
-   docs/DESIGN_SYSTEM.md section 7); gains and losses keep their blue/red, the brand is Carbon teal.
+   docs/DESIGN_SYSTEM.md section 7); neutrals are tinted navy, gains are green, losses red, the brand blue.
    "Night session": a dark-first market terminal. Home is a market map (treemap) of the S&P 500;
    Explore is a value/quality scatter with ready-made screens; each company opens as a dossier
    that slides in from the right. Light theme is a selected variant, not an automatic flip. */
@@ -10,7 +10,7 @@
   --bg: #f1f5fb; --bg2: #e4ecf7; --surface: #ffffff; --raise: #edf2fa;
   --ink: #101c30; --ink2: #3f5170; --muted: #566885; --line: #d6e0ee; --grid: #e1e9f4;
   --brand: #0f62fe; --brand-ink: #ffffff; --brand-soft: #d0e2ff; --glow: transparent; --focus: #0f62fe;
-  --brand-t: #0f62fe;   /* the same blue as the BIST site; gains are green, losses red */
+  --brand-t: #0043ce;   /* the same blue as the BIST site; gains are green, losses red */
   --up: #1a9c4b; --down: #dc3c3d; --mid: #e8edf5; --up-t: #0f7a35; --down-t: #c5161f;
   --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
   --bench: #b28600; --good: #0f7a2a; --good-bg: #e2f3e5; --bad: #b42a2b; --bad-bg: #fbe5e3; --warn-bg: #fff1cf; --warn-ink: #6b4a00;
@@ -1020,9 +1020,11 @@ async function renderMacro() {
       h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', null, 'Faizler (%)'), segs), rates),
       h('div', { class: 'card' }, title, detail, h('p', { class: 'note', text: 'Bir göstergeyi seçmek için aşağıdaki kartlara tıklayın.' }))),
     ...Object.entries(groups).map(([g, list]) => h('div', { class: 'mgroup' }, h('h3', null, g), h('div', { class: 'mcards' }, list.map(([id, x]) => {
-      const pts = toPts(x.h.d, x.h.v).slice(-104);
+      const all = toPts(x.h.d, x.h.v), from = all.length ? new Date(all[all.length - 1][0]) : null;
+      if (from) from.setFullYear(from.getFullYear() - 1);
+      const pts = all.filter(p => p[0] >= from);   // one year: the line and its colour agree with the "1 yıl" figure
       return h('button', { class: 'mcard', type: 'button', 'data-id': id, onclick: () => { sel = id; drawDetail(); window.scrollTo({ top: el.offsetTop, behavior: 'smooth' }); } },
-        h('div', { class: 'l', text: x.label }), h('div', { class: 'v', text: (x.unit === '%' ? '%' : '') + fnum(x.value, Math.abs(x.value) >= 1000 ? 0 : 2) }),
+        h('div', { class: 'l', text: x.label }), h('div', { class: 'v', text: x.unit === '%' ? pctTxt(x.value / 100, 2) : fnum(x.value, Math.abs(x.value) >= 1000 ? 0 : 2) }),
         h('div', { class: 'c', text: `${fdate(x.date)} · 1 ay ${delta(x, x.m1)} · 1 yıl ${delta(x, x.y1)}` }), spark(pts));
     })))),
     h('p', { class: 'note' }, 'Kaynak: FRED, St. Louis Fed (pandas-datareader). Her kart FRED sayfasındaki seriye karşılık gelir; yıllık değişimler endeksin 12 aylık yüzde değişimidir. Alındı: ', fdate(MACRO.retrieved), '.'));
@@ -1111,20 +1113,18 @@ const tipOff = () => { TIP.hidden = true; };
 const tipRow = (k, v, c) => h('div', { class: 'r' }, h('span', { class: 'mut', text: k }), h('b', { class: c || '', text: v }));
 
 /* ---------- diverging / sequential colour ---------- */
-// Returns: blue (up) <-> red (down) around a neutral grey; scores: one-hue ramp of the brand colour.
+// Returns: green (up) <-> red (down) around a neutral navy tint; scores: one-hue ramp of the brand colour.
 function tint(v, max) {
   if (!isNum(v)) return { bg: 'var(--grid)', fg: 'var(--ink2)' };   // --muted on --grid is 4.45:1 in dark
   const t = Math.min(Math.abs(v) / max, 1), pct = (18 + t * 82).toFixed(1);
-  // Labels switch to white at t > 0.86 (up) / 0.84 (down): with --tile-ink (black in light, light ink in dark) every tile
-  // keeps at least 4.5:1 (WCAG AA; worst 4.57 in light at the switch, checked in oklab over t). Switching at 0.45 left
-  // mid tiles at 2.6–4.4.
-  return { bg: `color-mix(in oklab, var(${v >= 0 ? '--up-tile' : '--down-tile'}) ${t < 0.04 ? 0 : pct}%, var(--mid))`, fg: t > (v >= 0 ? 0.86 : 0.84) ? '#fff' : 'var(--tile-ink)' };
+  // Labels switch to white at t > 0.90 (up) / 0.84 (down): with --tile-ink (black in light, light ink in dark) every tile
+  // keeps at least 4.5:1 (WCAG AA, checked in oklab over t).
+  return { bg: `color-mix(in oklab, var(${v >= 0 ? '--up-tile' : '--down-tile'}) ${t < 0.04 ? 0 : pct}%, var(--mid))`, fg: t > (v >= 0 ? 0.90 : 0.84) ? '#fff' : 'var(--tile-ink)' };
 }
 function seqTint(v) {
   if (!isNum(v)) return { bg: 'var(--grid)', fg: 'var(--ink2)' };
-  // --seq is Carbon teal 50 in light (the brand's teal 60 left dark ink at 3.6:1 on the top scores) and the brand teal
-  // in dark. In oklab over v = 0..100: light, dark ink at least 5.4:1; dark, white up to 44 and black above, at least 4.6:1.
-  return { bg: `color-mix(in oklab, var(--seq) ${Math.round(8 + v * 0.92)}%, var(--mid))`, fg: v > 44 ? 'var(--seq-hi)' : 'var(--seq-lo)' };
+  // In oklab over v = 0..100: light, dark ink throughout; dark, white up to 54 and black above; at least 4.5:1.
+  return { bg: `color-mix(in oklab, var(--seq) ${Math.round(8 + v * 0.92)}%, var(--mid))`, fg: v > 54 ? 'var(--seq-hi)' : 'var(--seq-lo)' };
 }
 
 /* ---------- freshness: is a later US close missing from the data? ---------- */
@@ -1183,7 +1183,7 @@ function renderHero() {
     for (const [id, label] of add) {
       const x = S[id]; if (!x) continue;
       const d = isNum(x.m1) ? x.value - x.m1 : null;
-      const el = tile(label, (x.unit === '%' ? '%' : '') + fnum(x.value, 2), `1 ayda ${isNum(d) ? (d > 0 ? '+' : d < 0 ? '−' : '') + fnum(Math.abs(d), 2) : '—'}`);
+      const el = tile(label, x.unit === '%' ? pctTxt(x.value / 100, 2) : fnum(x.value, 2), `1 ayda ${isNum(d) ? (d > 0 ? '+' : d < 0 ? '−' : '') + fnum(Math.abs(d), 2) : '—'}`);
       el.title = `${x.label} · ${fdate(x.date)} · FRED ${id}`;
       $('#mtiles').append(el);
     }

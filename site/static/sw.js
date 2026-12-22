@@ -2,7 +2,9 @@
 // fresh first and falls back to the last copy only when offline.
 const CACHE = 'abd-mercek-v2';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './icon-192.png']))); });
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(caches.keys()
+  .then(ks => Promise.all(ks.filter(k => k.startsWith('abd-mercek-') && k !== CACHE).map(k => caches.delete(k))))   // the BIST site shares this origin: only our own old copies
+  .then(() => self.clients.claim()));
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
