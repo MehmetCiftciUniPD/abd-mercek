@@ -12,6 +12,9 @@
 # published only when tests pass.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
+PY=python3
+"$PY" -c "import sys" >/dev/null 2>&1 || PY=python
+export PYTHONUTF8=1
 branch="${1:-feature/mercek-research-upgrade}"
 cd "$root"
 [ -z "$(git status --porcelain)" ] || { echo "Uncommitted changes; commit or stash first." >&2; exit 1; }
@@ -25,14 +28,14 @@ git push -q origin "$(git rev-parse origin/main):refs/heads/rollback/main-$stamp
 echo "rollback points: rollback/main-$stamp rollback/pages-$stamp"
 git checkout -q "$branch"
 git merge -q origin/main -m "Merge main into $branch before release" || { echo "Merge conflict: resolve on $branch, then rerun." >&2; exit 1; }
-python3 -m py_compile research/*.py
-python3 -m pytest -q tests
+"$PY" -m py_compile research/*.py
+"$PY" -m pytest -q tests
 node tests/frontend/freshness.test.cjs
 node tests/frontend/tv.test.cjs
 # Frontend smoke test on the site about to be published (skipped only when Playwright is absent).
-python3 research/site.py >/dev/null
+"$PY" research/site.py >/dev/null
 if node -e "require('playwright')" 2>/dev/null; then
-  python3 -m http.server 8798 -d site/dist >/dev/null 2>&1 & server=$!
+  "$PY" -m http.server 8798 -d site/dist >/dev/null 2>&1 & server=$!
   sleep 1
   if ! BASE_URL=http://127.0.0.1:8798 node tests/frontend/smoke.cjs; then
     kill $server; echo "Frontend smoke test failed: nothing was released." >&2; exit 1

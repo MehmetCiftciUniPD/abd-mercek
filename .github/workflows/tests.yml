@@ -33,6 +33,8 @@ jobs:
       - name: Page logic tests (stale-close check)
         run: |
           node tests/frontend/freshness.test.cjs
+          node tests/frontend/snapshot.test.cjs
+          node tests/frontend/palette.test.cjs
           node tests/frontend/tv.test.cjs
       - name: Data snapshot from the data branch
         run: bash research/data-branch.sh pull

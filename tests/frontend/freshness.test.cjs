@@ -51,3 +51,8 @@ for (const d of days) {
   assert.ok(wd >= 1 && wd <= 5, `${d} is not a weekday`);
 }
 console.log('freshness tests passed');
+
+// 2029 NYSE closures (ICE calendar of 2026-12-22): the Monday after 1 Jan? 1 Jan 2029 is a Monday, so that day itself.
+eq(expectedClose(at('2029-01-02T10:00:00-05:00')), '2028-12-29');
+eq(expectedClose(at('2029-07-05T10:00:00-04:00')), '2029-07-03');
+eq(expectedClose(at('2029-11-23T22:00:00-05:00')), '2029-11-23');   // early close day still trades

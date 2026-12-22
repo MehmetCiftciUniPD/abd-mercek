@@ -171,6 +171,55 @@ th.l, td.l { text-align: left; }
 .cname { max-width: 220px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
 .secn { color: var(--muted); max-width: 150px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
 .meter { display: inline-flex; align-items: center; gap: 6px; }
+/* Research snapshot (snapshot.js): one line per theme, label column, figures wrap, a quiet link to the tab. */
+.snapshot { margin: 4px 0 18px; }
+.snapshot dl { margin: 0; border-top: 1px solid var(--line); }
+.snap-l { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 12px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.snap-l dt { font-size: 12px; font-weight: 600; color: var(--ink2, var(--muted)); display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.snap-l dd { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.snap-l dd span { white-space: nowrap; }
+.snap-l dd small { font-size: 12px; color: var(--muted); }
+.snap-l dd b { font: 500 13px var(--mono); }
+.snap-l dd b.txt { font-family: inherit; }
+.snap-l dd .none { font-size: 12px; color: var(--muted); }
+.snap-go { font-size: 12px; font-weight: 400; font-family: inherit; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.snap-go:hover, .snap-go:focus-visible { color: var(--ink, inherit); }
+/* Command palette (Ctrl+K / ⌘K): open a company, a tab or an action (palette.js). */
+dialog.pal { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 0; padding: 0; margin: 12vh auto auto; width: min(640px, calc(100vw - 32px)); max-height: 72vh; overflow: hidden; }
+dialog.pal[open] { display: flex; flex-direction: column; }
+dialog.pal::backdrop { background: rgba(8, 13, 22, .45); }
+.pal-in { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.pal-in svg { flex: none; color: var(--muted); }
+.pal-in input { flex: 1; border: 0; background: none; font: 500 16px var(--body); color: var(--ink); padding: 14px 0; outline: none; min-width: 0; }
+.pal-x { display: none; flex: none; background: none; border: 0; min-height: 44px; padding: 0 4px; font: 500 14px var(--body); color: var(--brand); cursor: pointer; }
+@media (max-width: 899px), (pointer: coarse) { .pal-x { display: block; } }
+#palList { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; overscroll-behavior: contain; }
+#palList li[role=option] { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: baseline; gap: 10px; padding: 8px 16px; cursor: pointer; border-left: 3px solid transparent; }
+#palList li[role=option]:not(:has(small)) { grid-template-columns: auto minmax(0, 1fr) auto; }
+#palList li[aria-selected=true] { background: color-mix(in srgb, var(--brand) 12%, var(--surface)); border-left-color: var(--brand); }
+#palList b { font: 600 13px var(--mono); min-width: 52px; }
+#palList li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#palList small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+#palList em { font-style: normal; font-size: 12px; color: var(--muted); white-space: nowrap; }
+#palList .pal-none { padding: 16px; color: var(--ink2); font-size: 13.5px; }
+.pal-foot { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; display: flex; gap: 14px; flex-wrap: wrap; }
+.sr { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 640px) { dialog.pal { margin: 8px auto auto; max-height: calc(100dvh - 16px); } #palList li[role=option] { grid-template-columns: auto minmax(0, 1fr) auto; } #palList small { grid-column: 1 / -1; grid-row: 2; max-width: none; } .pal-foot { display: none; } }
+/* Veri ve yöntem (provenance.js): a closed fold at the end of Özet. */
+details.prov { margin: 24px 0 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+details.prov summary { cursor: pointer; font: 600 14px var(--display); color: var(--ink); min-height: 44px; display: flex; align-items: center; gap: 6px; }
+details.prov summary::before { content: '▸'; color: var(--ink2); } details.prov[open] summary::before { content: '▾'; }
+details.prov summary::-webkit-details-marker { display: none; } details.prov summary { list-style: none; }
+details.prov summary small { font: 400 12.5px var(--body); color: var(--ink2); }
+details.prov summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.prov-l { margin: 10px 0 8px; display: grid; }
+.prov-l > div { display: grid; grid-template-columns: minmax(130px, 34%) 1fr; gap: 2px 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.prov-l dt { font-size: 13.5px; color: var(--ink); }
+.prov-l dd { margin: 0; font-size: 13.5px; }
+.prov-l dd .num { margin-left: 6px; font: 12.5px var(--mono); color: var(--ink2); white-space: nowrap; }
+.prov-l dd small { display: block; margin-top: 4px; font-size: 12.5px; color: var(--ink2); }
+@media (max-width: 480px) { .prov-l > div { grid-template-columns: 1fr; } .prov-l dd .num { display: block; margin: 2px 0 0; } }
+@media (max-width: 640px) { .snap-l { grid-template-columns: minmax(0, 1fr); } .snap-l dt { flex-direction: row; justify-content: space-between; align-items: center; } .snap-go { min-height: 28px; padding-left: 16px; } }
 .meter i { display: inline-block; width: 44px; height: 6px; background: var(--grid); border-radius: 0; overflow: hidden; }
 .meter i b { display: block; height: 100%; background: var(--brand); border-radius: 0; }
 .tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--raise); color: var(--ink2); border: 1px solid var(--line); }
@@ -318,6 +367,7 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
       <button role="tab" data-tab="lab" aria-selected="false">Lab</button>
       <button role="tab" data-tab="smart" aria-selected="false">Akıllı para</button>
       <button role="tab" data-tab="list" aria-selected="false">Liste</button>
+      <button role="tab" data-tab="cmp" aria-selected="false">Karşılaştır</button>
       <button role="tab" data-tab="macro" aria-selected="false">Makro</button>
       <button role="tab" data-tab="factors" aria-selected="false">Faktörler</button>
       <button role="tab" data-tab="health" aria-selected="false">Veri</button>
@@ -393,6 +443,7 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
 
   <section id="t-lab" hidden></section>
   <section id="t-smart" hidden></section>
+  <section id="t-cmp" hidden></section>
   <section id="t-macro" hidden></section>
   <section id="t-factors" hidden></section>
   <section id="t-health" hidden></section>
@@ -404,9 +455,18 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
   </footer>
 </main>
 <div class="scrim" id="scrim" hidden></div>
+<dialog class="pal" id="pal" aria-label="Komut paleti">
+  <div class="pal-in"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input id="palQ" type="text" role="combobox" aria-expanded="true" aria-controls="palList" aria-autocomplete="list" aria-label="Komut paleti: ara" placeholder="Sembol ya da şirket, sekme…" autocomplete="off" spellcheck="false"><button type="button" class="pal-x" id="palX">Kapat</button></div>
+  <ul id="palList" role="listbox" aria-label="Sonuçlar"></ul>
+  <p class="sr" id="palStat" role="status" aria-live="polite"></p>
+  <p class="pal-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> gez</span><span><kbd>Enter</kbd> aç</span><span><kbd>Esc</kbd> kapat</span></p>
+</dialog>
 <aside class="dossier" id="file" aria-label="Şirket dosyası" hidden></aside>
 
 <script src="tv.js"></script>
+<script src="snapshot.js"></script>
+<script src="provenance.js"></script>
+<script src="palette.js"></script>
 <script>
 (() => {
 'use strict';
@@ -788,6 +848,7 @@ function renderFile(d) {
       h('div', { class: 'px' }, h('b', { text: fnum(p.close, 2) + ' $' }), h('span', { class: 'num ' + cls(p.d1), text: fsign(p.d1, 2) }),
         h('span', { class: 'mut', text: `${fdate(p.date)} kapanışı` }), h('a', { href: `https://finance.yahoo.com/quote/${d.m.yahoo}`, target: '_blank', rel: 'noopener' }, 'Yahoo ↗'),
         h('button', { class: 'chip', type: 'button', 'aria-pressed': watch.includes(d.s), onclick: e => { toggleWatch(d.s); e.currentTarget.setAttribute('aria-pressed', watch.includes(d.s)); e.currentTarget.textContent = watch.includes(d.s) ? '★ İzleniyor' : '☆ İzle'; } }, watch.includes(d.s) ? '★ İzleniyor' : '☆ İzle'),
+        h('button', { class: 'chip', type: 'button', 'aria-pressed': cmpList.includes(d.s), onclick: e => { toggleCmp(d.s); e.currentTarget.setAttribute('aria-pressed', cmpList.includes(d.s)); e.currentTarget.textContent = cmpList.includes(d.s) ? '✓ Karşılaştırmada' : '⇄ Karşılaştır'; } }, cmpList.includes(d.s) ? '✓ Karşılaştırmada' : '⇄ Karşılaştır'),
         h('button', { class: 'chip', type: 'button', 'aria-pressed': basket.includes(d.s), onclick: e => { toggleBasket(d.s); e.currentTarget.setAttribute('aria-pressed', basket.includes(d.s)); e.currentTarget.textContent = basket.includes(d.s) ? '✓ Portföyde' : '＋ Portföye ekle'; } }, basket.includes(d.s) ? '✓ Portföyde' : '＋ Portföye ekle')),
       h('div', { class: 'rings' }, ring('Değer', sc.value), ring('Kalite', sc.quality), ring('Momentum', sc.momentum), ring('Düşük oyn.', sc.lowVol), ring('Bileşik', sc.composite))),
     body);
@@ -799,6 +860,7 @@ function renderFile(d) {
   const st = box.querySelector('.subtabs');
   const show = k => { st.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === k)); PANELS[k](d, $('#fpanel')); };
   tabs.forEach(([k, t]) => st.append(h('button', { role: 'tab', 'data-k': k, onclick: () => show(k) }, t)));
+  $('#fpanel').onclick = e => { const b = e.target.closest('[data-snap-tab]'); if (b) { e.preventDefault(); show(b.dataset.snapTab); } };
   show('ozet');
   box.scrollTop = 0;
   box.querySelector('.close').focus({ preventScroll: true });
@@ -857,10 +919,30 @@ const ROWS_FIN = [['revenue', 'Hasılat'], ['grossProfit', 'Brüt kâr'], ['oper
   ['eps', 'Seyreltilmiş HBK', 2], ['assets', 'Toplam varlıklar'], ['equity', 'Özkaynak'], ['debt', 'Finansal borç'], ['cash', 'Nakit ve k.v. yatırımlar'],
   ['ocf', 'İşletme nakit akışı'], ['capex', 'Yatırım harcaması'], ['fcf', 'Serbest nakit akışı'], ['dividends', 'Ödenen temettü'], ['buybacks', 'Hisse geri alımı'],
   ['sbc', 'Hisse bazlı ödeme'], ['sharesOut', 'Hisse sayısı (milyon)', 1]];
+let SNAP_MED = null;   // sector medians for the research snapshot, computed once from the list
+function provHtml(d) {
+  if (typeof Provenance === 'undefined') return '';
+  const m = DATA.meta || {};
+  return Provenance.html([
+    { what: 'Son kapanış, piyasa değeri, F/K, PD/DD', source: 'Yahoo Finance', asOf: m.asOf || (d.price && d.price.date), note: m.pricesRetrieved ? `Alındığı an: ${Provenance.day(m.pricesRetrieved)}.` : '' },
+    d.fetched && { what: 'Mali tablolar', source: 'Yahoo Finance', asOf: d.fetched, note: 'Dönemler Yahoo mali tablolarındandır; HBK ve seyreltilmiş hisse sayısı 5 Aralık 2026’dan beri yok, elde tutulan değer varsa yıldızla gösterilir.' },
+    d.confidence && { what: 'Veri güveni', source: 'Mercek hesabı', note: `${d.confidence.score}/100${d.confidence.reasons && d.confidence.reasons.length ? '. ' + d.confidence.reasons.join('; ') : ''}; yatırım puanı değildir.` },
+    d.weekly && { what: 'Haftalık fiyat serisi', source: 'Yahoo Finance', note: 'Temettüye göre düzeltilmiş kapanışlar; grafik ve getiri hesapları bunlarla.' },
+  ].filter(Boolean), '');
+}
+function html_of_snapshot(d) {
+  const ls = Snapshot.lines(d, SNAP_MED);
+  const tabs = ['ozet', 'tablo', 'skor', 'risk', 'faktor', 'bilanco', 'opsiyon', 'analist', 'iceriden', 'ai', 'haber'];
+  const wrap = h('div'); wrap.innerHTML = Snapshot.html(ls, tabs);
+  return wrap.firstChild || '';
+}
 const PANELS = {
   ozet(d, el) {
     const sc = d.score || {};
+    if (typeof Snapshot !== 'undefined' && !SNAP_MED) SNAP_MED = Snapshot.sectorMedians((DATA.rows || []).concat((NQ && NQ.rows) || []));
+    const snap = typeof Snapshot !== 'undefined' ? html_of_snapshot(d) : '';
     el.replaceChildren(
+      ...(snap ? [snap] : []),
       d.summary ? h('p', { text: d.summary }) : h('p', { class: 'mut', text: 'Şirket tanıtımı yok.' }),
       h('h3', null, 'S&P 500 içinde yüzdelik sıra'),
       h('div', { class: 'kf' }, [['Değer', sc.value], ['Kalite', sc.quality], ['Momentum', sc.momentum], ['Düşük oynaklık', sc.lowVol], ['Bileşik', sc.composite]]
@@ -869,7 +951,8 @@ const PANELS = {
       h('div', { class: 'kf' }, [['Çalışan', fnum(d.info.fullTimeEmployees, 0)], ['Kurumsal sahiplik', fpct(d.info.heldPercentInstitutions)],
         ['Açığa satış / halka açık', fpct(d.info.shortPercentOfFloat)], ['Ödeme oranı', fpct(d.info.payoutRatio, 0)], ['Temettü tarihi', fdate(d.exDividendDate)],
         ['S&P 500\'e eklenme', d.m.added || '—']].map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
-      d.info.website ? h('p', null, h('a', { href: d.info.website, target: '_blank', rel: 'noopener' }, d.info.website.replace(/^https?:\/\//, ''))) : null);
+      d.info.website ? h('p', null, h('a', { href: d.info.website, target: '_blank', rel: 'noopener' }, d.info.website.replace(/^https?:\/\//, ''))) : null,
+      (() => { const w = h('div'); w.innerHTML = provHtml(d); return w.firstChild || h('span', { hidden: true }); })());
   },
   tablo(d, el) {
     let mode = 'annual';
@@ -1137,7 +1220,10 @@ function seqTint(v) {
 const NYSE_CLOSED = new Set(['2026-01-01', '2026-01-19', '2026-02-16', '2026-04-03', '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-11-26', '2026-12-25',
   '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24',
   // 2028: NYSE calendar of 2025-12-23; New Year's Day falls on a Saturday and is not observed (31 Dec 2027 trades).
-  '2028-01-17', '2028-02-21', '2028-04-14', '2028-05-29', '2028-06-19', '2028-07-04', '2028-09-04', '2028-11-23', '2028-12-25']);
+  '2028-01-17', '2028-02-21', '2028-04-14', '2028-05-29', '2028-06-19', '2028-07-04', '2028-09-04', '2028-11-23', '2028-12-25',
+  // 2029: NYSE Group calendar announced 2026-12-22 (Rule 7.2; New Year 1 Jan Mon, MLK 15 Jan, Washington 19 Feb, Good Friday 30 Mar,
+  // Memorial 28 May, Juneteenth 19 Jun, 4 July, Labor 3 Sep, Thanksgiving 22 Nov, Christmas 25 Dec).
+  '2029-01-01', '2029-01-15', '2029-02-19', '2029-03-30', '2029-05-28', '2029-06-19', '2029-07-04', '2029-09-03', '2029-11-22', '2029-12-25']);
 const NY_PARTS = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short' });
 function expectedClose(now) {
   for (let i = 0; i < 8; i++) {
@@ -2250,6 +2336,14 @@ PANELS.iceriden = (d, el) => {
 /* ---------- watchlist and alerts (stored only in this browser) ---------- */
 let watch = [];
 try { watch = JSON.parse(localStorage.getItem('abd-watch') || '[]'); } catch (e) {}
+let cmpList = [];
+try { cmpList = JSON.parse(localStorage.getItem('abd-cmp') || '[]').filter(s => typeof s === 'string'); } catch (e) {}
+const saveCmp = () => { try { localStorage.setItem('abd-cmp', JSON.stringify(cmpList)); } catch (e) {} };
+function toggleCmp(sym) {
+  cmpList = cmpList.includes(sym) ? cmpList.filter(x => x !== sym) : [...cmpList, sym].slice(-5);
+  saveCmp();
+  if (done.cmp && !$('#t-cmp').hidden) renderCompare();
+}
 let lastSeen = {};
 try { lastSeen = JSON.parse(localStorage.getItem('abd-seen') || '{}'); } catch (e) {}
 const saveWatch = () => { try { localStorage.setItem('abd-watch', JSON.stringify(watch)); } catch (e) {} };
@@ -2317,8 +2411,38 @@ async function renderWatch() {
     ], 'al', -1, { onclick: r => openFile(r.s) })));
 }
 
+// Karşılaştır: up to five companies side by side, the same metrics as the list columns plus the score rings.
+async function renderCompare() {
+  await loadNQ();
+  const el = $('#t-cmp');
+  const head = h('div', { class: 'sect' }, h('div', null, h('h2', null, 'Karşılaştır'),
+    h('p', { text: 'Şirket dosyasındaki ⇄ Karşılaştır düğmesiyle eklediğiniz şirketler (en çok 5). Tablo yalnızca bu tarayıcıda saklanır.' })));
+  const list = cmpList.map(rowAny).filter(Boolean);
+  if (!list.length) {
+    el.replaceChildren(head, h('div', { class: 'card' }, h('p', null, 'Henüz karşılaştırma listeniz boş. Bir şirket dosyası açıp ', h('b', { text: '⇄ Karşılaştır' }), ' düğmesine basın.'),
+      h('div', { class: 'chips' }, rows.filter(r => isNum(r.mcap)).sort((a, b) => b.mcap - a.mcap).slice(0, 8).map(r => h('button', { class: 'chip', type: 'button', onclick: () => toggleCmp(r.s) }, '＋ ' + r.s)))));
+    return;
+  }
+  const FIELDS = [['close', 'Fiyat $', fnum], ['mcap', 'Piy. değeri $', fmoney], ['pe', 'F/K', fnum], ['evEbitda', 'FD/FAVÖK', fnum], ['pb', 'PD/DD', fnum],
+    ['fcfYield', 'FCF getirisi', fpct], ['divYield', 'Temettü getirisi', fpct], ['roic', 'ROIC', fpct], ['roe', 'ROE', fpct], ['opMargin', 'Faaliyet marjı', fpct],
+    ['revCagr3', '3 yıllık hasılat büyümesi', fsign], ['netDebtEbitda', 'Net borç/FAVÖK', fnum], ['altmanZ', 'Altman Z', fnum], ['vol', 'Oynaklık', fpct],
+    ['beta', 'Beta', fnum], ['rsi', 'RSI', fnum], ['ytd', 'Yılbaşı', fsign], ['y1', '1 yıl', fsign], ['relSpy', "S&P 500'e göre", fsign], ['targetUpside', 'Analist hedefi', fsign]];
+  const cell = (v, f) => isNum(v) ? f(v) : '—';
+  const table = h('div', { class: 'ftable' }, h('table', null,
+    h('thead', null, h('tr', null, h('th', { class: 'l' }, 'Ölçü'), ...list.map(r => h('th', null, h('button', { class: 'chip', type: 'button', onclick: () => openFile(r.s) }, r.s))), h('th', null, 'Sektör'))),
+    h('tbody', null, FIELDS.map(([k, t, f]) => h('tr', null, h('td', { class: 'l' }, t), ...list.map(r => h('td', { class: 'num ' + (isNum(r[k]) && k !== 'pe' && k !== 'pb' && r[k] < 0 ? 'neg' : ''), text: cell(r[k], f) })), h('td', { class: 'l mut', text: list.map(r => sec(r.sec)).filter((x, i, a) => a.indexOf(x) === i).length === 1 ? sec(list[0].sec) : '—' }))),
+      h('tr', null, h('td', { class: 'l' }, 'Değer sırası'), ...list.map(r => h('td', null, meter(r.value))), h('td')),
+      h('tr', null, h('td', { class: 'l' }, 'Kalite sırası'), ...list.map(r => h('td', null, meter(r.quality))), h('td')),
+      h('tr', null, h('td', { class: 'l' }, 'Momentum sırası'), ...list.map(r => h('td', null, meter(r.momentum))), h('td')),
+      h('tr', null, h('td', { class: 'l' }, 'Düşük oynaklık'), ...list.map(r => h('td', null, meter(r.lowVol))), h('td')),
+      h('tr', null, h('td', { class: 'l' }, 'Bileşik'), ...list.map(r => h('td', null, meter(r.composite))), h('td'))),
+    h('p', { class: 'note', text: 'Sıralar S&P 500 içindeki yüzdelik konumdur (0–100), öngörü değildir. Boş hücre veri yok demektir; sıfır değildir.' })));
+  el.replaceChildren(head, h('div', { class: 'card' }, h('div', { class: 'chips' }, list.map(r => h('button', { class: 'chip', type: 'button', 'aria-pressed': 'true', title: 'Karşılaştırmadan çıkar', onclick: () => toggleCmp(r.s) }, r.s + ' ×'))), table));
+}
+
 const RENDER = {
   watch: renderWatch,
+  cmp: renderCompare,
   smart: renderSmart,
   nasdaq: renderNasdaq,
   map: () => { renderMap(); rerender.add(renderMap); },
@@ -2332,18 +2456,62 @@ function selectTab(k) {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === k));
   if (curTab === 'watch' && k !== 'watch') rememberSeen();
   curTab = k;
-  ['map', 'watch', 'nasdaq', 'explore', 'lab', 'smart', 'list', 'macro', 'factors', 'health'].forEach(t => $('#t-' + t).hidden = t !== k);
+  ['map', 'watch', 'nasdaq', 'explore', 'lab', 'smart', 'list', 'cmp', 'macro', 'factors', 'health'].forEach(t => $('#t-' + t).hidden = t !== k);
   $('#hero').hidden = k !== 'map';
   if (!done[k]) { done[k] = 1; RENDER[k](); } else rerender.forEach(f => f());
   try { localStorage.setItem('abd-tab', k); } catch (e) {}
 }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) selectTab(b.dataset.tab); });
 
+/* ---------- command palette (Ctrl+K / ⌘K): company, tab, action ---------- */
+function setupPalette() {
+  const pal = $('#pal'), q = $('#palQ'), list = $('#palList'), stat = $('#palStat');
+  if (!pal || !q) return;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  let hits = [], at = 0;
+  const TABS = [['map', 'Harita'], ['watch', 'İzleme'], ['nasdaq', 'Nasdaq'], ['explore', 'Keşfet'], ['lab', 'Lab'], ['smart', 'Akıllı para'], ['list', 'Liste'], ['macro', 'Makro'], ['factors', 'Faktörler'], ['health', 'Veri']];
+  const items = () => {
+    const co = rows.concat(nqRows).map(r => ({ kind: 'co', code: r.s, label: r.n || r.s, hint: sec(r.sec || ''), run: () => { pal.close(); openFile(r.s); } }));
+    const view = TABS.map(([k, t]) => ({ kind: 'view', id: 'tab:' + k, label: t, hint: 'sekme', run: () => { pal.close(); selectTab(k); } }));
+    const act = [
+      { kind: 'act', id: 'a:theme', label: 'Temayı değiştir', hint: 'açık / koyu', keys: 'tema koyu acik', run: () => { $('#theme').click(); pal.close(); } },
+      { kind: 'act', id: 'a:keys', label: 'Klavye kısayolları', hint: '?' },
+      { kind: 'act', id: 'a:sym', label: 'Sembol ara (üstteki kutu)', hint: '/', run: () => { pal.close(); $('#find').focus(); } },
+    ];
+    return [...view, ...act, ...co];
+  };
+  const mark = () => { for (const li of list.querySelectorAll('[role=option]')) li.setAttribute('aria-selected', String(+li.dataset.i === at)); };
+  const render = () => {
+    const qv = q.value;
+    hits = Palette.rank(items(), qv, 14);
+    at = Math.min(at, Math.max(hits.length - 1, 0));
+    list.innerHTML = hits.length ? hits.map((it, i) => `<li role="option" id="pal-${i}" data-i="${i}" aria-selected="false"${it.code ? ` data-code="${esc(it.code)}"` : ''}>${it.code ? `<b>${esc(it.code)}</b>` : ''}<span>${esc(it.label)}</span>${it.hint ? `<small>${esc(it.hint)}</small>` : ''}<em>${esc(Palette.KINDS[it.kind] || '')}</em></li>`).join('')
+      : '<li class="pal-none" role="option" aria-disabled="true">Eşleşme yok</li>';
+    mark();
+    stat.textContent = hits.length ? `${hits.length} sonuç` : 'Sonuç yok';
+  };
+  const run = i => { const it = hits[i]; if (!it) return; if (!it.run) return; it.run(); };
+  q.addEventListener('input', () => { at = 0; render(); });
+  q.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { at = Palette.step(at, hits.length, 1); mark(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { at = Palette.step(at, hits.length, -1); mark(); e.preventDefault(); }
+    else if (e.key === 'Enter') { e.preventDefault(); run(at); }
+    else if (e.key === 'Escape') { pal.close(); }
+  });
+  list.addEventListener('mousedown', e => { const li = e.target.closest('[role=option]'); if (!li) return; e.preventDefault(); run(+li.dataset.i); });
+  pal.addEventListener('click', e => { if (e.target === pal) pal.close(); });
+  $('#palX').onclick = () => pal.close();
+  addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (pal.open) return; q.value = ''; at = 0; render(); pal.showModal(); q.focus(); }
+  });
+}
+
 /* ---------- boot ---------- */
 (async () => {
   try { DATA = await (await fetch('data.json')).json(); } catch (e) { $('#map').replaceChildren(h('div', { class: 'empty', text: 'Veri yüklenemedi.' })); return; }
   rows = DATA.rows;
   renderTape(); renderHero(); setupFinder();
+  setupPalette();
   updateWatchBadge();
   setTimeout(() => loadNQ().then(updateWatchBadge), 1500);  // so search, the portfolio lab and alerts know Nasdaq names too
   $('#gloss').addEventListener('click', openGlossary);

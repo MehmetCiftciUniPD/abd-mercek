@@ -2,7 +2,7 @@
 // Exits 1 on any failure; run by .github/workflows/tests.yml and research/release.sh.
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:8799';
-const TABS = ['map', 'watch', 'nasdaq', 'explore', 'lab', 'smart', 'list', 'macro', 'factors', 'health'];
+const TABS = ['map', 'watch', 'nasdaq', 'explore', 'lab', 'smart', 'list', 'cmp', 'macro', 'factors', 'health'];
 const failures = [];
 const fail = msg => { failures.push(msg); console.log('FAIL', msg); };
 
