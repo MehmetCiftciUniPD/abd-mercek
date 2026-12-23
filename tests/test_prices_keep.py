@@ -94,3 +94,29 @@ def test_a_fresh_unpriced_newest_bar_stops_the_run_and_an_old_one_does_not():
     assert prices.fresh_unpriced(summer, ['AAPL', 'MSFT'], now=at('2026-07-17T08:59')) == '2026-07-16'
     assert prices.fresh_unpriced(summer, ['AAPL', 'MSFT'], now=at('2026-07-17T09:01')) is None
     assert prices.fresh_unpriced(close.iloc[:0], ['AAPL']) is None
+
+
+def test_a_session_yahoo_has_not_posted_yet_stops_the_run_only_while_it_can_be_retried():
+    from datetime import datetime, timezone
+    at = lambda s: datetime.fromisoformat(s).replace(tzinfo=timezone.utc)
+    upto = lambda day: pd.DataFrame({'AAPL': [1.0, 2.0]}, index=pd.to_datetime(['2026-12-10', day]))
+    # Tuesday 2026-12-22 closed at 21:00 UTC; the download still ends on Monday
+    assert prices.missing_session(upto('2026-12-21'), at('2026-12-22T23:30')) == '2026-12-22'
+    assert prices.missing_session(upto('2026-12-21'), at('2026-12-23T04:00')) == '2026-12-22'
+    assert prices.missing_session(upto('2026-12-22'), at('2026-12-23T04:00')) is None
+    assert prices.missing_session(upto('2026-12-21'), at('2026-12-23T10:30')) is None      # 13.5 h later: go on, report it
+    assert prices.missing_session(upto('2026-12-21'), at('2026-12-22T19:00')) is None      # before the close
+    # Christmas (Friday) and the weekend have no session; Saturday morning's runs are not stopped
+    assert prices.missing_session(upto('2026-12-24'), at('2026-12-25T23:30')) is None
+    assert prices.missing_session(upto('2026-12-18'), at('2026-12-20T06:41')) is None
+    assert prices.missing_session(upto('2026-12-18'), at('2026-12-19T06:41')) is None
+    assert prices.missing_session(upto('2026-12-17'), at('2026-12-19T06:41')) == '2026-12-18'
+    assert prices.missing_session(None) is None and prices.missing_session(upto('2026-12-21').iloc[:0]) is None
+
+
+def test_the_two_closure_calendars_agree():
+    import re
+    from pathlib import Path
+    page = (Path(__file__).resolve().parents[1] / 'site' / 'page.html').read_text(encoding='utf-8')
+    block = re.search(r'const NYSE_CLOSED = new Set\(\[(.*?)\]\)', page, re.S).group(1)
+    assert set(re.findall(r"'(\d{4}-\d\d-\d\d)'", block)) == prices.NYSE_CLOSED

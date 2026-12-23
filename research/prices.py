@@ -168,6 +168,34 @@ def fresh_unpriced(close, members, now=None, hours=RETRY_WITHIN):
     return last.date().isoformat() if age.total_seconds() < hours * 3600 else None
 
 
+# Full NYSE closures (nyse.com; the same list as NYSE_CLOSED in site/page.html, compared in tests/test_prices_keep.py).
+NYSE_CLOSED = frozenset('''
+    2026-01-01 2026-01-19 2026-02-16 2026-04-03 2026-05-25 2026-06-19 2026-07-03 2026-09-07 2026-11-26 2026-12-25
+    2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24
+    2028-01-17 2028-02-21 2028-04-14 2028-05-29 2028-06-19 2028-07-04 2028-09-04 2028-11-23 2028-12-25
+    2029-01-01 2029-01-15 2029-02-19 2029-03-30 2029-05-28 2029-06-19 2029-07-04 2029-09-03 2029-11-22 2029-12-25'''.split())
+
+
+def missing_session(close, now=None, hours=RETRY_WITHIN):
+    """The session that closed less than `hours` ago and has no bar at all in the download; else None. Yahoo posts the
+    day's bar late on some evenings: the run then succeeded with the day before, the close duty was marked done and the
+    day stayed missing until the next weekday's slot. Past `hours` (or a closure the calendar does not know) the run
+    goes on with what there is and health.py and the page report the missing close."""
+    from datetime import datetime, timedelta, timezone
+    from zoneinfo import ZoneInfo
+    if close is None or len(close.index) == 0:
+        return None
+    here = (now or datetime.now(timezone.utc)).astimezone(ZoneInfo('America/New_York'))
+    for back in (0, 1):
+        d = here.date() - timedelta(days=back)
+        shut = datetime(d.year, d.month, d.day, 16, 30, tzinfo=here.tzinfo)   # common.drop_unfinished keeps today's bar from 16:30
+        if d.weekday() > 4 or d.isoformat() in NYSE_CLOSED or here < shut:
+            continue
+        late = (here.astimezone(timezone.utc) - shut.astimezone(timezone.utc)).total_seconds() < (hours - 0.5) * 3600
+        return d.isoformat() if late and close.index[-1].date() < d else None
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--period', default='6y')
@@ -179,6 +207,10 @@ def main():
     if day:
         raise SystemExit(f'Yahoo {day} çubuğunu üyelerin çoğu için fiyatsız döndürdü; hiçbir dosya yazılmadı, '
                          'önceki fiyatlar kaldı. Görev sonraki tetiklemede yeniden denenir.')
+    day = missing_session(close)
+    if day:
+        raise SystemExit(f'Yahoo {day} seansının çubuğunu henüz vermedi (son çubuk {close.index[-1].date()}); hiçbir dosya '
+                         'yazılmadı, önceki fiyatlar kaldı. Görev sonraki tetiklemede yeniden denenir.')
     CACHE.mkdir(parents=True, exist_ok=True)
     returned = close.notna().sum()   # raw closes per ticker, before the price checks cut anything
     close = price_checks.check(close, volume=volume)   # flags bad stretches, writes price-anomalies.json, starts each flagged series after them

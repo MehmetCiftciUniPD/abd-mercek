@@ -33,6 +33,7 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
 - Fiyatsız çubuk: Yahoo en yeni seans çubuğunu üyelerin çoğu için fiyatsız döndürürse ve o seansın kapanışından bu yana 13 saatten az geçtiyse
   `prices.py` hiçbir dosya yazmadan durur (`prices.fresh_unpriced`); görev geri alınır ve sonraki tetikleme yeniden dener. Daha eski fiyatsız çubuk yalnızca
   `health.py` uyarısıdır; doldurma yok.
+  Seansın çubuğu hiç gelmediyse de aynı şekilde durur (`prices.missing_session`; NYSE tatilleri hem `prices.py` hem `page.html` içinde, her yıl uzatılır).
 - Mali tablo sürümleri: `fundamentals.py` her dönemi `vintages.py` ile yalnızca eklenen bir depoya yazar
   (`statement-vintages.json`; düzeltmeler ve Yahoo'nun bıraktığı dönemler kalır, sürüm tarihi alındığı gündür).
   Depo bir önceki çalışmada varken bulunamazsa yeniden başlatılmaz, adım hata verir; `data-branch.sh push`
