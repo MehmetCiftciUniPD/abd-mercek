@@ -134,3 +134,77 @@ def test_sessions_without_a_bar_are_listed():
     assert prices.absent_sessions(frame(holes), at('2026-12-24T18:00')) == ['2026-12-16']      # the 24th is not over yet
     assert prices.absent_sessions(frame(days[-3:]), at('2026-12-26T12:00')) == []              # nothing before the download
     assert prices.absent_sessions(None) == []
+
+
+def test_the_newest_unpriced_bar_takes_yahoos_own_closing_quote_and_nothing_else():
+    from datetime import datetime, date
+    from zoneinfo import ZoneInfo
+    ts = lambda s: datetime.fromisoformat(s).replace(tzinfo=ZoneInfo('America/New_York')).timestamp()
+    day = date(2026, 12, 22)
+    q = {'price': 341.54, 'time': ts('2026-12-22T16:00:02'), 'date': day, 'dividend': 0.0, 'split': 0.0, 'prevClose': 342.0, 'prevAdj': 342.0}
+    assert prices.quote_close(q, day) == 341.54
+    for bad in ({'time': ts('2026-12-22T15:59:58')}, {'time': ts('2026-12-23T16:00')}, {'price': None}, {'price': 0}, {'time': None}, {'split': 2.0},
+                {'date': date(2026, 12, 21)}, {'prevClose': None}, {'price': 171.0}, {'price': 684.0}):   # another day's row; 2:1 and 1:2 not reported
+        assert prices.quote_close({**q, **bad}, day) is None
+    assert prices.quote_close(None, day) is None
+    # ex-dividend: only when the session before is already adjusted for it
+    assert prices.quote_close({**q, 'dividend': 1.0}, day) is None
+    assert prices.quote_close({**q, 'dividend': 1.0, 'prevAdj': 341.0}, day) == 341.54
+    # ... also when only the other source knows the ex-dividend date (Yahoo sends no dividend with an unpriced bar)
+    assert prices.quote_close(q, day, ex=True) is None
+    assert prices.quote_close({**q, 'dividend': 1.0, 'prevAdj': 341.0}, day, ex=True) == 341.54
+    # half day: 13:00
+    eve = {**q, 'date': date(2026, 12, 24), 'time': ts('2026-12-24T13:00:01')}
+    assert prices.quote_close(eve, date(2026, 12, 24)) == 341.54 and prices.close_time(date(2026, 11, 27)) == (13, 0)
+    assert prices.close_time(date(2026, 11, 20)) == (16, 0)
+
+    idx = pd.to_datetime(['2026-12-18', '2026-12-21', '2026-12-22'])
+    close = pd.DataFrame({'A': [1.0, 2.0, np.nan], 'B': [1.0, 2.0, np.nan], 'C': [1.0, 2.0, 3.0], 'D': [np.nan] * 3, 'E': [1.0, 2.0, np.nan], 'F': [1.0, 2.0, np.nan]}, index=idx)
+    asked = []
+    def fetch(s):
+        asked.append(s)
+        return {**q, 'price': 2.5, 'prevClose': 2.0, 'prevAdj': 2.0} if s != 'B' else None
+    known = lambda syms, d: {'A': False, 'B': False, 'E': True}   # F: not known to the other source
+    out, info = prices.price_newest_bar(close, ['A', 'B', 'D'], fetch, known)
+    assert out.at[idx[-1], 'A'] == 2.5 and np.isnan(out.at[idx[-1], 'B']) and out.at[idx[-1], 'C'] == 3.0
+    assert info == {'date': '2026-12-22', 'priced': 1, 'exDividend': ['E'], 'missing': ['B', 'F']} and sorted(asked) == ['A', 'B', 'E']
+    assert out.loc[idx[-1], ['E', 'F']].isna().all()
+    same, none = prices.price_newest_bar(close, ['A', 'B', 'D'], fetch, lambda *a: None)
+    assert none is None and same.equals(close), 'no ex-dividend dates: nothing is filled, the run stops and retries'
+    assert np.isnan(close.at[idx[-1], 'A']), 'the input is not changed'
+    # a priced newest bar: Yahoo's quotes are not asked for; an older hole is left alone
+    ok = close.copy(); ok.loc[idx[-1], ['A', 'B']] = 2.0; ok.loc[idx[1], ['A', 'B']] = np.nan
+    same, none = prices.price_newest_bar(ok, ['A', 'B'], lambda s: 1 / 0, known)
+    assert none is None and same.equals(ok)
+
+
+def test_fetch_quote_reads_the_metadata_and_the_days_events(monkeypatch):
+    from datetime import date
+    idx = pd.DatetimeIndex(['2026-12-21', '2026-12-22'], tz='America/New_York')
+    class T:
+        def __init__(self, sym):
+            self.history_metadata = {'regularMarketPrice': 99.0, 'regularMarketTime': pd.Timestamp('2026-12-22 16:00:01', tz='America/New_York')}
+        def history(self, **k):
+            return pd.DataFrame({'Close': [100.0, np.nan], 'Adj Close': [99.5, np.nan], 'Dividends': [0.0, 0.5], 'Stock Splits': [0.0, 0.0]}, index=idx)
+    monkeypatch.setattr(prices.yf, 'Ticker', T)
+    q = prices.fetch_quote('X')
+    assert (q['price'], q['dividend'], q['split'], q['prevClose'], q['prevAdj']) == (99.0, 0.5, 0.0, 100.0, 99.5)
+    assert prices.quote_close(q, date(2026, 12, 22)) == 99.0
+
+
+def test_a_share_without_the_newest_close_has_no_change_for_that_day():
+    out = {'A': {'date': '2026-12-22', 'd1': 0.01}, 'APH': {'date': '2026-12-21', 'd1': 0.0075, 'close': 79.21}}
+    prices.drop_old_day_change(out)
+    assert out == {'A': {'date': '2026-12-22', 'd1': 0.01}, 'APH': {'date': '2026-12-21', 'd1': None, 'close': 79.21}}
+    prices.drop_old_day_change({})
+
+
+def test_ex_dividends_reads_both_dates_and_gives_none_on_failure():
+    from datetime import date
+    t = pd.Timestamp('2026-12-22 11:59').timestamp()
+    answer = {'data': [{'s': 'NYSE:APH', 'd': [t, None]}, {'s': 'NYSE:BRK.B', 'd': [None, None]}, {'s': 'NASDAQ:CINF', 'd': [None, t + 86400]}]}
+    asked = {}
+    got = prices.ex_dividends(['APH', 'BRK-B', 'CINF', 'ZZZ'], date(2026, 12, 22), lambda b: asked.update(b) or answer)
+    assert got == {'APH': True, 'BRK-B': False, 'CINF': False} and 'NYSE:BRK.B' in asked['symbols']['tickers']
+    assert prices.ex_dividends(['APH'], date(2026, 12, 23), lambda b: {'data': []}) == {}
+    assert prices.ex_dividends(['APH'], date(2026, 12, 22), lambda b: {'error': 'x'}) is None

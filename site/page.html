@@ -1241,7 +1241,7 @@ function missedClose(asOf, now) { const d = asOf ? expectedClose(now) : null; re
 /* ---------- hero ---------- */
 function renderHero() {
   const B = DATA.benchmarks || {}, spy = B.SPY || {}, hist = DATA.benchHistory && DATA.benchHistory.SPY;
-  const up = rows.filter(r => (r.d1 || 0) > 0).length, dn = rows.filter(r => (r.d1 || 0) < 0).length, fl = rows.length - up - dn;
+  const up = rows.filter(r => (r.d1 || 0) > 0).length, dn = rows.filter(r => (r.d1 || 0) < 0).length, fl = rows.filter(r => r.d1 === 0).length;   // a share without the day's close is in none of them
   const chart = h('div');
   const idx = h('div', { class: 'idx' },
     h('div', { class: 'k', text: `S&P 500 · SPY · ${fdate(DATA.meta.asOf)}` }),

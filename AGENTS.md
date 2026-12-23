@@ -30,7 +30,11 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   Yahoo bir hissenin geçmişinin yarısından fazlasını düşürürse (`prices.keep_history`) önceki çalışmanın serisi korunur; yeni kapanışlar
   yalnızca son ortak gün %1 içinde tutuyorsa eklenir, yoksa seri en çok 10 seans son bilinen kapanışta kalır (`prices.json` → `historyKept`).
   Karar ham indirme sayısıyla verilir; fiyat denetiminin kestiği seri geri getirilmez.
-- Fiyatsız çubuk: Yahoo en yeni seans çubuğunu üyelerin çoğu için fiyatsız döndürürse ve o seansın kapanışından bu yana 13 saatten az geçtiyse
+- Fiyatsız çubukta kapanış: Yahoo en yeni çubuğu hacimle ama fiyatsız verirse `prices.price_newest_bar` aynı günün resmî kapanışını
+  Yahoo'nun chart yanıtındaki `regularMarketPrice` alanından okur (saati kapanıştan sonra olmalı). Yahoo fiyatsız çubukla temettüyü de
+  vermediği için hak düşüm günü TradingView tarayıcısından okunur: o gün hak düşümü olan ve tarihi okunamayan hisse boş kalır, tarihler hiç
+  okunamazsa hiçbir kapanış alınmaz. Kaç kapanışın böyle alındığı `prices.json` → `quoteCloses` içindedir. Tahmin yok.
+- Fiyatsız çubuk: bundan sonra da en yeni seans çubuğu üyelerin çoğu için fiyatsızsa ve o seansın kapanışından bu yana 13 saatten az geçtiyse
   `prices.py` hiçbir dosya yazmadan durur (`prices.fresh_unpriced`); görev geri alınır ve sonraki tetikleme yeniden dener. Daha eski fiyatsız çubuk yalnızca
   `health.py` uyarısıdır; doldurma yok.
   Seansın çubuğu hiç gelmediyse de aynı şekilde durur (`prices.missing_session`; NYSE tatilleri hem `prices.py` hem `page.html` içinde, her yıl uzatılır).

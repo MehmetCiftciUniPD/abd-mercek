@@ -199,6 +199,13 @@ def main():
               'Yahoo ' + ', '.join(f"{b['date']} çubuğunu fiyatsız döndürdü ({b['priced']}/{b['members']} üye fiyatlı)" for b in bars)
               + f"; doldurulmadı, son kapanış {doc.get('asOf')}" if bars else 'son 10 seansta fiyatsız çubuk yok',
               warn_only=True)
+        quoted = doc.get('quoteCloses')
+        if quoted:
+            lost, div = quoted['missing'], quoted['exDividend']
+            check(label.replace('Fiyatsız seans çubuğu', 'Kapanış kaynağı'), len(lost) <= 0.02 * (quoted['priced'] + len(lost)),
+                  f"Yahoo {quoted['date']} günlük çubuğunu fiyatsız verdi; {quoted['priced']} kapanış Yahoo'nun aynı günkü son resmî fiyatından alındı"
+                  + (f"; temettü hak düşümü olan {len(div)} hisse boş ({', '.join(div[:8])})" if div else '')
+                  + (f"; okunamayan {len(lost)} hisse boş ({', '.join(lost[:8])})" if lost else ''), warn_only=True)
         absent = doc.get('absentSessions')
         if absent is None:      # prices written before the check existed: nothing to say
             continue

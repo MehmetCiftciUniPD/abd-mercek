@@ -196,6 +196,110 @@ def missing_session(close, now=None, hours=RETRY_WITHIN):
     return None
 
 
+def close_time(day):
+    """The minute (hour, minute) New York trading ends on `day` (a date): 13:00 on the regular half days (24 December, the
+    Friday after Thanksgiving, 3 July), else 16:00."""
+    after_thanksgiving = day.month == 11 and day.weekday() == 4 and 23 <= day.day <= 29
+    return (13, 0) if after_thanksgiving or (day.month, day.day) in ((12, 24), (7, 3)) else (16, 0)
+
+
+SCANNER = 'https://scanner.tradingview.com/america/scan'
+
+
+def ex_dividends(syms, day, post=None):
+    """{symbol: does it trade ex-dividend on `day`} from TradingView's public scanner (one request); a symbol it does not
+    know is left out. None when it cannot be read. Yahoo withholds the day's dividend together with the prices of an
+    unpriced bar (2026-12-22: APH, VST and five more), so its own answer cannot rule one out."""
+    import requests
+    ask = {'symbols': {'tickers': [f"{x}:{s.replace('-', '.')}" for s in syms for x in ('NASDAQ', 'NYSE', 'AMEX', 'CBOE')]},
+           'columns': ['dividend_ex_date_recent', 'dividend_ex_date_upcoming']}
+    try:
+        rows = (post or (lambda b: requests.post(SCANNER, json=b, timeout=40, headers={'User-Agent': 'Mozilla/5.0'}).json()))(ask)['data']
+        on = lambda t: t is not None and pd.Timestamp(t, unit='s').date() == day
+        return {r['s'].split(':')[1].replace('.', '-'): any(on(t) for t in r['d']) for r in rows}
+    except Exception as e:
+        print(f'ex-dividend dates: {type(e).__name__}')
+        return None
+
+
+def quote_close(q, day, ex=False):
+    """The official close of `day` from Yahoo's quote of a ticker, or None. q: price, time (unix seconds of the last
+    regular trade), date of Yahoo's newest row, dividend and split of that row, prevClose and prevAdj (the session
+    before, raw and adjusted); ex: the share trades ex-dividend that day (ex_dividends).
+    Used only when the row is that day's and the time is its close or later. Not on a split day, nor when the move
+    could be a split Yahoo has not reported (3:2 or more). On an ex-dividend day only when Yahoo has already adjusted
+    the session before, or the change would carry the dividend as a loss."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    if not q or not q.get('price') or not q.get('time') or not q['price'] > 0 or q.get('split') or q.get('date') != day:
+        return None
+    at = datetime.fromtimestamp(q['time'], ZoneInfo('America/New_York'))
+    c, a, div = q.get('prevClose'), q.get('prevAdj'), q.get('dividend')
+    if at.date() != day or (at.hour, at.minute) < close_time(day) or not c or not 0.7 < q['price'] / c < 1.45:
+        return None
+    if (ex or div) and (not div or not a or abs((c - a) - div) > 0.1 * div):
+        return None
+    return float(q['price'])
+
+
+def fetch_quote(sym):
+    """One ticker's quote for quote_close, from the metadata of Yahoo's chart answer."""
+    try:
+        t = yf.Ticker(sym)
+        h = t.history(period='5d', interval='1d', auto_adjust=False)
+        m = t.history_metadata or {}
+    except Exception as e:   # one ticker's failed request leaves that close missing
+        print(f'{sym}: quote {type(e).__name__}')
+        return None
+    if len(h) < 2:
+        return None
+    at = m.get('regularMarketTime')
+    value = lambda row, col: float(h[col].iloc[row]) if col in h and pd.notna(h[col].iloc[row]) else None
+    return {'price': m.get('regularMarketPrice'), 'time': at.timestamp() if hasattr(at, 'timestamp') else at, 'date': h.index[-1].date(),
+            'dividend': value(-1, 'Dividends'), 'split': value(-1, 'Stock Splits'),
+            'prevClose': value(-2, 'Close'), 'prevAdj': value(-2, 'Adj Close')}
+
+
+def price_newest_bar(close, members, fetch=fetch_quote, exdiv=ex_dividends):
+    """Yahoo sometimes returns the newest session's bar with volume but without prices for hours (2026-12-16, 2026-12-22)
+    while the same answer carries the official closing price (regularMarketPrice; 2026-12-22: equal to TradingView's
+    close of that day for every company compared). When most members have no price in the newest bar, their close is
+    read from there; nothing is estimated. A close stays missing when it cannot be verified: shares trading
+    ex-dividend (`exDividend`), and those whose quote or ex-dividend date could not be read (`missing`). Without the
+    ex-dividend dates nothing is read at all. The next run takes Yahoo's daily bar again.
+    Returns (closes, {date, priced, exDividend, missing} or None)."""
+    if close is None or len(close.index) == 0:
+        return close, None
+    last = close.index[-1]
+    if not any(b['date'] == last.date().isoformat() for b in unpriced_bars(close, members)):
+        return close, None
+    from concurrent.futures import ThreadPoolExecutor
+    day = last.date()
+    todo = [c for c in close.columns if pd.isna(close.at[last, c]) and close[c].notna().any()]
+    ex = exdiv(todo, day)
+    if ex is None:
+        return close, None
+    ask = [c for c in todo if c in ex]
+    with ThreadPoolExecutor(8) as pool:
+        got = {c: quote_close(q, day, ex[c]) for c, q in zip(ask, pool.map(fetch, ask))}
+    out = close.copy()
+    for c, v in got.items():
+        if v is not None:
+            out.at[last, c] = v
+    left = [c for c in todo if got.get(c) is None]
+    return out, {'date': day.isoformat(), 'priced': len(todo) - len(left), 'exDividend': [c for c in left if ex.get(c)],
+                 'missing': [c for c in left if not ex.get(c)]}
+
+
+def drop_old_day_change(out):
+    """A share whose last close is older than the newest one has no change for that day: `d1` is null, or an earlier
+    day's change would stand on the map beside the others' (in place)."""
+    newest = max((v['date'] for v in out.values()), default=None)
+    for v in out.values():
+        if v['date'] < newest:
+            v['d1'] = None
+
+
 def absent_sessions(close, now=None, sessions=10):
     """Of the last `sessions` finished NYSE sessions, those without any bar in the download (health.py reports them;
     nothing is filled). A session counts as finished from 16:30 New York, as in common.drop_unfinished."""
@@ -222,6 +326,9 @@ def main():
     members = load('universe.json')['members']
     syms = [m['yahoo'] for m in members]
     close, volume = download(syms + list(BENCH), args.period)
+    close, quoted = price_newest_bar(close, syms)   # the newest bar without prices: Yahoo's own closing quote
+    if quoted:
+        print(f"{quoted['date']}: {quoted['priced']} closes from Yahoo's closing quote, {len(quoted['exDividend'])} ex-dividend and {len(quoted['missing'])} other left missing")
     day = fresh_unpriced(close, syms)
     if day:
         raise SystemExit(f'Yahoo {day} çubuğunu üyelerin çoğu için fiyatsız döndürdü; hiçbir dosya yazılmadı, '
@@ -259,6 +366,7 @@ def main():
             meas['relSpy'] = clean((1 + meas['y1']) / (1 + s1) - 1, 4)
         out[m['symbol']] = meas
         hist[m['symbol']] = weekly(close[y].iloc[-260 * 5:])
+    drop_old_day_change(out)
     bench = {}
     for b, label in BENCH.items():
         if b in close and not close[b].dropna().empty:
@@ -272,7 +380,8 @@ def main():
                            limitations=['Bölünme ve temettüye göre düzeltilmiş kapanış (Yahoo); gecikmeli, gün sonu.']), **meta}
     save('prices.json', {**meta, 'companies': out, 'benchmarks': {k: {x: y for x, y in v.items() if x != 'weekly'} for k, v in bench.items()},
                          'sectorEtf': SECTOR_ETF, 'gaps': gaps, 'historyKept': kept,
-                         'unpricedBars': unpriced_bars(close, syms), 'absentSessions': absent_sessions(close)})
+                         'unpricedBars': unpriced_bars(close, syms), 'absentSessions': absent_sessions(close),
+                         'quoteCloses': quoted})
     save('price-history.json', {**meta, 'companies': hist, 'benchmarks': {k: {'label': v['label'], **v['weekly']} for k, v in bench.items()}})
     print(f"{len(out)} priced, {len(gaps)} gaps, as of {meta['asOf']}")
 
