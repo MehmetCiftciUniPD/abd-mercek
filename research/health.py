@@ -199,6 +199,12 @@ def main():
               'Yahoo ' + ', '.join(f"{b['date']} çubuğunu fiyatsız döndürdü ({b['priced']}/{b['members']} üye fiyatlı)" for b in bars)
               + f"; doldurulmadı, son kapanış {doc.get('asOf')}" if bars else 'son 10 seansta fiyatsız çubuk yok',
               warn_only=True)
+        absent = doc.get('absentSessions')
+        if absent is None:      # prices written before the check existed: nothing to say
+            continue
+        check(label.replace('Fiyatsız seans çubuğu', 'Eksik seans'), not absent,
+              'Yahoo ' + ', '.join(absent) + ' seansının çubuğunu vermedi (takvimde olmayan bir tatil de olabilir); doldurulmadı'
+              if absent else 'son 10 seansın hepsi var', warn_only=True)
     for uni, label in (('sp500', 'Fiyat denetimi'), ('nasdaq', 'Fiyat denetimi (Nasdaq)')):
         anomalies = load('price-anomalies.json', universe=uni)
         uni_prices = prices if uni == 'sp500' else (load('prices.json', universe='nasdaq') or {})

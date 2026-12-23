@@ -120,3 +120,17 @@ def test_the_two_closure_calendars_agree():
     page = (Path(__file__).resolve().parents[1] / 'site' / 'page.html').read_text(encoding='utf-8')
     block = re.search(r'const NYSE_CLOSED = new Set\(\[(.*?)\]\)', page, re.S).group(1)
     assert set(re.findall(r"'(\d{4}-\d\d-\d\d)'", block)) == prices.NYSE_CLOSED
+
+
+def test_sessions_without_a_bar_are_listed():
+    from datetime import datetime, timezone
+    at = lambda s: datetime.fromisoformat(s).replace(tzinfo=timezone.utc)
+    days = [d for d in pd.bdate_range('2026-12-01', '2026-12-24')]
+    frame = lambda ds: pd.DataFrame({'AAPL': [1.0] * len(ds)}, index=pd.DatetimeIndex(ds))
+    # Christmas is no gap; a hole in the middle and a missing newest session are
+    assert prices.absent_sessions(frame(days), at('2026-12-26T12:00')) == []
+    holes = [d for d in days if d.day not in (16, 24)]
+    assert prices.absent_sessions(frame(holes), at('2026-12-26T12:00')) == ['2026-12-16', '2026-12-24']
+    assert prices.absent_sessions(frame(holes), at('2026-12-24T18:00')) == ['2026-12-16']      # the 24th is not over yet
+    assert prices.absent_sessions(frame(days[-3:]), at('2026-12-26T12:00')) == []              # nothing before the download
+    assert prices.absent_sessions(None) == []

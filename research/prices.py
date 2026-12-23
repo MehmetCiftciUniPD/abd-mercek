@@ -196,6 +196,25 @@ def missing_session(close, now=None, hours=RETRY_WITHIN):
     return None
 
 
+def absent_sessions(close, now=None, sessions=10):
+    """Of the last `sessions` finished NYSE sessions, those without any bar in the download (health.py reports them;
+    nothing is filled). A session counts as finished from 16:30 New York, as in common.drop_unfinished."""
+    from datetime import datetime, timedelta, timezone
+    from zoneinfo import ZoneInfo
+    if close is None or len(close.index) == 0:
+        return []
+    here = (now or datetime.now(timezone.utc)).astimezone(ZoneInfo('America/New_York'))
+    d = here.date() - timedelta(days=0 if (here.hour, here.minute) >= (16, 30) else 1)
+    have, first, out, seen = {x.date() for x in close.index}, close.index[0].date(), [], 0
+    while seen < sessions and d >= first:
+        if d.weekday() < 5 and d.isoformat() not in NYSE_CLOSED:
+            seen += 1
+            if d not in have:
+                out.append(d.isoformat())
+        d -= timedelta(days=1)
+    return sorted(out)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--period', default='6y')
@@ -253,7 +272,7 @@ def main():
                            limitations=['Bölünme ve temettüye göre düzeltilmiş kapanış (Yahoo); gecikmeli, gün sonu.']), **meta}
     save('prices.json', {**meta, 'companies': out, 'benchmarks': {k: {x: y for x, y in v.items() if x != 'weekly'} for k, v in bench.items()},
                          'sectorEtf': SECTOR_ETF, 'gaps': gaps, 'historyKept': kept,
-                         'unpricedBars': unpriced_bars(close, syms)})
+                         'unpricedBars': unpriced_bars(close, syms), 'absentSessions': absent_sessions(close)})
     save('price-history.json', {**meta, 'companies': hist, 'benchmarks': {k: {'label': v['label'], **v['weekly']} for k, v in bench.items()}})
     print(f"{len(out)} priced, {len(gaps)} gaps, as of {meta['asOf']}")
 
