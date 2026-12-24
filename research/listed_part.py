@@ -1,0 +1,62 @@
+"""Market value of the listed shares alone, for companies whose listed class owns only part of the business.
+
+IBKR, BX, TKO, SPG and some twenty others hold their business through a partnership of which the listed company owns a
+part (Up-C, UPREIT). Yahoo's market cap counts the partnership units too (IBKR 1,704 million shares, 453 million of them
+listed), while net income and equity are the listed shareholders' part. Dividing one by the other gave
+IBKR a P/E of 117.8 (about 31 on the listed shares). Revenue, EBIT, EV and free cash flow are the whole business, so
+P/S, EV multiples and the FCF yield keep the full market cap. Dividends in the cash flow statement include the payments
+to the outside owners at most of these companies (TKO, BX, VNOM) but not at all (IBKR); `payout_base` decides.
+"""
+import math
+
+MIN_MINORITY = 0.10    # outside owners' part of total equity
+MIN_GAP = 1.15         # all shares and units / listed shares
+NO_EQUITY = 0.95       # above this the reported equity is not the listed shareholders' book value (XE: 0.3 million)
+AGREE = 1.3            # listed shares against net income / EPS
+
+
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def minority(bal):
+    """Outside owners' part of total equity (assets minus liabilities), or None."""
+    a, l, e = (bal.get(k) for k in ('assets', 'liabilities', 'equity'))
+    if not (_num(a) and _num(l) and _num(e)) or a - l <= 0:
+        return None
+    return (a - l - e) / (a - l)
+
+
+def listed(info, bal, flows, count, close=None):
+    """None when the market cap fits the figures as it is; else {'mcap': value of the listed shares in millions,
+    'eps': whether net income / EPS confirms their count (False: no P/E), 'book': whether equity is usable for P/B}.
+
+    count: newest balance-sheet share count in millions, on today's split basis. close: latest price, used when Yahoo's
+    own price at the time of its market cap is not in the record."""
+    mcap, now = info.get('marketCap'), info.get('sharesOutstanding')
+    part = minority(bal)
+    if not _num(mcap) or part is None or part < MIN_MINORITY or not _num(count) or count <= 0:
+        return None
+    price = info.get('currentPrice')
+    if not _num(price) and _num(info.get('trailingPE')) and _num(info.get('trailingEps')):
+        price = info['trailingPE'] * info['trailingEps']
+    if not _num(price) or price <= 0:
+        price = close
+    if not _num(price) or price <= 0:
+        return None
+    options = [count] + ([now / 1e6] if _num(now) and now > 0 else [])
+    ni, eps = flows.get('netIncome'), flows.get('eps')
+    implied = ni / eps if _num(ni) and _num(eps) and eps and ni / eps > 0 else None
+    # The balance sheet can hold a voting class without economic rights (HLNE), Yahoo's count only one of two real ones (NMRK).
+    n = min(options, key=lambda x: abs(math.log(x / implied))) if implied else count
+    if mcap / 1e6 / price < MIN_GAP * n:
+        return None
+    return {'mcap': price * n, 'eps': implied is None or abs(math.log(n / implied)) <= math.log(AGREE),
+            'book': part < NO_EQUITY}
+
+
+def payout_base(part, mcap, dividends, yahoo_yield):
+    """Market value the paid dividends belong to: the listed shares' only when that yield is nearer to Yahoo's (percent)."""
+    if not part or not _num(dividends) or dividends <= 0 or not _num(yahoo_yield) or yahoo_yield <= 0:
+        return mcap
+    return min((mcap, part['mcap']), key=lambda m: abs(math.log(dividends / m / (yahoo_yield / 100))))

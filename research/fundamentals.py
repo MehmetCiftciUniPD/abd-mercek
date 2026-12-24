@@ -58,7 +58,7 @@ COUNTS = {'shares', 'sharesOut'}
 FLOWS = {'revenue', 'grossProfit', 'operating', 'ebit', 'ebitda', 'interest', 'pretax', 'tax', 'netIncome', 'eps',
          'depreciation', 'ocf', 'capex', 'fcf', 'dividends', 'buybacks', 'sbc'}
 INFO = ['longName', 'sector', 'industry', 'country', 'website', 'fullTimeEmployees', 'currency', 'financialCurrency',
-        'marketCap', 'enterpriseValue', 'trailingPE', 'forwardPE', 'pegRatio', 'trailingPegRatio', 'priceToBook',
+        'marketCap', 'currentPrice', 'enterpriseValue', 'trailingPE', 'forwardPE', 'pegRatio', 'trailingPegRatio', 'priceToBook',
         'priceToSalesTrailing12Months', 'enterpriseToEbitda', 'enterpriseToRevenue', 'dividendYield', 'payoutRatio',
         'trailingEps', 'forwardEps', 'returnOnEquity', 'returnOnAssets', 'profitMargins', 'operatingMargins',
         'grossMargins', 'revenueGrowth', 'earningsGrowth', 'targetMeanPrice', 'targetMedianPrice', 'targetHighPrice',

@@ -13,6 +13,7 @@ Rules, as in the BIST project:
   gross margin, F-Score, low accruals), momentum (12-1 month return),
   low volatility. The composite is their average when all four exist.
 """
+import listed_part
 import share_basis
 import statistics
 
@@ -108,6 +109,11 @@ def main():
         tax_rate = ratio(flows.get('tax'), flows.get('pretax'))
         tax_rate = min(max(tax_rate, 0), 0.35) if tax_rate is not None else 0.21
         invested = bal['debt'] + bal['equity'] - bal['cash'] if all(num(bal.get(k)) for k in ('debt', 'equity', 'cash')) else None
+        # P/E and P/B compare with figures of the listed shareholders only (listed_part.py).
+        counts = share_basis.newest_count(f)
+        part = listed_part.listed(info, bal, flows, counts, p.get('close')) if num(mcap) else None
+        own = part['mcap'] if part else mcap
+        paid = listed_part.payout_base(part, mcap, -(flows.get('dividends') or 0), info.get('dividendYield'))
         rec = {'basis': basis, 'currency': f.get('currency'),
                'grossMargin': r(ratio(flows.get('grossProfit'), flows.get('revenue'))),
                'opMargin': r(ratio(flows.get('operating'), flows.get('revenue'))),
@@ -121,16 +127,18 @@ def main():
                'currentRatio': None if fin else r(ratio(bal.get('currentAssets'), bal.get('currentLiabilities')), 2),
                'accruals': r(ratio((flows['netIncome'] - flows['ocf']) if num(flows.get('netIncome')) and num(flows.get('ocf')) else None, bal.get('assets'))),
                'fcfMargin': r(ratio(flows.get('fcf'), flows.get('revenue'))),
-               'pe': r(ratio(mcap, flows.get('netIncome')), 1) if num(flows.get('netIncome')) and flows['netIncome'] > 0 else None,
-               'pb': r(ratio(mcap, bal.get('equity')), 2),
+               'pe': r(ratio(own, flows.get('netIncome')), 1) if num(flows.get('netIncome')) and flows['netIncome'] > 0 and (not part or part['eps']) else None,
+               'pb': r(ratio(own, bal.get('equity')), 2) if not part or part['book'] else None,
                'ps': r(ratio(mcap, flows.get('revenue')), 2),
                'evEbitda': None if fin or not num(ev) or not num(ebitda) or ebitda <= 0 else r(ev / ebitda, 1),
                'earningsYield': None if fin or not num(ev) or ev <= 0 or not num(ebit) else r(ebit / ev),
                'fcfYield': r(ratio(flows.get('fcf'), mcap)) if not fin else None,
-               'divYield': r(ratio(-flows['dividends'] if num(flows.get('dividends')) else None, mcap)),
-               'shareholderYield': r(ratio(-(flows.get('dividends') or 0) - (flows.get('buybacks') or 0), mcap)) if num(flows.get('dividends')) or num(flows.get('buybacks')) else None,
+               'divYield': r(ratio(-flows['dividends'] if num(flows.get('dividends')) else None, paid)),
+               'shareholderYield': r(ratio(-(flows.get('dividends') or 0) - (flows.get('buybacks') or 0), paid)) if num(flows.get('dividends')) or num(flows.get('buybacks')) else None,
                'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': None if share_basis.eps_twice(f).get('annual') else cagr(f['annual'], 'eps'),
                'mcap': r(mcap, 0), 'ev': r(ev, 0)}
+        if part:
+            rec['listedMcap'] = r(own, 0)
         if a1:
             fixes = share_basis.aligned(f)   # a split between the two years is not a share issue
             score, parts, sig = piotroski(*(share_basis.with_aligned(f, 'annual', p, fixes) for p in ps[:2]))
@@ -186,7 +194,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@1', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@2', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')

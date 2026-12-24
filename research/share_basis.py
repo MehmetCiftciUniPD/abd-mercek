@@ -64,6 +64,14 @@ def aligned(rec):
     return out
 
 
+def newest_count(rec):
+    """Newest balance-sheet share count (millions) on today's basis, or None."""
+    fixes = aligned(rec)
+    rows = [(p, fixes.get(k, {}).get(p, v.get('sharesOut'))) for k in KINDS for p, v in (rec.get(k) or {}).items()]
+    rows = [x for x in rows if _num(x[1])]
+    return max(rows)[1] if rows else None
+
+
 def with_aligned(rec, kind, period, fixes=None):
     """The period's figures with `sharesOut` on today's basis (a copy; the record keeps Yahoo's figure)."""
     vals = rec[kind][period]
