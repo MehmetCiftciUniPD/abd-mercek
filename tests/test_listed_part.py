@@ -50,3 +50,30 @@ def test_shares_issued_after_the_balance_sheet():
     assert lp.before_issue(gmab, 61.49, 620.7, 51.6) is None
     assert lp.before_issue(gmab, 61.49, None, 51.6) == {'mcap': None}
     assert lp.before_issue(kmb, None, 333.7, 102.5) is None and lp.before_issue(kmb, 332.56, 333.7, None) is None
+
+
+def test_stale_count_and_split_are_not_an_issue():
+    # SITM: 79.5 million repeated from June, diluted 93.5, 90.6 now; Yahoo's book value is per 90.6 million shares.
+    sitm = {'marketCap': 15873e6, 'sharesOutstanding': 90.6e6, 'priceToBook': 4.5438}
+    assert lp.before_issue(sitm, 79.53, 93.51, 175.2, equity=3493.0) is None
+    kymr = {'marketCap': 15732e6, 'sharesOutstanding': 98.8e6, 'priceToBook': 8.4188}      # book value confirms 85.3
+    assert round(lp.before_issue(kymr, 85.33, 100.1, 159.2, equity=1614.5)['mcap']) == 13587
+    split = {'marketCap': 15000e6, 'sharesOutstanding': 150e6}
+    assert lp.before_issue(split, 100.0, 100.0, 100.0, ratios=[1.5]) is None
+    assert lp.before_issue(split, 100.0, 100.0, 100.0, ratios=[8.0])['mcap'] == 10000.0
+
+
+def test_newest_balance_sheet_with_annual_flows(monkeypatch):
+    import scorecard as sc
+    year = {'revenue': 100.0, 'netIncome': 10.0, 'assets': 300.0, 'liabilities': 200.0, 'equity': 100.0, 'debt': 50.0, 'cash': 10.0, 'sharesOut': 10.0}
+    quarter = {'assets': 500.0, 'liabilities': 250.0, 'equity': 250.0, 'debt': 60.0, 'cash': 20.0, 'sharesOut': 10.0}
+    docs = {'universe.json': {'members': [{'symbol': 'X', 'sector': 'Industrials', 'name': 'X', 'industry': 'x'}]},
+            'fundamentals.json': {'companies': {'X': {'currency': 'USD', 'info': {'marketCap': 1000e6, 'sharesOutstanding': 10e6},
+                                                      'annual': {'2025-12-31': year}, 'quarterly': {'2026-09-30': quarter, '2026-06-30': {'equity': 90.0}}}}},
+            'prices.json': {'companies': {'X': {'close': 100.0}}}}
+    monkeypatch.setattr(sc, 'load', lambda name, *a, **k: docs[name])
+    saved = {}
+    monkeypatch.setattr(sc, 'save', lambda name, doc: saved.update(doc))
+    sc.main()
+    x = saved['companies']['X']
+    assert (x['basis'], x['balance'], x['pb'], x['pe'], x['ev']) == ('FY 2025-12-31', '2026-09-30', 4.0, 100.0, 1040.0)

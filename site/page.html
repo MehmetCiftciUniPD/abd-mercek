@@ -1013,7 +1013,7 @@ const PANELS = {
     const SIG = { roa: 'Aktif kârlılığı > 0', ocf: 'İşletme nakit akışı > 0', droa: 'Aktif kârlılığı arttı', accrual: 'Nakit akışı > net kâr',
       dlev: 'Uzun vadeli borç oranı artmadı', dcr: 'Cari oran arttı', nodil: 'Hisse sayısı artmadı', dgm: 'Brüt marj arttı', dat: 'Aktif devir hızı arttı' };
     el.replaceChildren(
-      h('p', { class: 'note', text: `Dayanak: ${sc.basis || '—'}. Sağ sütun sektör medyanı (${sec(d.m.sector)}).` }),
+      h('p', { class: 'note', text: `Dayanak: ${sc.basis || '—'}${sc.balance && !String(sc.basis).endsWith(sc.balance) ? ', bilanço ' + sc.balance : ''}. Sağ sütun sektör medyanı (${sec(d.m.sector)}).` }),
       isNum(sc.listedMcap) ? h('p', { class: 'note', text: `Halka açık hisseler bu işin yalnızca bir kısmına sahip; kalanı dış ortakların. Net kâr ve özkaynak hissedarların payı olduğundan F/K ve PD/DD, halka açık hisselerin değeriyle (${fmoney(sc.listedMcap)} $) hesaplanır; piyasa değeri (${fmoney(sc.mcap)} $) işin tamamıdır. Bu payı güvenle ayıramadığımız oran boş kalır.` }) : null,
       'priorMcap' in sc ? h('p', { class: 'note', text: 'Son bilançodan sonra çok sayıda yeni hisse çıktı (birleşme ya da hisse satışı); bilançoda henüz yok. ' + (isNum(sc.priorMcap)
         ? `Eski bilançoyla yeni hisseler karışmasın diye oranlar, bilanço tarihindeki hisselerin bugünkü değeriyle (${fmoney(sc.priorMcap)} $) hesaplanır; piyasa değeri (${fmoney(sc.mcap)} $) bütün hisseleri kapsar. Yeni bilanço gelince fark kapanır.`

@@ -63,7 +63,7 @@ def payout_base(part, mcap, dividends, yahoo_yield):
     return min((mcap, part['mcap']), key=lambda m: abs(math.log(dividends / m / (yahoo_yield / 100))))
 
 
-def before_issue(info, count, diluted, close):
+def before_issue(info, count, diluted, close, equity=None, ratios=()):
     """Market value of the shares that existed at the last balance sheet, when many were issued since; else None.
 
     KMB paid for a merger with shares: 614 million now, 333 million on the last balance sheet. Its market cap is that of
@@ -72,7 +72,9 @@ def before_issue(info, count, diluted, close):
     counts have the same unit, so no multiple is given.
 
     diluted: diluted average of the same period, a check against counts in another unit (BRK.B in class A shares, GMAB
-    whose ADR is a tenth of a share)."""
+    whose ADR is a tenth of a share). When it is nearer to the count now, the balance-sheet count may be a stale repeat
+    (SITM, PENG: the same count in two quarters while equity tripled); then Yahoo's book value per share must confirm it
+    (equity: of that balance sheet, millions). ratios: splits recorded after the period; a gap of that size is the split."""
     mcap, now = info.get('marketCap'), info.get('sharesOutstanding')
     if not all(_num(x) and x > 0 for x in (mcap, now, count, close)):
         return None
@@ -80,6 +82,12 @@ def before_issue(info, count, diluted, close):
     price = mcap / 1e6 / now
     if now < ISSUED * count or abs(math.log(price / close)) > math.log(1.25):     # no issue, or several share classes
         return None
+    if any(abs(math.log(now / count / r)) < math.log(1.1) for r in ratios):
+        return None
+    if _num(diluted) and diluted > 0 and abs(math.log(diluted / now)) < abs(math.log(diluted / count)):
+        pb = info.get('priceToBook')
+        if not (_num(pb) and pb > 0 and _num(equity) and equity > 0) or abs(math.log(equity * pb / price / count)) > math.log(1.05):
+            return None
     if _num(diluted) and diluted > 0:
         return {'mcap': price * count} if abs(math.log(diluted / count)) <= math.log(1.5) else None
     return {'mcap': price * count if now <= 2 * count else None}

@@ -98,16 +98,19 @@ def main():
         a1 = f['annual'][ps[1]] if len(ps) > 1 else None
         t = f.get('ttm') or {}
         flows = t if all(num(t.get(k)) for k in ('revenue', 'netIncome')) else a0
-        bal = t if num(t.get('assets')) else a0
+        # The newest balance sheet, also when the flows are annual (no four quarters in a row): TOP, DLR, TOWN.
+        sheets = {**f['annual'], **{q: v for q, v in (f.get('quarterly') or {}).items() if num(v.get('assets')) and num(v.get('equity'))}}
+        period = t['end'] if num(t.get('assets')) else max(q for q in sheets if q >= ps[0])
+        bal = t if num(t.get('assets')) else sheets[period]
         basis = 'TTM ' + t['end'] if flows is t else 'FY ' + ps[0]
         fx_ok = (f.get('currency') or 'USD') == 'USD'
         mcap = info.get('marketCap') / 1e6 if num(info.get('marketCap')) and fx_ok else None
         sector = m['sector']
         fin = sector in FIN
         whole = mcap   # shown on the page; the multiples below may need another base (listed_part.py)
-        period = t['end'] if bal is t else ps[0]
         part = listed_part.listed(info, bal, flows, share_basis.newest_count(f), p.get('close')) if num(mcap) else None
-        prior = None if part or not num(mcap) else listed_part.before_issue(info, share_basis.count_at(f, period), bal.get('shares'), p.get('close'))
+        prior = None if part or not num(mcap) else listed_part.before_issue(info, share_basis.count_at(f, period), bal.get('shares'), p.get('close'),
+                                                                                      bal.get('equity'), [x for d, x in f.get('splits') or [] if d > period])
         if prior:
             mcap = prior['mcap']
         ev = mcap + bal['debt'] - bal['cash'] if num(mcap) and num(bal.get('debt')) and num(bal.get('cash')) else None
@@ -118,7 +121,7 @@ def main():
         # P/E and P/B compare with figures of the listed shareholders only (listed_part.py).
         own = part['mcap'] if part else mcap
         paid = listed_part.payout_base(part, mcap, -(flows.get('dividends') or 0), info.get('dividendYield'))
-        rec = {'basis': basis, 'currency': f.get('currency'),
+        rec = {'basis': basis, 'balance': period, 'currency': f.get('currency'),
                'grossMargin': r(ratio(flows.get('grossProfit'), flows.get('revenue'))),
                'opMargin': r(ratio(flows.get('operating'), flows.get('revenue'))),
                'netMargin': r(ratio(flows.get('netIncome'), flows.get('revenue'))),
