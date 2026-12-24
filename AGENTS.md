@@ -42,6 +42,8 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   (`statement-vintages.json`; düzeltmeler ve Yahoo'nun bıraktığı dönemler kalır, sürüm tarihi alındığı gündür).
   Depo bir önceki çalışmada varken bulunamazsa yeniden başlatılmaz, adım hata verir; `data-branch.sh push`
   veri dalında olan bir sürüm deposu yerelde yoksa dalı değiştirmez.
+- Hisse sayısı ve bölünme: Yahoo bölünmeden sonra HBK'yi yeni ölçeğe çevirir, bilançodaki hisse sayısını (`sharesOut`) çoğu zaman
+  çevirmez. İki dönemi karşılaştıran hesap `share_basis.py` kullanır; saklanan rakam değişmez, sayfada çevrilen değer ‡ ile gösterilir.
 - İki evren: S&P 500 (varsayılan) ve Nasdaq (S&P 500 dışı, ≥ 1 milyar $, `nasdaq-universe.py`).
   Aynı betikler `MERCEK_UNIVERSE=nasdaq` ile Nasdaq için çalışır; o zaman evrene özgü dosyalar
   `nasdaq-` önekiyle okunur ve yazılır (`common.fname`). Opsiyon, backtest, çiftler, rejim ve yapay

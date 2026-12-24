@@ -102,6 +102,12 @@ def fetch(sym):
         raw['revenueEstimate'] = clean(cal.get('Revenue Average'))
     except Exception:
         pass
+    try:      # share_basis.py: balance-sheet share counts are not restated for them
+        since = f'{datetime.now(timezone.utc).year - 6}-01-01'
+        raw['splits'] = [[pd.Timestamp(d).date().isoformat(), round(float(r), 6)] for d, r in t.splits.items()
+                         if r > 0 and pd.Timestamp(d).date().isoformat() >= since]
+    except Exception:
+        pass
     try:
         ud = t.upgrades_downgrades
         if ud is not None and not ud.empty:
@@ -265,9 +271,18 @@ def normalize(sym, raw):
     for k in ('earningsTimestamp', 'exDividendDate'):
         if isinstance(info.get(k), (int, float)):
             rec[k.replace('Timestamp', 'Date')] = datetime.fromtimestamp(info[k], timezone.utc).date().isoformat()
-    for k in ('nextEarnings', 'epsEstimate', 'revenueEstimate', 'ratings'):
+    for k in ('nextEarnings', 'epsEstimate', 'revenueEstimate', 'ratings', 'splits'):
         if raw.get(k) is not None:
             rec[k] = raw[k]
+    return rec
+
+
+def keep_splits(rec, old):
+    """Union of the new and the stored splits by day: a throttled request can come back empty, and a split does not
+    disappear. The new ratio wins on the same day."""
+    merged = {**dict((old or {}).get('splits') or []), **dict(rec.get('splits') or [])}
+    if merged:
+        rec['splits'] = [[d, merged[d]] for d in sorted(merged)]
     return rec
 
 
@@ -343,6 +358,7 @@ def main():
         lost, store, started = str(e), None, prev_doc.get('vintagesStarted')
     vintages_started = started or now_iso()[:10]
     for code, rec in out.items():
+        keep_splits(rec, prev.get(code))
         if store is not None:
             hold(rec, store.get(code))
         rec.pop('_oprev', None)   # unchecked without the store: revenue stays null

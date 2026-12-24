@@ -13,6 +13,7 @@ Rules, as in the BIST project:
   gross margin, F-Score, low accruals), momentum (12-1 month return),
   low volatility. The composite is their average when all four exist.
 """
+import share_basis
 import statistics
 
 from common import load, now_iso, num, ratio, save, envelope
@@ -131,7 +132,8 @@ def main():
                'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': cagr(f['annual'], 'eps'),
                'mcap': r(mcap, 0), 'ev': r(ev, 0)}
         if a1:
-            score, parts, sig = piotroski(a0, a1)
+            fixes = share_basis.aligned(f)   # a split between the two years is not a share issue
+            score, parts, sig = piotroski(*(share_basis.with_aligned(f, 'annual', p, fixes) for p in ps[:2]))
             rec.update({'fScore': score, 'fParts': parts, 'fSignals': sig})
         rec['altmanZ'] = None if sector in NO_ALTMAN else altman(a0, mcap)
         if num(p.get('y1')) and num(p.get('m1')):
