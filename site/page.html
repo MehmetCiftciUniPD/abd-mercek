@@ -975,6 +975,10 @@ const PANELS = {
       const onNow = d.sharesNow || {};
       const converted = (p, k) => { const x = k !== 'sharesOut' ? undefined : p === 'TTM' ? (onNow.quarterly || {})[lastQ[lastQ.length - 1]] : (onNow[mode] || {})[p]; return x; };
       const anyConv = cols.some(c => converted(c[2], 'sharesOut') !== undefined);
+      // EPS that Yahoo divided by a split twice (share_basis.eps_twice): not shown as a figure.
+      const twice = d.epsTwice || {};
+      const badEps = (p, k) => k === 'eps' && (p === 'TTM' ? lastQ.some(q => (twice.quarterly || []).includes(q)) : (twice[mode] || []).includes(p));
+      const anyBad = cols.some(c => isNum(c[1].eps) && badEps(c[2], 'eps'));
       const chartBox = h('div');
       const ordered = cols.slice().reverse().filter(c => c[0] !== 'TTM');
       el.replaceChildren(
@@ -985,6 +989,7 @@ const PANELS = {
           h('thead', null, h('tr', null, h('th', { class: 'l' }, 'Kalem'), cols.map(c => h('th', null, c[0])))),
           h('tbody', null, ROWS_FIN.map(([k, t, dg]) => h('tr', null, h('td', { class: 'l' }, t), cols.map(c => {
             const kept = isNum(c[1][k]) && heldDay(c[2], k), op = isNum(c[1][k]) && fromOp(c[2], k), conv = converted(c[2], k);
+            if (isNum(c[1][k]) && badEps(c[2], k)) return h('td', { class: 'num', title: `Yahoo'nun rakamı: ${fnum(c[1][k], dg ?? 0)}`, text: '— §' });
             if (conv !== undefined) return h('td', { class: 'num', title: `Yahoo'nun rakamı: ${fnum(c[1][k], dg ?? 0)} (bölünmeden önceki sayı)`, text: fnum(conv, dg ?? 0) + ' ‡' });
             return h('td', { class: 'num ' + (isNum(c[1][k]) && c[1][k] < 0 ? 'neg' : ''), title: kept ? `${fdate(kept)} tarihinde alınan değer` : op ? 'Faaliyet hasılatı satırından' : null, text: fnum(c[1][k], dg ?? 0) + (kept ? ' *' : '') + (op ? ' †' : '') });
           }))))
@@ -992,6 +997,7 @@ const PANELS = {
         h('p', { class: 'note', text: `Kaynak: Yahoo Finance mali tabloları; ${fdate(d.fetched)} tarihinde alındı. TTM, son dört çeyrek eksiksizse hesaplanır.` }),
         anyHeld ? h('p', { class: 'note', text: '* Yahoo 5 Aralık 2026\'dan beri toplam hasılatı, HBK\'yi ve seyreltilmiş hisse sayısını vermiyor; yıldızlı değerler aynı dönem için daha önce alınan rakamdır (tarih, hücrenin üzerine gelince görünür). Yeni dönemlerde HBK ve hisse sayısı boş kalır.' }) : null,
         anyOp ? h('p', { class: 'note', text: '† Hasılat, Yahoo\'nun faaliyet hasılatı satırından; bu şirkette o satır önceki dönemlerin toplam hasılatıyla birebir tuttu.' }) : null,
+        anyBad ? h('p', { class: 'note', text: '§ Yahoo bu dönemde hisse bölünmesini hisse başı kâra iki kez uygulamış görünüyor; rakam gerçeğin katı olduğu için gösterilmiyor. Şirketin açıkladığı hisse başı kâr, varsa Bilançolar sekmesindedir.' }) : null,
         anyConv ? h('p', { class: 'note', text: '‡ Hisse bölünmesinden önceki bilanço sayısı, bugünkü hisse sayısı ölçeğine çevrildi; ölçeği anlaşılamayan boş bırakılır. Yahoo\'nun verdiği rakam, hücrenin üzerine gelince görünür.' }) : null);
       barChart(chartBox, ordered.map(c => c[0].replace('MY ', '')), [
         { name: 'Hasılat', color: '--s1', v: ordered.map(c => c[1].revenue) },

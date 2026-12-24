@@ -129,7 +129,7 @@ def main():
                'fcfYield': r(ratio(flows.get('fcf'), mcap)) if not fin else None,
                'divYield': r(ratio(-flows['dividends'] if num(flows.get('dividends')) else None, mcap)),
                'shareholderYield': r(ratio(-(flows.get('dividends') or 0) - (flows.get('buybacks') or 0), mcap)) if num(flows.get('dividends')) or num(flows.get('buybacks')) else None,
-               'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': cagr(f['annual'], 'eps'),
+               'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': None if share_basis.eps_twice(f).get('annual') else cagr(f['annual'], 'eps'),
                'mcap': r(mcap, 0), 'ev': r(ev, 0)}
         if a1:
             fixes = share_basis.aligned(f)   # a split between the two years is not a share issue

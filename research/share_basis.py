@@ -69,3 +69,39 @@ def with_aligned(rec, kind, period, fixes=None):
     vals = rec[kind][period]
     fix = (aligned(rec) if fixes is None else fixes).get(kind, {})
     return {**vals, 'sharesOut': fix[period]} if period in fix else vals
+
+
+def eps_twice(rec):
+    """{kind: [periods]} whose EPS Yahoo divided by a split twice.
+
+    ASST, 1:20 on 2026-02-06: the diluted average of 2026-09-30 is 4.5 million against 98 million on the balance sheet and
+    121 million now, so EPS reads 104.80 where the company reported 5.46. A period counts when its balance-sheet count
+    (on today's basis) is the diluted average divided by the ratio of the latest one or more recorded splits, and
+    Yahoo's current count sides with the balance sheet. ADRs keep one ratio throughout and their current count is the
+    diluted one (VEON), so they are not touched. Share classes (usually two to three times apart) and a single quarter
+    with a large issue at its end can look the same, so only splits of 4:1 or more count, and two periods must agree.
+    """
+    splits = sorted((d, r) for d, r in rec.get('splits') or [] if _num(r) and _far(r, 1) >= math.log(4))
+    now = (rec.get('info') or {}).get('sharesOutstanding')
+    if not splits or not _num(now):
+        return {}
+    fixes, counts, diluted = aligned(rec), {}, []
+    for kind in KINDS:
+        for p, v in (rec.get(kind) or {}).items():
+            count = fixes.get(kind, {}).get(p, v.get('sharesOut'))
+            if _num(count):
+                counts[p] = count
+            if _num(v.get('shares')):
+                diluted.append((kind, p, v['shares']))
+    if not counts or not diluted:
+        return {}
+    latest = max(diluted, key=lambda x: x[1])[2]
+    # Nearer to the balance sheet, not within a fixed distance: ASST sells shares every quarter.
+    if _far(now / 1e6, counts[max(counts)]) >= _far(now / 1e6, latest):
+        return {}
+    ratios = [math.prod(r for _, r in splits[k:]) for k in range(len(splits))]
+    out = {}
+    for kind, p, n in diluted:
+        if p in counts and any(_far(counts[p] * r, n) <= math.log(1.25) for r in ratios):
+            out.setdefault(kind, []).append(p)
+    return {k: sorted(v) for k, v in out.items()} if len({p for v in out.values() for p in v}) > 1 else {}

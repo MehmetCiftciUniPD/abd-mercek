@@ -37,6 +37,22 @@ def test_a_real_issue_is_not_read_as_a_split():
     assert b.aligned(r) == {'quarterly': {'2026-06-30': 228.93}}
 
 
+def test_eps_divided_by_a_split_twice():
+    # ASST: the year-end count comes from the annual statement, the average from the quarter.
+    r = rec(120.8, [['2024-07-02', 0.2], ['2026-02-06', 0.05]],
+            {'2025-06-30': (31.77, 31.77), '2025-12-31': (None, 2.2), '2026-09-30': (98.01, 4.53)}, {'2025-12-31': (44.71, None)})
+    assert b.eps_twice(r) == {'quarterly': ['2025-12-31', '2026-09-30']}
+    r['info']['sharesOutstanding'] = 180e6                                  # more shares sold since: still marked
+    assert b.eps_twice(r) == {'quarterly': ['2025-12-31', '2026-09-30']}
+    # Two share classes with a 2:1 split; one quarter with a large issue at its end.
+    assert b.eps_twice(rec(100.0, [['2024-06-10', 2.0]], {'2026-06-30': (100.0, 205.0), '2026-09-30': (100.0, 205.0)})) == {}
+    assert b.eps_twice(rec(100.0, [['2024-06-10', 0.1]], {'2026-06-30': (10.0, 10.0), '2026-09-30': (100.0, 10.0)})) == {}
+    # VEON: 25 ordinary shares per ADR and an old 1:25 split; Yahoo's current count is the ADR one.
+    assert b.eps_twice(rec(68.9, [['2023-03-08', 0.04]], {'2026-09-30': (1699.8, 70.25)})) == {}
+    assert b.eps_twice(rec(1138.3, [['2026-11-20', 8.0]], {'2026-09-30': (144.0, 1232.0)})) == {}      # SNDK
+    assert b.eps_twice(rec(100.0, [], {'2026-09-30': (100.0, 5.0)})) == {}
+
+
 def test_a_throttled_split_lookup_keeps_the_stored_splits():
     import fundamentals as f
     old = {'splits': [['2024-06-10', 10.0]]}
