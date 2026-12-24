@@ -60,3 +60,11 @@ def test_a_throttled_split_lookup_keeps_the_stored_splits():
     assert f.keep_splits({}, old)['splits'] == [['2024-06-10', 10.0]]
     assert f.keep_splits({'splits': [['2026-11-20', 8.0]]}, old)['splits'] == [['2024-06-10', 10.0], ['2026-11-20', 8.0]]
     assert 'splits' not in f.keep_splits({}, None)
+
+
+def test_two_classes_are_compared_with_all_shares_together():
+    # SENEA, 5:1: 24.7 million A shares now, 33.9 million of both classes; the diluted average is not restated either.
+    r = rec(24.7, [['2026-11-17', 5.0]], {'2026-09-30': (6.77, 6.84)})
+    r['info'].update(marketCap=1184e6, currentPrice=34.97)
+    assert b.aligned(r) == {'quarterly': {'2026-09-30': 33.85}}
+    assert b.count_at(r, '2026-09-30') == 33.85 and b.count_at(r, '2026-06-30') is None

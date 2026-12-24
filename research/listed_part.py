@@ -12,6 +12,7 @@ import math
 MIN_MINORITY = 0.10    # outside owners' part of total equity
 MIN_GAP = 1.15         # all shares and units / listed shares
 NO_EQUITY = 0.95       # above this the reported equity is not the listed shareholders' book value (XE: 0.3 million)
+ISSUED = 1.1           # shares now / shares at the balance sheet
 AGREE = 1.3            # listed shares against net income / EPS
 
 
@@ -60,3 +61,25 @@ def payout_base(part, mcap, dividends, yahoo_yield):
     if not part or not _num(dividends) or dividends <= 0 or not _num(yahoo_yield) or yahoo_yield <= 0:
         return mcap
     return min((mcap, part['mcap']), key=lambda m: abs(math.log(dividends / m / (yahoo_yield / 100))))
+
+
+def before_issue(info, count, diluted, close):
+    """Market value of the shares that existed at the last balance sheet, when many were issued since; else None.
+
+    KMB paid for a merger with shares: 614 million now, 333 million on the last balance sheet. Its market cap is that of
+    the merged company, the statements are those of the old one, so P/B read 21.5 instead of 11.7. Price times the
+    statement's own count compares like with like. {'mcap': None}: the gap is large and nothing confirms that both
+    counts have the same unit, so no multiple is given.
+
+    diluted: diluted average of the same period, a check against counts in another unit (BRK.B in class A shares, GMAB
+    whose ADR is a tenth of a share)."""
+    mcap, now = info.get('marketCap'), info.get('sharesOutstanding')
+    if not all(_num(x) and x > 0 for x in (mcap, now, count, close)):
+        return None
+    now = now / 1e6
+    price = mcap / 1e6 / now
+    if now < ISSUED * count or abs(math.log(price / close)) > math.log(1.25):     # no issue, or several share classes
+        return None
+    if _num(diluted) and diluted > 0:
+        return {'mcap': price * count} if abs(math.log(diluted / count)) <= math.log(1.5) else None
+    return {'mcap': price * count if now <= 2 * count else None}

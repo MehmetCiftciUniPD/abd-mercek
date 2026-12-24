@@ -36,3 +36,17 @@ def test_dividends_follow_the_base_that_agrees_with_yahoo():
     assert lp.payout_base(part, 40149.0, 960.0, 1.52) == 40149.0                              # TKO: units paid too
     assert lp.payout_base({'mcap': 36869.0}, 138642.0, 151.0, 0.75) == 36869.0                # IBKR
     assert lp.payout_base(part, 40149.0, 960.0, 0.0) == 40149.0 and lp.payout_base(None, 5.0, 1.0, 2.0) == 5.0
+
+
+def test_shares_issued_after_the_balance_sheet():
+    kmb = {'marketCap': 63104e6, 'sharesOutstanding': 613.7e6}
+    assert round(lp.before_issue(kmb, 332.56, 333.7, 102.5)['mcap']) == 34196
+    assert lp.before_issue({**kmb, 'sharesOutstanding': 340e6, 'marketCap': 34960e6}, 332.56, 333.7, 102.5) is None      # small issue
+    # Two classes: Yahoo's count holds one, its market cap both, so the price it implies is not the share price.
+    assert lp.before_issue({'marketCap': 1000e6, 'sharesOutstanding': 60e6}, 50.0, 51.0, 10.0) is None
+    # Counts in another unit: BRK.B in class A shares, GMAB's ADR. Without a diluted average a large gap gives no multiple.
+    assert lp.before_issue({'marketCap': 1241080e6, 'sharesOutstanding': 1403.8e6}, 1.42, 2157.2, 884.0) is None
+    gmab = {'marketCap': 31921e6, 'sharesOutstanding': 618.6e6}
+    assert lp.before_issue(gmab, 61.49, 620.7, 51.6) is None
+    assert lp.before_issue(gmab, 61.49, None, 51.6) == {'mcap': None}
+    assert lp.before_issue(kmb, None, 333.7, 102.5) is None and lp.before_issue(kmb, 332.56, 333.7, None) is None

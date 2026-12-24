@@ -1015,6 +1015,9 @@ const PANELS = {
     el.replaceChildren(
       h('p', { class: 'note', text: `Dayanak: ${sc.basis || '—'}. Sağ sütun sektör medyanı (${sec(d.m.sector)}).` }),
       isNum(sc.listedMcap) ? h('p', { class: 'note', text: `Halka açık hisseler bu işin yalnızca bir kısmına sahip; kalanı dış ortakların. Net kâr ve özkaynak hissedarların payı olduğundan F/K ve PD/DD, halka açık hisselerin değeriyle (${fmoney(sc.listedMcap)} $) hesaplanır; piyasa değeri (${fmoney(sc.mcap)} $) işin tamamıdır. Bu payı güvenle ayıramadığımız oran boş kalır.` }) : null,
+      'priorMcap' in sc ? h('p', { class: 'note', text: 'Son bilançodan sonra çok sayıda yeni hisse çıktı (birleşme ya da hisse satışı); bilançoda henüz yok. ' + (isNum(sc.priorMcap)
+        ? `Eski bilançoyla yeni hisseler karışmasın diye oranlar, bilanço tarihindeki hisselerin bugünkü değeriyle (${fmoney(sc.priorMcap)} $) hesaplanır; piyasa değeri (${fmoney(sc.mcap)} $) bütün hisseleri kapsar. Yeni bilanço gelince fark kapanır.`
+        : 'Eski ve yeni hisse sayısı güvenle karşılaştırılamadığı için oranlar boş bırakıldı.') }) : null,
       h('div', { class: 'ftable' }, h('table', null, h('tbody', null,
         line('F/K', sc.pe, med.pe, v => fnum(v)), line('FD/FAVÖK', sc.evEbitda, med.evEbitda, v => fnum(v)), line('PD/DD', sc.pb, med.pb, v => fnum(v, 2)),
         line('FCF getirisi', sc.fcfYield, med.fcfYield, v => fpct(v)), line('ROIC', sc.roic, med.roic, v => fpct(v)), line('ROE', sc.roe, med.roe, v => fpct(v)),

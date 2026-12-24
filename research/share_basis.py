@@ -36,6 +36,10 @@ def aligned(rec):
         return {}
     info = rec.get('info') or {}
     now = info['sharesOutstanding'] / 1e6 if _num(info.get('sharesOutstanding')) else None
+    # All classes together, at Yahoo's own price (SENEA: 24.7 million A shares of 33.9 million).
+    mcap, pe, eps = info.get('marketCap'), info.get('trailingPE'), info.get('trailingEps')
+    price = info.get('currentPrice') or (pe * eps if _num(pe) and _num(eps) else None)
+    every = mcap / 1e6 / price if _num(mcap) and _num(price) else None
     rows = sorted(((p, kind, v) for kind in KINDS for p, v in (rec.get(kind) or {}).items() if _num(v.get('sharesOut'))),
                   key=lambda x: x[0], reverse=True)
     out, ref = {}, None
@@ -45,7 +49,7 @@ def aligned(rec):
         options = [count * math.prod(after[len(after) - k:]) for k in range(len(after) + 1)]
         if ref is None and after:
             # Several share classes: Yahoo's current count holds one of them, the diluted average all.
-            for candidate in (now, v.get('shares')):
+            for candidate in (now, every, v.get('shares')):
                 if _num(candidate) and min(_far(x, candidate) for x in options) <= math.log(FIT):
                     ref = candidate
                     break
@@ -62,6 +66,16 @@ def aligned(rec):
             out.setdefault(kind, {})[period] = round(best, 2)
         ref = best
     return out
+
+
+def count_at(rec, period):
+    """Balance-sheet share count (millions) of one period on today's basis, or None."""
+    fixes = aligned(rec)
+    for k in KINDS:
+        n = fixes.get(k, {}).get(period, ((rec.get(k) or {}).get(period) or {}).get('sharesOut'))
+        if _num(n):
+            return n
+    return None
 
 
 def newest_count(rec):

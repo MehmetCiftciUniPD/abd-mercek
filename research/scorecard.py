@@ -104,14 +104,18 @@ def main():
         mcap = info.get('marketCap') / 1e6 if num(info.get('marketCap')) and fx_ok else None
         sector = m['sector']
         fin = sector in FIN
+        whole = mcap   # shown on the page; the multiples below may need another base (listed_part.py)
+        period = t['end'] if bal is t else ps[0]
+        part = listed_part.listed(info, bal, flows, share_basis.newest_count(f), p.get('close')) if num(mcap) else None
+        prior = None if part or not num(mcap) else listed_part.before_issue(info, share_basis.count_at(f, period), bal.get('shares'), p.get('close'))
+        if prior:
+            mcap = prior['mcap']
         ev = mcap + bal['debt'] - bal['cash'] if num(mcap) and num(bal.get('debt')) and num(bal.get('cash')) else None
         ebit, ebitda = flows.get('ebit') or flows.get('operating'), flows.get('ebitda')
         tax_rate = ratio(flows.get('tax'), flows.get('pretax'))
         tax_rate = min(max(tax_rate, 0), 0.35) if tax_rate is not None else 0.21
         invested = bal['debt'] + bal['equity'] - bal['cash'] if all(num(bal.get(k)) for k in ('debt', 'equity', 'cash')) else None
         # P/E and P/B compare with figures of the listed shareholders only (listed_part.py).
-        counts = share_basis.newest_count(f)
-        part = listed_part.listed(info, bal, flows, counts, p.get('close')) if num(mcap) else None
         own = part['mcap'] if part else mcap
         paid = listed_part.payout_base(part, mcap, -(flows.get('dividends') or 0), info.get('dividendYield'))
         rec = {'basis': basis, 'currency': f.get('currency'),
@@ -136,7 +140,9 @@ def main():
                'divYield': r(ratio(-flows['dividends'] if num(flows.get('dividends')) else None, paid)),
                'shareholderYield': r(ratio(-(flows.get('dividends') or 0) - (flows.get('buybacks') or 0), paid)) if num(flows.get('dividends')) or num(flows.get('buybacks')) else None,
                'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': None if share_basis.eps_twice(f).get('annual') else cagr(f['annual'], 'eps'),
-               'mcap': r(mcap, 0), 'ev': r(ev, 0)}
+               'mcap': r(whole, 0), 'ev': r(ev, 0)}
+        if prior:
+            rec['priorMcap'] = r(mcap, 0)   # null: no multiples
         if part:
             rec['listedMcap'] = r(own, 0)
         if a1:
@@ -194,7 +200,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@2', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@3', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')

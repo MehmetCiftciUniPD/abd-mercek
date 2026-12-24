@@ -46,6 +46,8 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   çevirmez. İki dönemi karşılaştıran hesap `share_basis.py` kullanır; saklanan rakam değişmez, sayfada çevrilen değer ‡ ile gösterilir.
 - Kısmi ortaklık (IBKR, BX, TKO, SPG gibi): Yahoo piyasa değeri dış ortakların paylarını da sayar, net kâr ve özkaynak saymaz. F/K ve PD/DD
   `listed_part.py` ile halka açık hisselerin değerinden hesaplanır (`listedMcap`); FD, F/S ve FCF getirisi tam piyasa değeriyle kalır.
+- Bilançodan sonra ihraç (KMB, SWKS birleşmeleri): piyasa değeri yeni hisseleri sayar, eski bilanço saymaz. Bütün çarpanlar bilanço tarihindeki
+  hisse sayısı × bugünkü fiyatla hesaplanır (`listed_part.before_issue`, `priorMcap`; `null` ise çarpan yok). `mcap` tam değerdir.
 - İki evren: S&P 500 (varsayılan) ve Nasdaq (S&P 500 dışı, ≥ 1 milyar $, `nasdaq-universe.py`).
   Aynı betikler `MERCEK_UNIVERSE=nasdaq` ile Nasdaq için çalışır; o zaman evrene özgü dosyalar
   `nasdaq-` önekiyle okunur ve yazılır (`common.fname`). Opsiyon, backtest, çiftler, rejim ve yapay
