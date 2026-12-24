@@ -77,3 +77,4 @@ def test_newest_balance_sheet_with_annual_flows(monkeypatch):
     sc.main()
     x = saved['companies']['X']
     assert (x['basis'], x['balance'], x['pb'], x['pe'], x['ev']) == ('FY 2025-12-31', '2026-09-30', 4.0, 100.0, 1040.0)
+    assert (x['roe'], x['debtEquity']) == (0.1, 0.24)          # the year's own equity; debt and P/B from the newest sheet

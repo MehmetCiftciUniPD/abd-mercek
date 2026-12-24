@@ -102,6 +102,7 @@ def main():
         sheets = {**f['annual'], **{q: v for q, v in (f.get('quarterly') or {}).items() if num(v.get('assets')) and num(v.get('equity'))}}
         period = t['end'] if num(t.get('assets')) else max(q for q in sheets if q >= ps[0])
         bal = t if num(t.get('assets')) else sheets[period]
+        same = bal if flows is t else a0   # returns: a year's profit over that year's capital, not over a later, larger one
         basis = 'TTM ' + t['end'] if flows is t else 'FY ' + ps[0]
         fx_ok = (f.get('currency') or 'USD') == 'USD'
         mcap = info.get('marketCap') / 1e6 if num(info.get('marketCap')) and fx_ok else None
@@ -117,7 +118,7 @@ def main():
         ebit, ebitda = flows.get('ebit') or flows.get('operating'), flows.get('ebitda')
         tax_rate = ratio(flows.get('tax'), flows.get('pretax'))
         tax_rate = min(max(tax_rate, 0), 0.35) if tax_rate is not None else 0.21
-        invested = bal['debt'] + bal['equity'] - bal['cash'] if all(num(bal.get(k)) for k in ('debt', 'equity', 'cash')) else None
+        invested = same['debt'] + same['equity'] - same['cash'] if all(num(same.get(k)) for k in ('debt', 'equity', 'cash')) else None
         # P/E and P/B compare with figures of the listed shareholders only (listed_part.py).
         own = part['mcap'] if part else mcap
         paid = listed_part.payout_base(part, mcap, -(flows.get('dividends') or 0), info.get('dividendYield'))
@@ -125,14 +126,14 @@ def main():
                'grossMargin': r(ratio(flows.get('grossProfit'), flows.get('revenue'))),
                'opMargin': r(ratio(flows.get('operating'), flows.get('revenue'))),
                'netMargin': r(ratio(flows.get('netIncome'), flows.get('revenue'))),
-               'roe': r(ratio(flows.get('netIncome'), bal.get('equity'))),
-               'roa': r(ratio(flows.get('netIncome'), bal.get('assets'))),
+               'roe': r(ratio(flows.get('netIncome'), same.get('equity'))),
+               'roa': r(ratio(flows.get('netIncome'), same.get('assets'))),
                'roic': None if fin or not num(ebit) or not num(invested) or invested <= 0 else r(ebit * (1 - tax_rate) / invested),
                'debtEquity': r(ratio(bal.get('debt'), bal.get('equity')), 2),
                'netDebtEbitda': None if fin or not num(ebitda) or ebitda <= 0 or not num(bal.get('debt')) or not num(bal.get('cash')) else r((bal['debt'] - bal['cash']) / ebitda, 2),
                'interestCover': None if fin or not num(ebit) or not num(flows.get('interest')) or flows['interest'] <= 0 else r(ebit / flows['interest'], 1),
                'currentRatio': None if fin else r(ratio(bal.get('currentAssets'), bal.get('currentLiabilities')), 2),
-               'accruals': r(ratio((flows['netIncome'] - flows['ocf']) if num(flows.get('netIncome')) and num(flows.get('ocf')) else None, bal.get('assets'))),
+               'accruals': r(ratio((flows['netIncome'] - flows['ocf']) if num(flows.get('netIncome')) and num(flows.get('ocf')) else None, same.get('assets'))),
                'fcfMargin': r(ratio(flows.get('fcf'), flows.get('revenue'))),
                'pe': r(ratio(own, flows.get('netIncome')), 1) if num(flows.get('netIncome')) and flows['netIncome'] > 0 and (not part or part['eps']) else None,
                'pb': r(ratio(own, bal.get('equity')), 2) if not part or part['book'] else None,
