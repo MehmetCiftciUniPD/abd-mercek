@@ -148,7 +148,7 @@ def main():
             mcap = prior['mcap']
         # Others with a claim on the business whose whole EBITDA is counted: preferred shares, outside owners of subsidiaries.
         claims = preferred.of(f, period) + (listed_part.outside_claim(info, bal, share_basis.count_at(f, period), p.get('close'),
-                                                                         bool(part) or sector == 'Real Estate') if num(mcap) else 0)
+                                                                         sector == 'Real Estate', part) if num(mcap) else 0)
         ev = mcap + bal['debt'] - bal['cash'] + claims if num(mcap) and num(bal.get('debt')) and num(bal.get('cash')) else None
         running = f['recurring']['cost'] if flows is t and (f.get('recurring') or {}).get('end') == t['end'] else 0
         ebit, ebitda = operating_profit(flows, running)
@@ -185,7 +185,7 @@ def main():
                'shareholderYield': r(ratio(-(flows.get('dividends') or 0) - (flows.get('buybacks') or 0), paid)) if num(flows.get('dividends')) or num(flows.get('buybacks')) else None,
                'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': None if share_basis.eps_twice(f).get('annual') or {ps[0], ps[min(3, len(ps) - 1)]} & set(against.get('annual', [])) else cagr(f['annual'], 'eps'),
                'mcap': r(whole, 0), 'ev': r(ev, 0)}
-        if num(rec['evEbitda']) and claims > 0.02 * ev:
+        if num(rec['evEbitda']) and ev > 0 and claims > 0.02 * ev:
             rec['otherClaims'] = r(claims, 0)   # said on the page
         if sold and fx_ok and stays != flows.get('netIncome'):
             rec['discontinued'] = sold

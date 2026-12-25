@@ -88,6 +88,7 @@ def test_outside_claim_in_enterprise_value():
     assert lp.outside_claim(info, bal, 105.4, None, True) == 4.0                                         # BXP: units of 6 are counted
     assert lp.outside_claim(info, bal, 100.0, None, True) == 0                                           # IBKR: all counted
     assert lp.outside_claim(info, bal, None, None, True) == 0 and lp.outside_claim({}, bal, 100.0, 9.0, True) == 0
+    assert lp.outside_claim(info, bal, 106.0, None, False, {'mcap': 1053.0}) == 3.0                      # MWH: B shares in the count
     assert lp.outside_claim(info, {**bal, 'equity': 41.0}, 100.0, None, False) == 0                      # negative
     assert lp.outside_claim(info, {**bal, 'equity': None}, 100.0, None, False) == 0
     assert lp.outside_claim(info, {'assets': 50.0, 'liabilities': 60.0, 'equity': -13.0}, 100.0, None, False) == 3.0   # HCA

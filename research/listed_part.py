@@ -56,17 +56,19 @@ def listed(info, bal, flows, count, close=None):
             'book': part < NO_EQUITY}
 
 
-def outside_claim(info, bal, count, close, units):
+def outside_claim(info, bal, count, close, units, part=None):
     """Book value of the outside owners' part (millions) that enterprise value still has to add to the market cap.
 
     EBITDA is the whole business's, FCX's market cap covers its own holders only: 12.6 billion of outside owners was missing.
     units: the outside owners may hold units that Yahoo's market cap already counts as shares (Up-C, UPREIT: IBKR, BXP).
     Then the value of the shares the market cap holds beyond the balance sheet is taken off, so they are not counted
-    twice. For other companies such a gap is an ordinary issue since the balance sheet. 0 when unknown or negative."""
+    twice; `part` (from `listed`) says it directly, also where the balance sheet counts class B shares (MWH). For other companies such a gap is an ordinary issue since the balance sheet. 0 when unknown or negative."""
     if any(not _num(bal.get(k)) for k in ('assets', 'liabilities', 'equity')):
         return 0
     claim = bal['assets'] - bal['liabilities'] - bal['equity']
-    if units:
+    if part and _num(info.get('marketCap')):
+        claim -= max(0, info['marketCap'] / 1e6 - part['mcap'])
+    elif units:
         price, mcap = info.get('currentPrice') if _num(info.get('currentPrice')) else close, info.get('marketCap')
         if not (_num(price) and price > 0 and _num(mcap) and _num(count) and count > 0):
             return 0
