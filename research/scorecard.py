@@ -125,7 +125,8 @@ def main():
         paid = listed_part.payout_base(part, mcap, -(flows.get('dividends') or 0), info.get('dividendYield'))
         # P/E on the profit of the business that stays (discontinued.py).
         sold = discontinued.of(f, None if flows is t else ps[0])
-        stays = discontinued.continuing(flows.get('netIncome'), sold, bal)
+        stays = discontinued.continuing(flows.get('netIncome'), sold, bal,
+                                        ratio(own, info.get('trailingPE')) if num(info.get('trailingPE')) else None)
         rec = {'basis': basis, 'balance': period, 'currency': f.get('currency'),
                'grossMargin': r(ratio(flows.get('grossProfit'), flows.get('revenue'))),
                'opMargin': r(ratio(flows.get('operating'), flows.get('revenue'))),
@@ -149,7 +150,7 @@ def main():
                'shareholderYield': r(ratio(-(flows.get('dividends') or 0) - (flows.get('buybacks') or 0), paid)) if num(flows.get('dividends')) or num(flows.get('buybacks')) else None,
                'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': None if share_basis.eps_twice(f).get('annual') else cagr(f['annual'], 'eps'),
                'mcap': r(whole, 0), 'ev': r(ev, 0)}
-        if sold and stays != flows.get('netIncome'):
+        if sold and fx_ok and stays != flows.get('netIncome'):
             rec['discontinued'] = sold
         if prior:
             rec['priorMcap'] = r(mcap, 0)   # null: no multiples

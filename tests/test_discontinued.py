@@ -24,3 +24,9 @@ def test_outside_owners_and_missing_profit():
     assert d.continuing(539.0, 1688.0, many) is None and d.continuing(539.0, 20.0, many) == 539.0
     assert d.continuing(None, 5.0, WHOLE) is None and d.continuing(301.0, 454.0, WHOLE) == -153.0
     assert d.continuing(10.0, 3.0, {}) == 7.0
+
+
+def test_yahoos_eps_can_confirm_the_part_of_the_listed_shares():
+    some = {'assets': 100.0, 'liabilities': 50.0, 'equity': 40.0}              # RDWR
+    assert d.continuing(13.8, -6.7, some, 20.5) == 20.5
+    assert d.continuing(13.8, -6.7, some, 13.8) is None and d.continuing(13.8, -6.7, some) is None

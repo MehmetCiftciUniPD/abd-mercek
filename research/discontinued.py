@@ -14,6 +14,8 @@ import listed_part
 ROW = 'Net Income Discontinuous Operations'
 LARGE = 0.10      # part of net income from which an amount that cannot be divided leaves the P/E blank
 
+CONFIRM = 0.10    # distance from Yahoo's EPS that still confirms it
+
 
 def periods(raw):
     out = {}
@@ -34,11 +36,14 @@ def of(rec, period=None):
     return round(sum((found.get('quarterly') or {}).get(q, 0) for q in qs), 1)
 
 
-def continuing(net, sold, bal):
+def continuing(net, sold, bal, implied=None):
     """Net income of the business that stays. None when it is unknown: the row counts outside owners' part too, so with
-    many of them (PAGP) a large amount cannot be divided; a small one is left in."""
+    many of them (PAGP) a large amount cannot be divided, unless Yahoo's EPS confirms the difference (RDWR, FORTY); a
+    small one is left in. implied: net income by Yahoo's trailing EPS (value of the shares / its P/E)."""
     if net is None or not sold:
         return net
     if (listed_part.minority(bal) or 0) >= listed_part.MIN_MINORITY:
+        if implied and abs((net - sold) / implied - 1) <= CONFIRM:
+            return round(net - sold, 1)
         return None if abs(sold) > LARGE * abs(net) else net
     return round(net - sold, 1)
