@@ -4,7 +4,8 @@ FIS shows a P/E of 3.7 because 2,214 of its 3,463 million came in one quarter fr
 page called the share cheap. What counts as one-off is a judgement, so the P/E stays on reported profit and the page
 says what is in it. Two signs, both from Yahoo's own rows:
 
-normal: "Normalized Income", profit without the items Yahoo classes as unusual, net of tax and of discontinued operations.
+normal: "Normalized Income", profit without the items Yahoo classes as unusual, net of tax and of discontinued operations,
+less what goes to preferred and participating shares: Yahoo's row is before it, the P/E's profit after it (EQPT, PURR).
 equity: "Earnings From Equity Interest Net Of Tax" when a single quarter holds most of it (Yahoo does not class it as
 unusual).
 
@@ -14,8 +15,16 @@ import listed_part
 
 NORMAL = 'Normalized Income'
 EQUITY = 'Earnings From Equity Interest Net Of Tax'
+TOTAL, COMMON = 'Net Income', 'Net Income Common Stockholders'
 LARGE = 0.25       # of continuing profit
 SPIKE = 4          # one quarter against the average size of the other three
+
+
+def _normal(rows):
+    value = rows.get(NORMAL)
+    if value is None or rows.get(TOTAL) is None or rows.get(COMMON) is None:
+        return value
+    return value - (rows[TOTAL] - rows[COMMON])
 
 
 def periods(raw):
@@ -24,7 +33,7 @@ def periods(raw):
         for p in sorted(raw.get(kind) or {}, reverse=True)[:n]:
             rows = raw[kind][p]
             if rows.get(NORMAL) is not None or rows.get(EQUITY):
-                out.setdefault(kind, {})[p] = [None if rows.get(k) is None else round(rows[k] / 1e6, 1) for k in (NORMAL, EQUITY)]
+                out.setdefault(kind, {})[p] = [None if v is None else round(v / 1e6, 1) for v in (_normal(rows), rows.get(EQUITY))]
     return out
 
 

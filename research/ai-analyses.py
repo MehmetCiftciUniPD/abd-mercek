@@ -94,7 +94,7 @@ def prompt(sym, m, f, p, sc, fx):
             lines.append(f"Not: F/K'daki kâr {fmt(one['profit'])} milyon USD; Yahoo'nun olağan dışı kalemler hariç kârı {fmt(one['normal'])} milyon USD"
                          + (f", bununla F/K {fmt(one['pe'])} olur." if num(one.get('pe')) else ' (zarar).'))
         if one.get('equity'):
-            lines.append(f"Not: F/K'daki {fmt(one['profit'])} milyon USD kârın {fmt(one['equity'][1])} milyonu tek çeyrekteki ({one['equity'][0]}) iştirak kazancıdır; tekrarlanmayabilir.")
+            lines.append(f"Not: F/K'daki {fmt(one['profit'])} milyon USD kârın içinde tek çeyrekte ({one['equity'][0]}) {fmt(abs(one['equity'][1]))} milyon USD iştirak {'zararı' if one['equity'][1] < 0 else 'kazancı'} var; tekrarlanmayabilir.")
         if num(sc.get('priorMcap')) or num(sc.get('listedMcap')):
             lines.append(f"Not: oranların payı {fmt(sc.get('priorMcap') or sc.get('listedMcap'), 0)} milyon USD'dir, tam piyasa değeri değil: "
                          + ('son bilançodan sonra çok hisse ihraç edildi, oranlar bilanço tarihindeki hisse sayısıyla hesaplandı.' if num(sc.get('priorMcap'))

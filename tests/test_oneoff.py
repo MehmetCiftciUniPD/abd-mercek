@@ -36,3 +36,8 @@ def test_one_quarters_equity_gain():
     assert o.signs(fis, 3463.0, BAL) == {'equity': ['2026-03-31', 2214.0]}
     even = rec([860.0, 773.0, 990.0, 798.0], (668.0, 547.0, 367.0, 414.0))                                  # SRE: every quarter
     assert o.signs(even, 3062.0, BAL) == {}
+
+
+def test_preferred_dividends_are_not_a_one_off():
+    raw = {'quarterly': {'2026-09-30': {o.NORMAL: 80e6, o.TOTAL: 75e6, o.COMMON: 38e6}}}                       # EQPT
+    assert o.periods(raw) == {'quarterly': {'2026-09-30': [43.0, None]}}
