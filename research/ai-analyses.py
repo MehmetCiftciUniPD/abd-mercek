@@ -95,6 +95,8 @@ def prompt(sym, m, f, p, sc, fx):
             lines.append(f"Not: özkaynağın {pct(sc['preferredShare'])} kadarı imtiyazlı hisselerindir; PD/DD ve ROE yalnızca adi hissedarların özkaynağıyla hesaplandı.")
         if num(sc.get('opEbitda')):
             lines.append(f"Not: tablodaki FAVÖK faaliyet dışı kazanç ve giderleri de içerir. FD/FAVÖK, net borç/FAVÖK, ROIC, kazanç getirisi ve faiz karşılama faaliyet kârıyla hesaplandı (faaliyet kârı + amortisman = {fmt(sc['opEbitda'])} milyon {f.get('currency') or 'USD'}).")
+        if num(sc.get('otherClaims')):
+            lines.append(f"Not: firma değeri, piyasa değeri ve net borca ek olarak imtiyazlı hisseleri ve bağlı şirketlerdeki dış ortakların payını da içerir ({fmt(sc['otherClaims'])} milyon USD).")
         one = sc.get('oneoff') or {}
         if num(one.get('normal')):
             lines.append(f"Not: F/K'daki kâr {fmt(one['profit'])} milyon USD; Yahoo'nun olağan dışı kalemler hariç kârı {fmt(one['normal'])} milyon USD"

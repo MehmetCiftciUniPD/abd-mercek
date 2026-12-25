@@ -102,7 +102,7 @@ def r(v, d=4):
 
 # Ratios of the companies with one of these marks changed until then (P/E, P/B, ROE; opEbitda: EV/EBITDA, ROIC and others).
 BASIS_MARKS = {**dict.fromkeys(('preferredShare', 'discontinued', 'listedMcap', 'priorMcap'), '2026-12-25T07:00:00+00:00'),
-               'opEbitda': '2026-12-25T13:30:00+00:00'}
+               'opEbitda': '2026-12-25T13:30:00+00:00', 'otherClaims': '2026-12-25T14:30:00+00:00'}
 
 
 def older_basis(rec, written):
@@ -146,7 +146,10 @@ def main():
                                                                                       book, [x for d, x in f.get('splits') or [] if d > period])
         if prior:
             mcap = prior['mcap']
-        ev = mcap + bal['debt'] - bal['cash'] if num(mcap) and num(bal.get('debt')) and num(bal.get('cash')) else None
+        # Others with a claim on the business whose whole EBITDA is counted: preferred shares, outside owners of subsidiaries.
+        claims = preferred.of(f, period) + (listed_part.outside_claim(info, bal, share_basis.count_at(f, period), p.get('close'),
+                                                                         bool(part) or sector == 'Real Estate') if num(mcap) else 0)
+        ev = mcap + bal['debt'] - bal['cash'] + claims if num(mcap) and num(bal.get('debt')) and num(bal.get('cash')) else None
         running = f['recurring']['cost'] if flows is t and (f.get('recurring') or {}).get('end') == t['end'] else 0
         ebit, ebitda = operating_profit(flows, running)
         tax_rate = ratio(flows.get('tax'), flows.get('pretax'))
@@ -182,6 +185,8 @@ def main():
                'shareholderYield': r(ratio(-(flows.get('dividends') or 0) - (flows.get('buybacks') or 0), paid)) if num(flows.get('dividends')) or num(flows.get('buybacks')) else None,
                'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': None if share_basis.eps_twice(f).get('annual') or {ps[0], ps[min(3, len(ps) - 1)]} & set(against.get('annual', [])) else cagr(f['annual'], 'eps'),
                'mcap': r(whole, 0), 'ev': r(ev, 0)}
+        if num(rec['evEbitda']) and claims > 0.02 * ev:
+            rec['otherClaims'] = r(claims, 0)   # said on the page
         if sold and fx_ok and stays != flows.get('netIncome'):
             rec['discontinued'] = sold
         signs = oneoff.signs(f, stays, bal, None if flows is t else ps[0], flows) if num(rec['pe']) else {}
@@ -250,7 +255,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@8', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@9', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')

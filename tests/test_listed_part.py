@@ -78,3 +78,16 @@ def test_newest_balance_sheet_with_annual_flows(monkeypatch):
     x = saved['companies']['X']
     assert (x['basis'], x['balance'], x['pb'], x['pe'], x['ev']) == ('FY 2025-12-31', '2026-09-30', 4.0, 100.0, 1040.0)
     assert (x['roe'], x['debtEquity']) == (0.1, 0.24)          # the year's own equity; debt and P/B from the newest sheet
+
+
+def test_outside_claim_in_enterprise_value():
+    import listed_part as lp
+    bal = {'assets': 100.0, 'liabilities': 60.0, 'equity': 30.0}                                       # 10 of outside owners
+    info = {'marketCap': 1060e6, 'currentPrice': 10.0}                                                  # 106 shares
+    assert lp.outside_claim(info, bal, 100.0, None, False) == 10.0                                       # FCX: an issue, not units
+    assert lp.outside_claim(info, bal, 105.4, None, True) == 4.0                                         # BXP: units of 6 are counted
+    assert lp.outside_claim(info, bal, 100.0, None, True) == 0                                           # IBKR: all counted
+    assert lp.outside_claim(info, bal, None, None, True) == 0 and lp.outside_claim({}, bal, 100.0, 9.0, True) == 0
+    assert lp.outside_claim(info, {**bal, 'equity': 41.0}, 100.0, None, False) == 0                      # negative
+    assert lp.outside_claim(info, {**bal, 'equity': None}, 100.0, None, False) == 0
+    assert lp.outside_claim(info, {'assets': 50.0, 'liabilities': 60.0, 'equity': -13.0}, 100.0, None, False) == 3.0   # HCA
