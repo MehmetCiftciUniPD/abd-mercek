@@ -10,6 +10,7 @@ import share_basis
 import shutil
 
 from common import DATA, ROOT, load
+from scorecard import older_basis
 
 OUT = ROOT / 'site' / 'dist'
 HEAD = ('<!doctype html><html lang="tr"><head><meta charset="utf-8">'
@@ -81,7 +82,7 @@ def build(u, extras, ai, opts, ins=None, inst=None):
                   'ratings': f.get('ratings'), 'exDividendDate': f.get('exDividendDate'), 'fetched': f.get('fetched'),
                   'price': p, 'weekly': hist['companies'].get(s), 'score': c, 'factors': x,
                   'news': (extras.get('news') or {}).get(s), 'trends': (extras.get('trends') or {}).get(s),
-                  'analysis': ai.get(s), 'risk': risk.get(s), 'options': opts.get(s), 'earnings': ea.get('events'),
+                  'analysis': {**ai[s], 'olderBasis': True} if s in ai and older_basis(c, ai[s]['generatedAt']) else ai.get(s), 'risk': risk.get(s), 'options': opts.get(s), 'earnings': ea.get('events'),
                   'insiders': [t for t in (ins or {}).get('tx', []) if t['s'] == s][:40] or None, 'insiderSum': isum or None,
                   'funds': fl, 'confidence': conf.get(s)}
         write(OUT / 'co' / f'{s}.json', detail)

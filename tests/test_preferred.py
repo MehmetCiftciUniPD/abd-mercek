@@ -15,3 +15,10 @@ def test_common_equity_of_the_same_period():
     assert p.common(rec, Q, 14502.0) == 9782.0
     assert p.common(rec, '2026-06-30', 14502.0) == 14502.0 and p.common(rec, '2025-12-31', 14502.0) == 14502.0
     assert p.common(rec, Q, None) is None and p.common({}, Q, 10.0) == 10.0
+
+
+def test_texts_written_before_the_correction():
+    from scorecard import older_basis
+    assert older_basis({'preferredShare': 0.3}, '2026-12-08T08:15:38+00:00')
+    assert not older_basis({'preferredShare': 0.3}, '2026-12-25T09:00:00+00:00')
+    assert not older_basis({'pb': 1.0}, '2026-12-08T08:15:38+00:00') and not older_basis(None, '2026-12-08T08:15:38+00:00')

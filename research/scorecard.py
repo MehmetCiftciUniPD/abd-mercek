@@ -86,6 +86,15 @@ def r(v, d=4):
     return round(v, d) if num(v) else None
 
 
+BASIS_FIXED = '2026-12-25T07:00:00+00:00'   # P/E, P/B and ROE of the companies with one of these marks changed until then
+BASIS_MARKS = ('preferredShare', 'discontinued', 'listedMcap', 'priorMcap')
+
+
+def older_basis(rec, written):
+    """Whether a text written at `written` (ISO, UTC) quotes ratios of this record that were computed another way."""
+    return bool(rec) and any(k in rec for k in BASIS_MARKS) and written < BASIS_FIXED
+
+
 def main():
     uni = {m['symbol']: m for m in load('universe.json')['members']}
     fund = load('fundamentals.json')['companies']

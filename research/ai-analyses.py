@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 
 import contract
 from common import DATA, envelope, load, num
+from scorecard import older_basis
 
 OUT = DATA / 'ai-analyses.json'
 API = 'https://openrouter.ai/api/v1/chat/completions'
@@ -163,14 +164,17 @@ def main():
         f = fund[s]
         return [max(f['annual']) if f['annual'] else None, (f.get('ttm') or {}).get('end')]
 
+    def older(s):   # its ratios have been corrected since
+        return s in done and older_basis(sc.get(s), done[s]['generatedAt'])
+
     def stale(s):
         d = done.get(s)
         if not d:
             return True
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(d['generatedAt'])).days
-        return d.get('periods') != stamp(s) or age > args.max_age
+        return d.get('periods') != stamp(s) or age > args.max_age or older(s)
     todo = sorted((s for s in fund if s in uni and fund[s].get('annual') and stale(s)),
-                  key=lambda s: (s in done, -((fund[s].get('info') or {}).get('marketCap') or 0)))
+                  key=lambda s: (s in done, not older(s), -((fund[s].get('info') or {}).get('marketCap') or 0)))
     made, start = 0, time.monotonic()
     for s in todo:
         if made >= args.limit:
