@@ -76,6 +76,17 @@ def cagr(annual, key, years=3):
     return round((a / b) ** (1 / years) - 1, 4)
 
 
+def operating_profit(flows):
+    """(EBIT, EBITDA) of the business itself: operating income, and operating income plus depreciation.
+
+    Yahoo's own EBIT and EBITDA rows also hold gains on investments, sales of assets and write-downs: Alphabet's EV/EBITDA
+    read 10.8 (18.7 by Yahoo's ratio), General Mills' 65.9 (9.0). Of 805 companies with all rows, 258 were more than 15%
+    from Yahoo's ratio with the EBITDA row and 158 are with this one (2026-12-25). Without the rows, Yahoo's figures."""
+    op, dep = flows.get('operating'), flows.get('depreciation')
+    ebit = op if num(op) else flows.get('ebit')
+    return ebit, round(op + dep, 1) if num(op) and num(dep) else flows.get('ebitda')
+
+
 def pct_ranks(values, higher_better=True):
     items = [(k, v) for k, v in values.items() if num(v)]
     items.sort(key=lambda x: x[1], reverse=not higher_better)
@@ -87,13 +98,14 @@ def r(v, d=4):
     return round(v, d) if num(v) else None
 
 
-BASIS_FIXED = '2026-12-25T07:00:00+00:00'   # P/E, P/B and ROE of the companies with one of these marks changed until then
-BASIS_MARKS = ('preferredShare', 'discontinued', 'listedMcap', 'priorMcap')
+# Ratios of the companies with one of these marks changed until then (P/E, P/B, ROE; opEbitda: EV/EBITDA, ROIC and others).
+BASIS_MARKS = {**dict.fromkeys(('preferredShare', 'discontinued', 'listedMcap', 'priorMcap'), '2026-12-25T07:00:00+00:00'),
+               'opEbitda': '2026-12-25T13:30:00+00:00'}
 
 
 def older_basis(rec, written):
     """Whether a text written at `written` (ISO, UTC) quotes ratios of this record that were computed another way."""
-    return bool(rec) and any(k in rec for k in BASIS_MARKS) and written < BASIS_FIXED
+    return bool(rec) and any(k in rec and written < day for k, day in BASIS_MARKS.items())
 
 
 def main():
@@ -133,7 +145,7 @@ def main():
         if prior:
             mcap = prior['mcap']
         ev = mcap + bal['debt'] - bal['cash'] if num(mcap) and num(bal.get('debt')) and num(bal.get('cash')) else None
-        ebit, ebitda = flows.get('ebit') or flows.get('operating'), flows.get('ebitda')
+        ebit, ebitda = operating_profit(flows)
         tax_rate = ratio(flows.get('tax'), flows.get('pretax'))
         tax_rate = min(max(tax_rate, 0), 0.35) if tax_rate is not None else 0.21
         invested = same['debt'] + same['equity'] - same['cash'] if all(num(same.get(k)) for k in ('debt', 'equity', 'cash')) else None
@@ -174,6 +186,8 @@ def main():
             rec['oneoff'] = {**signs, 'profit': stays, **({'pe': r(own / signs['normal'], 1)} if signs.get('normal', 0) > 0 else {})}
         if num(bal.get('equity')) and bal['equity'] > 0 and book < 0.99 * bal['equity']:
             rec['preferredShare'] = r(1 - book / bal['equity'])
+        if not fin and num(ebitda) and num(flows.get('ebitda')) and abs(ebitda - flows['ebitda']) > 0.1 * abs(flows['ebitda']):
+            rec['opEbitda'] = ebitda     # said on the page: the table shows Yahoo's row
         if prior:
             rec['priorMcap'] = r(mcap, 0)   # null: no multiples
         if part:
@@ -233,7 +247,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@7', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@8', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')
