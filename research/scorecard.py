@@ -15,6 +15,7 @@ Rules, as in the BIST project:
 """
 import discontinued
 import listed_part
+import oneoff
 import share_basis
 import statistics
 
@@ -152,6 +153,9 @@ def main():
                'mcap': r(whole, 0), 'ev': r(ev, 0)}
         if sold and fx_ok and stays != flows.get('netIncome'):
             rec['discontinued'] = sold
+        signs = oneoff.signs(f, stays, bal, None if flows is t else ps[0], flows) if num(rec['pe']) else {}
+        if signs:
+            rec['oneoff'] = {**signs, 'profit': stays, **({'pe': r(own / signs['normal'], 1)} if signs.get('normal', 0) > 0 else {})}
         if prior:
             rec['priorMcap'] = r(mcap, 0)   # null: no multiples
         if part:
@@ -211,7 +215,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@4', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@5', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')
