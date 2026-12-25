@@ -1,6 +1,6 @@
 // Offline shell: the page opens without a connection; data is always fetched
 // fresh first and falls back to the last copy only when offline.
-const CACHE = 'abd-mercek-v8';
+const CACHE = 'abd-mercek-v9';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './icon-192.png']))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(ks => Promise.all(ks.filter(k => k.startsWith('abd-mercek-') && k !== CACHE).map(k => caches.delete(k))))   // the BIST site shares this origin: only our own old copies

@@ -37,6 +37,7 @@ import pandas as pd
 import yfinance as yf
 
 from common import CACHE, clean, load, now_iso, save, envelope
+import discontinued
 import vintages
 
 ROWS = {
@@ -261,7 +262,7 @@ def normalize(sym, raw):
     ttm = trailing(quarterly)
     info = raw['info']
     rec = {'currency': info.get('financialCurrency') or info.get('currency'), 'annual': annual, 'quarterly': quarterly, 'ttm': ttm,
-           'fetched': raw['fetched']}
+           'fetched': raw['fetched'], 'discontinued': discontinued.periods(raw)}
     if aside:
         rec['_oprev'] = {kind: {p: v for p, v in periods_.items() if p in rec[kind]} for kind, periods_ in aside.items()}
     rec['info'] = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in info.items()

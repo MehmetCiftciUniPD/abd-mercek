@@ -86,6 +86,8 @@ def prompt(sym, m, f, p, sc, fx):
             ('3 yıllık hasılat büyümesi (yıllık)', pct(sc.get('revCagr3'))),
             ('Sektör medyanına göre F/K', pct(sc.get('peVsSector')))]))
         lines.append(f"S&P 500 içinde yüzdelik sıra (0-100): değer {sc.get('value')}, kalite {sc.get('quality')}, momentum {sc.get('momentum')}, düşük oynaklık {sc.get('lowVol')}")
+        if num(sc.get('discontinued')):
+            lines.append(f"Not: net kârın {fmt(sc['discontinued'])} milyonu durdurulan (satılan) faaliyetlerden; F/K sürdürülen faaliyetlerin kârıyla hesaplandı.")
         if num(sc.get('priorMcap')) or num(sc.get('listedMcap')):
             lines.append(f"Not: oranların payı {fmt(sc.get('priorMcap') or sc.get('listedMcap'), 0)} milyon USD'dir, tam piyasa değeri değil: "
                          + ('son bilançodan sonra çok hisse ihraç edildi, oranlar bilanço tarihindeki hisse sayısıyla hesaplandı.' if num(sc.get('priorMcap'))

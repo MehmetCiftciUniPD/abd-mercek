@@ -1015,6 +1015,7 @@ const PANELS = {
     el.replaceChildren(
       h('p', { class: 'note', text: `Dayanak: ${sc.basis || '—'}${sc.balance && !String(sc.basis).endsWith(sc.balance) ? ', bilanço ' + sc.balance : ''}. Sağ sütun sektör medyanı (${sec(d.m.sector)}).` }),
       isNum(sc.listedMcap) ? h('p', { class: 'note', text: `Halka açık hisseler bu işin yalnızca bir kısmına sahip; kalanı dış ortakların. Net kâr ve özkaynak hissedarların payı olduğundan F/K ve PD/DD, halka açık hisselerin değeriyle (${fmoney(sc.listedMcap)} $) hesaplanır; piyasa değeri (${fmoney(sc.mcap)} $) işin tamamıdır. Bu payı güvenle ayıramadığımız oran boş kalır.` }) : null,
+      isNum(sc.discontinued) ? h('p', { class: 'note', text: `Net kârın içinde satılan ya da satılmakta olan işlerden gelen ${fmoney(sc.discontinued)} $ ${sc.discontinued < 0 ? 'zarar' : 'kâr'} var (durdurulan faaliyetler). F/K bunu saymaz, kalan işin kârıyla hesaplanır; kalan iş zarardaysa ya da kazancın hissedarlara düşen kısmı bilinmiyorsa boş kalır.` }) : null,
       'priorMcap' in sc ? h('p', { class: 'note', text: 'Son bilançodan sonra çok sayıda yeni hisse çıktı (birleşme ya da hisse satışı); bilançoda henüz yok. ' + (isNum(sc.priorMcap)
         ? `Eski bilançoyla yeni hisseler karışmasın diye oranlar, bilanço tarihindeki hisselerin bugünkü değeriyle (${fmoney(sc.priorMcap)} $) hesaplanır; piyasa değeri (${fmoney(sc.mcap)} $) bütün hisseleri kapsar. Yeni bilanço gelince fark kapanır.`
         : 'Eski ve yeni hisse sayısı güvenle karşılaştırılamadığı için oranlar boş bırakıldı.') }) : null,
