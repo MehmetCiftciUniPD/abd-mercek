@@ -76,13 +76,15 @@ def cagr(annual, key, years=3):
     return round((a / b) ** (1 / years) - 1, 4)
 
 
-def operating_profit(flows):
+def operating_profit(flows, cost=0):
     """(EBIT, EBITDA) of the business itself: operating income, and operating income plus depreciation.
 
     Yahoo's own EBIT and EBITDA rows also hold gains on investments, sales of assets and write-downs: Alphabet's EV/EBITDA
     read 10.8 (18.7 by Yahoo's ratio), General Mills' 65.9 (9.0). Of 805 companies with all rows, 258 were more than 15%
-    from Yahoo's ratio with the EBITDA row and 158 are with this one (2026-12-25). Without the rows, Yahoo's figures."""
+    from Yahoo's ratio with the EBITDA row and 158 are with this one (2026-12-25). Without the rows, Yahoo's figures.
+    cost: charges Yahoo leaves out although they come back every quarter (oneoff.recurring; TRUP)."""
     op, dep = flows.get('operating'), flows.get('depreciation')
+    op = round(op - cost, 1) if num(op) else op
     ebit = op if num(op) else flows.get('ebit')
     return ebit, round(op + dep, 1) if num(op) and num(dep) else flows.get('ebitda')
 
@@ -145,7 +147,8 @@ def main():
         if prior:
             mcap = prior['mcap']
         ev = mcap + bal['debt'] - bal['cash'] if num(mcap) and num(bal.get('debt')) and num(bal.get('cash')) else None
-        ebit, ebitda = operating_profit(flows)
+        running = f['recurring']['cost'] if flows is t and (f.get('recurring') or {}).get('end') == t['end'] else 0
+        ebit, ebitda = operating_profit(flows, running)
         tax_rate = ratio(flows.get('tax'), flows.get('pretax'))
         tax_rate = min(max(tax_rate, 0), 0.35) if tax_rate is not None else 0.21
         invested = same['debt'] + same['equity'] - same['cash'] if all(num(same.get(k)) for k in ('debt', 'equity', 'cash')) else None
@@ -186,7 +189,7 @@ def main():
             rec['oneoff'] = {**signs, 'profit': stays, **({'pe': r(own / signs['normal'], 1)} if signs.get('normal', 0) > 0 else {})}
         if num(bal.get('equity')) and bal['equity'] > 0 and book < 0.99 * bal['equity']:
             rec['preferredShare'] = r(1 - book / bal['equity'])
-        if not fin and num(ebitda) and num(flows.get('ebitda')) and abs(ebitda - flows['ebitda']) > 0.1 * abs(flows['ebitda']):
+        if not fin and num(ebitda) and any(num(a) and num(b) and abs(a - b) > 0.1 * abs(b) for a, b in ((ebitda, flows.get('ebitda')), (ebit, flows.get('ebit')))):
             rec['opEbitda'] = ebitda     # said on the page: the table shows Yahoo's row
         if prior:
             rec['priorMcap'] = r(mcap, 0)   # null: no multiples

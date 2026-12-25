@@ -37,6 +37,26 @@ def periods(raw):
     return out
 
 
+OPERATING, REPORTED = 'Operating Income', 'Total Operating Income As Reported'
+
+
+def recurring(raw):
+    """{'end': latest quarter, 'cost': millions} for charges Yahoo leaves out of operating income in every quarter.
+
+    Yahoo's operating income is before what it calls special charges. TRUP has 23 to 24 million of them in each of the last
+    four quarters, so they are a running cost and 122 million of operating income is really 28. Counted when all four
+    gaps are above zero, the smallest is half the largest or more, and together they are 10% of operating income."""
+    quarters = raw.get('quarterly') or {}
+    last = sorted(quarters, reverse=True)[:4]
+    pairs = [(quarters[p].get(OPERATING), quarters[p].get(REPORTED)) for p in last]
+    if len(pairs) < 4 or any(None in x for x in pairs):
+        return None
+    gaps = [a - b for a, b in pairs]
+    if min(gaps) <= 0 or min(gaps) < 0.5 * max(gaps) or sum(gaps) < 0.1 * abs(sum(a for a, _ in pairs)):
+        return None
+    return {'end': last[0], 'cost': round(sum(gaps) / 1e6, 1)}
+
+
 def signs(rec, stays, bal, period=None, flows=None):
     """{'normal': profit without unusual items, 'equity': [quarter, amount]} with the signs that are large; {} for none.
 

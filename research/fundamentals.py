@@ -272,6 +272,9 @@ def normalize(sym, raw):
     fixed = {kind: [p for p in ps if p in rec[kind]] for kind, ps in fixed.items()}
     if any(fixed.values()):
         rec['commonFixed'] = fixed
+    running = oneoff.recurring(raw)
+    if running:
+        rec['recurring'] = running
     if zeros:
         rec['_zeros'] = zeros
     if aside:
