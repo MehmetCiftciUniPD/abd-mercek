@@ -16,6 +16,7 @@ Rules, as in the BIST project:
 import discontinued
 import listed_part
 import oneoff
+import preferred
 import share_basis
 import statistics
 
@@ -105,6 +106,9 @@ def main():
         period = t['end'] if num(t.get('assets')) else max(q for q in sheets if q >= ps[0])
         bal = t if num(t.get('assets')) else sheets[period]
         same = bal if flows is t else a0   # returns: a year's profit over that year's capital, not over a later, larger one
+        # P/B and ROE are the common shareholders' (preferred.py); debt ratios and ROIC keep total equity.
+        book = preferred.common(f, period, bal.get('equity'))
+        book_same = preferred.common(f, period if flows is t else ps[0], same.get('equity'))
         basis = 'TTM ' + t['end'] if flows is t else 'FY ' + ps[0]
         fx_ok = (f.get('currency') or 'USD') == 'USD'
         mcap = info.get('marketCap') / 1e6 if num(info.get('marketCap')) and fx_ok else None
@@ -113,7 +117,7 @@ def main():
         whole = mcap   # shown on the page; the multiples below may need another base (listed_part.py)
         part = listed_part.listed(info, bal, flows, share_basis.newest_count(f), p.get('close')) if num(mcap) else None
         prior = None if part or not num(mcap) else listed_part.before_issue(info, share_basis.count_at(f, period), bal.get('shares'), p.get('close'),
-                                                                                      bal.get('equity'), [x for d, x in f.get('splits') or [] if d > period])
+                                                                                      book, [x for d, x in f.get('splits') or [] if d > period])
         if prior:
             mcap = prior['mcap']
         ev = mcap + bal['debt'] - bal['cash'] if num(mcap) and num(bal.get('debt')) and num(bal.get('cash')) else None
@@ -132,7 +136,7 @@ def main():
                'grossMargin': r(ratio(flows.get('grossProfit'), flows.get('revenue'))),
                'opMargin': r(ratio(flows.get('operating'), flows.get('revenue'))),
                'netMargin': r(ratio(flows.get('netIncome'), flows.get('revenue'))),
-               'roe': r(ratio(flows.get('netIncome'), same.get('equity'))),
+               'roe': r(ratio(flows.get('netIncome'), book_same)),
                'roa': r(ratio(flows.get('netIncome'), same.get('assets'))),
                'roic': None if fin or not num(ebit) or not num(invested) or invested <= 0 else r(ebit * (1 - tax_rate) / invested),
                'debtEquity': r(ratio(bal.get('debt'), bal.get('equity')), 2),
@@ -142,7 +146,7 @@ def main():
                'accruals': r(ratio((flows['netIncome'] - flows['ocf']) if num(flows.get('netIncome')) and num(flows.get('ocf')) else None, same.get('assets'))),
                'fcfMargin': r(ratio(flows.get('fcf'), flows.get('revenue'))),
                'pe': r(ratio(own, stays), 1) if num(stays) and stays > 0 and (not part or part['eps']) else None,
-               'pb': r(ratio(own, bal.get('equity')), 2) if not part or part['book'] else None,
+               'pb': r(ratio(own, book), 2) if not part or part['book'] else None,
                'ps': r(ratio(mcap, flows.get('revenue')), 2),
                'evEbitda': None if fin or not num(ev) or not num(ebitda) or ebitda <= 0 else r(ev / ebitda, 1),
                'earningsYield': None if fin or not num(ev) or ev <= 0 or not num(ebit) else r(ebit / ev),
@@ -156,6 +160,8 @@ def main():
         signs = oneoff.signs(f, stays, bal, None if flows is t else ps[0], flows) if num(rec['pe']) else {}
         if signs:
             rec['oneoff'] = {**signs, 'profit': stays, **({'pe': r(own / signs['normal'], 1)} if signs.get('normal', 0) > 0 else {})}
+        if num(bal.get('equity')) and bal['equity'] > 0 and book < 0.99 * bal['equity']:
+            rec['preferredShare'] = r(1 - book / bal['equity'])
         if prior:
             rec['priorMcap'] = r(mcap, 0)   # null: no multiples
         if part:
@@ -215,7 +221,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@5', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@6', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')

@@ -89,6 +89,8 @@ def prompt(sym, m, f, p, sc, fx):
         if num(sc.get('discontinued')):
             lines.append(f"Not: net kârın içinde durdurulan (satılan) faaliyetlerden {fmt(abs(sc['discontinued']))} milyon USD {'zarar' if sc['discontinued'] < 0 else 'kâr'} var; "
                          + ('F/K sürdürülen faaliyetlerin kârıyla hesaplandı.' if num(sc.get('pe')) else 'sürdürülen faaliyetlerin kârından F/K hesaplanamadığı için F/K eksik.'))
+        if num(sc.get('preferredShare')):
+            lines.append(f"Not: özkaynağın {pct(sc['preferredShare'])} kadarı imtiyazlı hisselerindir; PD/DD ve ROE yalnızca adi hissedarların özkaynağıyla hesaplandı.")
         one = sc.get('oneoff') or {}
         if num(one.get('normal')):
             lines.append(f"Not: F/K'daki kâr {fmt(one['profit'])} milyon USD; Yahoo'nun olağan dışı kalemler hariç kârı {fmt(one['normal'])} milyon USD"
