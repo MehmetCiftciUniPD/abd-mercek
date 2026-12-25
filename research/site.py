@@ -5,6 +5,7 @@ data.json (the register and market overview), co/<SYMBOL>.json (one file per
 company, fetched when its file is opened), macro.json and factors.json next
 to it. Nothing here needs a key or a server.
 """
+import common_profit
 import json
 import share_basis
 import shutil
@@ -78,6 +79,7 @@ def build(u, extras, ai, opts, ins=None, inst=None):
         detail = {'s': s, 'u': u, 'm': m, 'summary': f.get('summary'), 'currency': f.get('currency'), 'info': info,
                   'annual': f.get('annual'), 'quarterly': f.get('quarterly'), 'ttm': f.get('ttm'), 'held': f.get('held'), 'basis': f.get('basis'),
                   'sharesNow': share_basis.aligned(f) or None, 'epsTwice': share_basis.eps_twice(f) or None,
+                  'epsAgainst': common_profit.eps_against(f) or None, 'commonFixed': f.get('commonFixed'),
                   'nextEarnings': f.get('nextEarnings'), 'epsEstimate': f.get('epsEstimate'), 'revenueEstimate': f.get('revenueEstimate'),
                   'ratings': f.get('ratings'), 'exDividendDate': f.get('exDividendDate'), 'fetched': f.get('fetched'),
                   'price': p, 'weekly': hist['companies'].get(s), 'score': c, 'factors': x,

@@ -17,6 +17,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
+import common_profit
 import contract
 from common import DATA, envelope, load, num
 from scorecard import older_basis
@@ -109,8 +110,10 @@ def prompt(sym, m, f, p, sc, fx):
                      + ', '.join(f"{k}={fx.get(k)} (t={fx.get(k + 'T')})" for k in ('Mkt-RF', 'SMB', 'HML', 'RMW', 'CMA', 'Mom')))
     lines += ['', 'Mali tablolar (milyon ' + cur + '):']
     blocks = [(f'Mali yıl sonu {p_}', f['annual'][p_]) for p_ in sorted(f['annual'], reverse=True)[:4]]
+    against = common_profit.eps_against(f).get('annual', [])   # an EPS that contradicts its period's loss
+    blocks = [(title, {**row, 'eps': None} if title[-10:] in against else row) for title, row in blocks]
     if f.get('ttm'):
-        blocks.insert(0, (f"TTM, son çeyrek sonu {f['ttm']['end']}", f['ttm']))
+        blocks.insert(0, (f"TTM, son çeyrek sonu {f['ttm']['end']}", {**f['ttm'], 'eps': None} if common_profit.ttm_eps_wrong(f) else f['ttm']))
     for title, row in blocks:
         parts = [f'{n}={fmt(row.get(k), 2 if k == "eps" else 1)}' for k, n in FIELDS if row.get(k) is not None]
         lines += ['', f'[{title}]', '; '.join(parts)]

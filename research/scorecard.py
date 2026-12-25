@@ -13,6 +13,7 @@ Rules, as in the BIST project:
   gross margin, F-Score, low accruals), momentum (12-1 month return),
   low volatility. The composite is their average when all four exist.
 """
+import common_profit
 import discontinued
 import listed_part
 import oneoff
@@ -123,8 +124,10 @@ def main():
         mcap = info.get('marketCap') / 1e6 if num(info.get('marketCap')) and fx_ok else None
         sector = m['sector']
         fin = sector in FIN
+        against = common_profit.eps_against(f)   # EPS that contradicts its period's loss
+        wrong_eps = common_profit.ttm_eps_wrong(f) if flows is t else ps[0] in against.get('annual', [])
         whole = mcap   # shown on the page; the multiples below may need another base (listed_part.py)
-        part = listed_part.listed(info, bal, flows, share_basis.newest_count(f), p.get('close')) if num(mcap) else None
+        part = listed_part.listed(info, bal, {**flows, 'eps': None} if wrong_eps else flows, share_basis.newest_count(f), p.get('close')) if num(mcap) else None
         prior = None if part or not num(mcap) else listed_part.before_issue(info, share_basis.count_at(f, period), bal.get('shares'), p.get('close'),
                                                                                       book, [x for d, x in f.get('splits') or [] if d > period])
         if prior:
@@ -162,7 +165,7 @@ def main():
                'fcfYield': r(ratio(flows.get('fcf'), mcap)) if not fin else None,
                'divYield': r(ratio(-flows['dividends'] if num(flows.get('dividends')) else None, paid)),
                'shareholderYield': r(ratio(-(flows.get('dividends') or 0) - (flows.get('buybacks') or 0), paid)) if num(flows.get('dividends')) or num(flows.get('buybacks')) else None,
-               'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': None if share_basis.eps_twice(f).get('annual') else cagr(f['annual'], 'eps'),
+               'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': None if share_basis.eps_twice(f).get('annual') or {ps[0], ps[min(3, len(ps) - 1)]} & set(against.get('annual', [])) else cagr(f['annual'], 'eps'),
                'mcap': r(whole, 0), 'ev': r(ev, 0)}
         if sold and fx_ok and stays != flows.get('netIncome'):
             rec['discontinued'] = sold
@@ -230,7 +233,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@6', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@7', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')

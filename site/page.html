@@ -977,8 +977,13 @@ const PANELS = {
       const anyConv = cols.some(c => converted(c[2], 'sharesOut') !== undefined);
       // EPS that Yahoo divided by a split twice (share_basis.eps_twice): not shown as a figure.
       const twice = d.epsTwice || {};
-      const badEps = (p, k) => k === 'eps' && (p === 'TTM' ? lastQ.some(q => (twice.quarterly || []).includes(q)) : (twice[mode] || []).includes(p));
-      const anyBad = cols.some(c => isNum(c[1].eps) && badEps(c[2], 'eps'));
+      const has = (list, p) => p === 'TTM' ? lastQ.some(q => (list.quarterly || []).includes(q)) : (list[mode] || []).includes(p);
+      // EPS above zero in a period with a loss (common_profit.eps_against): not shown either.
+      const against = d.epsAgainst || {};
+      const badEps = (p, k) => k === 'eps' && (has(twice, p) || has(against, p));
+      const anyTwice = cols.some(c => isNum(c[1].eps) && has(twice, c[2])), anyAgainst = cols.some(c => isNum(c[1].eps) && has(against, c[2]));
+      // Net income of the common shareholders put right where Yahoo took their own dividends off it (common_profit.repair).
+      const isFixed = (p, k) => k === 'netIncome' && has(d.commonFixed || {}, p), anyFixed = cols.some(c => isFixed(c[2], 'netIncome'));
       const chartBox = h('div');
       const ordered = cols.slice().reverse().filter(c => c[0] !== 'TTM');
       el.replaceChildren(
@@ -991,13 +996,15 @@ const PANELS = {
             const kept = isNum(c[1][k]) && heldDay(c[2], k), op = isNum(c[1][k]) && fromOp(c[2], k), conv = converted(c[2], k);
             if (isNum(c[1][k]) && badEps(c[2], k)) return h('td', { class: 'num', title: `Yahoo'nun rakamı: ${fnum(c[1][k], dg ?? 0)}`, text: '— §' });
             if (conv !== undefined) return h('td', { class: 'num', title: `Yahoo'nun rakamı: ${fnum(c[1][k], dg ?? 0)} (bölünmeden önceki sayı)`, text: fnum(conv, dg ?? 0) + ' ‡' });
-            return h('td', { class: 'num ' + (isNum(c[1][k]) && c[1][k] < 0 ? 'neg' : ''), title: kept ? `${fdate(kept)} tarihinde alınan değer` : op ? 'Faaliyet hasılatı satırından' : null, text: fnum(c[1][k], dg ?? 0) + (kept ? ' *' : '') + (op ? ' †' : '') });
+            return h('td', { class: 'num ' + (isNum(c[1][k]) && c[1][k] < 0 ? 'neg' : ''), title: kept ? `${fdate(kept)} tarihinde alınan değer` : op ? 'Faaliyet hasılatı satırından' : null, text: fnum(c[1][k], dg ?? 0) + (kept ? ' *' : '') + (op ? ' †' : '') + (isFixed(c[2], k) ? ' ¶' : '') });
           }))))
         )),
         h('p', { class: 'note', text: `Kaynak: Yahoo Finance mali tabloları; ${fdate(d.fetched)} tarihinde alındı. TTM, son dört çeyrek eksiksizse hesaplanır.` }),
         anyHeld ? h('p', { class: 'note', text: '* Yahoo 5 Aralık 2026\'dan beri toplam hasılatı, HBK\'yi ve seyreltilmiş hisse sayısını vermiyor; yıldızlı değerler aynı dönem için daha önce alınan rakamdır (tarih, hücrenin üzerine gelince görünür). Yeni dönemlerde HBK ve hisse sayısı boş kalır.' }) : null,
         anyOp ? h('p', { class: 'note', text: '† Hasılat, Yahoo\'nun faaliyet hasılatı satırından; bu şirkette o satır önceki dönemlerin toplam hasılatıyla birebir tuttu.' }) : null,
-        anyBad ? h('p', { class: 'note', text: '§ Yahoo bu dönemde hisse bölünmesini hisse başı kâra iki kez uygulamış görünüyor; rakam gerçeğin katı olduğu için gösterilmiyor. Şirketin açıkladığı hisse başı kâr, varsa Bilançolar sekmesindedir.' }) : null,
+        anyFixed ? h('p', { class: 'note', text: '¶ Yahoo bu dönemde adi hisselere ödenen temettüyü de net kârdan düşmüş; kendi hisse başı kârıyla çelişiyor. Burada net kârdan yalnızca imtiyazlı hisse temettüsü çıkarıldı.' }) : null,
+        anyAgainst ? h('p', { class: 'note', text: '§ Bir çeyrekte ya da yılda net zarar varken Yahoo hisse başı kârı artı veriyor; ikisi birlikte doğru olamayacağı için o dönemin (ve onu içeren TTM\'nin) hisse başı kârı gösterilmiyor.' }) : null,
+        anyTwice ? h('p', { class: 'note', text: '§ Yahoo bu dönemde hisse bölünmesini hisse başı kâra iki kez uygulamış görünüyor; rakam gerçeğin katı olduğu için gösterilmiyor. Şirketin açıkladığı hisse başı kâr, varsa Bilançolar sekmesindedir.' }) : null,
         anyConv ? h('p', { class: 'note', text: '‡ Hisse bölünmesinden önceki bilanço sayısı, bugünkü hisse sayısı ölçeğine çevrildi; ölçeği anlaşılamayan boş bırakılır. Yahoo\'nun verdiği rakam, hücrenin üzerine gelince görünür.' }) : null);
       barChart(chartBox, ordered.map(c => c[0].replace('MY ', '')), [
         { name: 'Hasılat', color: '--s1', v: ordered.map(c => c[1].revenue) },

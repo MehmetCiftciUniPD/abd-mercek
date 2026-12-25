@@ -37,6 +37,7 @@ import pandas as pd
 import yfinance as yf
 
 from common import CACHE, clean, load, now_iso, save, envelope
+import common_profit
 import discontinued
 import oneoff
 import preferred
@@ -243,6 +244,7 @@ def operating_revenue(rec, entry):
 
 def normalize(sym, raw):
     financial = (raw.get('info') or {}).get('sector') == FINANCIAL
+    raw, fixed = common_profit.repair(raw)
 
     aside = {}
 
@@ -266,6 +268,9 @@ def normalize(sym, raw):
     rec = {'currency': info.get('financialCurrency') or info.get('currency'), 'annual': annual, 'quarterly': quarterly, 'ttm': ttm,
            'fetched': raw['fetched'], 'discontinued': discontinued.periods(raw), 'oneoff': oneoff.periods(raw),
            'preferred': preferred.periods(raw)}
+    fixed = {kind: [p for p in ps if p in rec[kind]] for kind, ps in fixed.items()}
+    if any(fixed.values()):
+        rec['commonFixed'] = fixed
     if aside:
         rec['_oprev'] = {kind: {p: v for p, v in periods_.items() if p in rec[kind]} for kind, periods_ in aside.items()}
     rec['info'] = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in info.items()
