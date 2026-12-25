@@ -1,10 +1,14 @@
-"""Rows of Yahoo's income statement that contradict each other: two known faults, both checked inside one period.
+"""Rows of Yahoo's income statement that contradict each other: known faults, each checked inside one period.
 
 repair: Yahoo takes "Otherunder Preferred Stock Dividend" off the profit of the common shareholders. For ARES that row
 holds the dividends paid to the common shares themselves (the two-class EPS calculation), so 527 million of net income
 became a loss of 602 million while EPS stayed at +1.71. "Average Dilution Earnings" adds the amount back in the same
 period. Then net income less the real preferred dividends is used, and the record lists the period under `commonFixed`.
 The real participating shares of others (SKWD, TPG: under half of net income) and negative adjustments (CARG) stay.
+
+zeros / fill_zeros: the same row can hold the whole net income, which leaves 0 (CENX, 2026-06-30: 249.3 million in the
+company's report). Only the period's EPS shows it, and that comes from the version store: 249.3 / 2.39 is the diluted
+share count. Without such an EPS the 0 stays (TKO 2022, before the merger: EPS 0).
 
 eps_against: a loss with a positive EPS. Yahoo fills some fourth quarters with the year less nine months of figures on
 another share count (DMRA: -201 million and +2.90). Dilution cannot turn a loss into a gain, so such an EPS is not
@@ -37,6 +41,36 @@ def repair(raw):
                 fixed.setdefault(kind, []).append(p)
         out[kind] = block
     return out, {k: sorted(v) for k, v in fixed.items()}
+
+
+def zeros(raw):
+    """{kind: {period: net income less preferred dividends, millions}} where Yahoo leaves nothing to the common shares."""
+    out = {}
+    for kind in KINDS:
+        for p, rows in (raw.get(kind) or {}).items():
+            net, other = rows.get(NET), rows.get(OTHER)
+            if rows.get(COMMON) == 0 and net and net > 0 and other and other >= 0.99 * net:
+                out.setdefault(kind, {})[p] = round((net - (rows.get(PREFERRED) or 0)) / 1e6, 1)
+    return out
+
+
+def fill_zeros(rec, found):
+    """Put the `zeros` that EPS and diluted shares confirm into the record; True when something changed."""
+    changed = False
+    for kind, periods in (found or {}).items():
+        for p, value in periods.items():
+            row = (rec.get(kind) or {}).get(p) or {}
+            eps, shares = row.get('eps'), row.get('shares')
+            if row.get('netIncome') != 0 or not eps or eps <= 0 or not shares or abs(value / eps / shares - 1) > 0.05:
+                continue
+            row['netIncome'] = value
+            marks = rec.setdefault('commonFixed', {})
+            marks[kind] = sorted({*marks.get(kind, []), p})
+            normal = ((rec.get('oneoff') or {}).get(kind) or {}).get(p)
+            if normal and normal[0] is not None:       # oneoff.py had taken the same amount off
+                normal[0] = round(normal[0] + value, 1)
+            changed = True
+    return changed
 
 
 def eps_against(rec):

@@ -33,3 +33,15 @@ def test_a_loss_has_no_positive_eps():
            'annual': {'2025-12-31': {'netIncome': -5.0, 'eps': None}}}
     assert c.eps_against(rec) == {'quarterly': ['2025-12-31']} and c.ttm_eps_wrong(rec)
     assert not c.ttm_eps_wrong({'quarterly': {**{f'2026-0{k}-01': {'netIncome': 1.0, 'eps': 1.0} for k in range(1, 5)}, '2025-01-01': {'netIncome': -1.0, 'eps': 1.0}}})
+
+
+def test_a_zero_that_eps_disproves():
+    raw = {'quarterly': {'2026-06-30': rows(249.3e6, 0.0, 249.3e6, None, 0.0)}}                               # CENX
+    found = c.zeros(raw)
+    assert found == {'quarterly': {'2026-06-30': 249.3}}
+    rec = {'quarterly': {'2026-06-30': {'netIncome': 0.0, 'eps': 2.39, 'shares': 104.8}}, 'oneoff': {'quarterly': {'2026-06-30': [-100.0, None]}}}
+    assert c.fill_zeros(rec, found) and rec['quarterly']['2026-06-30']['netIncome'] == 249.3
+    assert rec['commonFixed'] == {'quarterly': ['2026-06-30']} and rec['oneoff']['quarterly']['2026-06-30'][0] == 149.3
+    for eps in (0.0, None, 0.4):                                                                                # TKO 2022, unknown, other size
+        rec = {'quarterly': {'2026-06-30': {'netIncome': 0.0, 'eps': eps, 'shares': 104.8}}}
+        assert not c.fill_zeros(rec, found) and 'commonFixed' not in rec

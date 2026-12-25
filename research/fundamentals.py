@@ -245,6 +245,7 @@ def operating_revenue(rec, entry):
 def normalize(sym, raw):
     financial = (raw.get('info') or {}).get('sector') == FINANCIAL
     raw, fixed = common_profit.repair(raw)
+    zeros = common_profit.zeros(raw)
 
     aside = {}
 
@@ -271,6 +272,8 @@ def normalize(sym, raw):
     fixed = {kind: [p for p in ps if p in rec[kind]] for kind, ps in fixed.items()}
     if any(fixed.values()):
         rec['commonFixed'] = fixed
+    if zeros:
+        rec['_zeros'] = zeros
     if aside:
         rec['_oprev'] = {kind: {p: v for p, v in periods_.items() if p in rec[kind]} for kind, periods_ in aside.items()}
     rec['info'] = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in info.items()
@@ -370,6 +373,8 @@ def main():
         keep_splits(rec, prev.get(code))
         if store is not None:
             hold(rec, store.get(code))
+        if common_profit.fill_zeros(rec, rec.pop('_zeros', None)):    # after hold(): needs the period's EPS
+            rec['ttm'] = trailing(rec.get('quarterly') or {})
         rec.pop('_oprev', None)   # unchecked without the store: revenue stays null
     save('fundamentals.json', {**envelope(as_of=now_iso()[:10], sources=['Yahoo Finance (yfinance) mali tablolar ve şirket bilgisi'],
                                          coverage={'companies': len(out), 'gaps': len(gaps)}, methodology=METHOD, validation='partial' if gaps else 'passed',
