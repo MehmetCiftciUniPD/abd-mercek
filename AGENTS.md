@@ -49,7 +49,7 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
 - Bilançodan sonra ihraç (KMB, SWKS birleşmeleri): piyasa değeri yeni hisseleri sayar, eski bilanço saymaz. Bütün çarpanlar bilanço tarihindeki
   hisse sayısı × bugünkü fiyatla hesaplanır (`listed_part.before_issue`, `priorMcap`; `null` ise çarpan yok). `mcap` tam değerdir.
 - Durdurulan faaliyetler: satılan işin kârı (KMB) net kârdadır; F/K `discontinued.py` ile sürdürülen kısımdan hesaplanır. Yalnızca Yahoo'nun açık
-  satırı kullanılır, farktan türetilmez. Tablolardaki net kâr ve ROE değişmez.
+  satırı kullanılır, farktan türetilmez. Tablolardaki net kâr ve ROE değişmez; sayfa kalan işin ROE'sini notta yazar (`roeContinuing`).
 - İmtiyazlı hisse: piyasa değeri ve net kâr adi hissedarlarındır, bilançodaki özkaynak imtiyazlıları da içerir. PD/DD ve ROE `preferred.py` ile
   adi özkaynaktan hesaplanır; borç/özkaynak, ROIC ve tablolar toplam özkaynakla kalır.
 - Yahoo'nun çelişen satırları: `common_profit.py` adi hisse temettüsü düşülmüş (ARES) ya da sıfırlanmış (CENX) net kârı düzeltir ve dönemi `commonFixed` ile işaretler (¶);

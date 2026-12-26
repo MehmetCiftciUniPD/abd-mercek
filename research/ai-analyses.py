@@ -89,8 +89,9 @@ def prompt(sym, m, f, p, sc, fx):
             ('Sektör medyanına göre F/K', pct(sc.get('peVsSector')))]))
         lines.append(f"S&P 500 içinde yüzdelik sıra (0-100): değer {sc.get('value')}, kalite {sc.get('quality')}, momentum {sc.get('momentum')}, düşük oynaklık {sc.get('lowVol')}")
         if num(sc.get('discontinued')):
-            lines.append(f"Not: net kârın içinde durdurulan (satılan) faaliyetlerden {fmt(abs(sc['discontinued']))} milyon USD {'zarar' if sc['discontinued'] < 0 else 'kâr'} var; "
-                         + ('F/K sürdürülen faaliyetlerin kârıyla hesaplandı.' if num(sc.get('pe')) else 'sürdürülen faaliyetlerin kârından F/K hesaplanamadığı için F/K eksik.'))
+            lines.append(f"Not: net sonucun içinde durdurulan (satılan) faaliyetlerden {fmt(abs(sc['discontinued']))} milyon USD {'zarar' if sc['discontinued'] < 0 else 'kâr'} var; "
+                         + ('F/K sürdürülen faaliyetlerin kârıyla hesaplandı.' if num(sc.get('pe')) else 'sürdürülen faaliyetlerin kârından F/K hesaplanamadığı için F/K eksik.')
+                         + (f" ROE bu tutarı da içerir" + (f"; sürdürülen faaliyetlerle {pct(sc['roeContinuing'])} olurdu." if num(sc.get('roeContinuing')) else '.') if num(sc.get('roe')) else ''))
         if num(sc.get('preferredShare')):
             lines.append(f"Not: özkaynağın {pct(sc['preferredShare'])} kadarı imtiyazlı hisselerindir; PD/DD ve ROE yalnızca adi hissedarların özkaynağıyla hesaplandı.")
         if num(sc.get('opEbitda')):

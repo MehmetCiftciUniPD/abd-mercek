@@ -30,3 +30,11 @@ def test_yahoos_eps_can_confirm_the_part_of_the_listed_shares():
     some = {'assets': 100.0, 'liabilities': 50.0, 'equity': 40.0}              # RDWR
     assert d.continuing(13.8, -6.7, some, 20.5) == 20.5
     assert d.continuing(13.8, -6.7, some, 13.8) is None and d.continuing(13.8, -6.7, some) is None
+
+
+def test_page_and_text_say_roe_holds_the_sale():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    page, card = (root / 'site/page.html').read_text(encoding='utf-8'), (root / 'research/scorecard.py').read_text(encoding='utf-8')
+    assert "rec['roeContinuing'] = r(ratio(stays, book_same))" in card
+    assert 'yalnızca kalan işle ROE' in page and 'sc.roeContinuing' in page
