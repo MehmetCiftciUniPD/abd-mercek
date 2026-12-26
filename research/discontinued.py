@@ -12,6 +12,8 @@ was fetched before this existed, and nothing is taken off.
 The cash of those businesses is in Yahoo's free cash flow too: operating cash flow is the total, while capital expenditure is
 that of the continuing part (the sold part's investing is one row of its own). `cash` holds it (discontinuedCash).
 """
+import statistics
+
 import listed_part
 
 ROW = 'Net Income Discontinuous Operations'
@@ -33,6 +35,8 @@ def periods(raw):
 CASH_ROW = 'Cash From Discontinued Operating Activities'
 CASH_KEPT = 'Cash Flow From Continuing Operating Activities'
 IMPOSSIBLE = 0.05    # free above operating cash flow by more than this part of the quarters' sizes added up
+
+UNSPENT = 0.10       # usual spending missing from the figure, as a part of those sizes
 
 
 def cash_periods(raw):
@@ -69,6 +73,12 @@ def free_cash(rec, flows, period=None):
     rows = [(rec.get(kind) or {}).get(p) or {} for p in ps]
     extra = sum(max(r['fcf'] - r['ocf'], 0) for r in rows if r.get('capex') is None and None not in (r.get('fcf'), r.get('ocf')))
     if extra > IMPOSSIBLE * sum(abs(r.get('fcf') or 0) for r in rows):
+        return None, 0, 0
+    # The same row empty and nothing taken off: the spending of the other quarters says whether that matters (ENLT spends
+    # about 720 million a quarter; its March quarter showed free cash equal to operating cash).
+    spent = [-r['capex'] for r in rows if r.get('capex') is not None]
+    bare = sum(r.get('capex') is None and r.get('fcf') is not None and r.get('fcf') == r.get('ocf') for r in rows)
+    if spent and bare * statistics.median(spent) > UNSPENT * sum(abs(r.get('fcf') or 0) for r in rows):
         return None, 0, 0
     found = (rec.get('discontinuedCash') or {}).get(kind) or {}
     sold = round(sum(found.get(p, 0) for p in ps), 1)

@@ -82,3 +82,13 @@ def test_cash_is_not_taken_off_when_a_quarter_is_not_divided():
     assert d.free_cash(rec, {'fcf': 1600.0}) == (1600.0, 0, 133.0)                                 # APTV
     rec['discontinuedCash'] = {'quarterly': {'2026-09-30': -456.0, '2025-12-31': 926.0}, 'annual': {'2025-12-31': 926.0}}
     assert d.free_cash(rec, {'fcf': 1600.0}) == (1600.0, 0, 1382.0)                                  # OXY: the year's figure
+
+
+def test_spending_that_was_never_taken_off():
+    def rec(*rows):
+        return {'quarterly': {f'2026-0{9 - i}-30': dict(zip(('ocf', 'capex', 'fcf'), r)) for i, r in enumerate(rows)}}
+    enlt = rec((104.3, -756.7, -652.4), (84.5, -723.5, -639.0), (100.3, None, 100.3), (120.2, -648.9, -528.7))
+    assert d.free_cash(enlt, {'fcf': -1719.8}) == (None, 0, 0)
+    light = rec((93.5, -3.4, 90.1), (-165.7, -4.1, -169.8), (170.1, None, 170.1), (101.7, -17.3, 84.4))    # ALKS
+    assert d.free_cash(light, {'fcf': 174.8}) == (174.8, 0, 0)
+    assert d.free_cash(rec((76.7, None, 76.7), (92.4, None, 92.4)), {'fcf': 169.1}) == (169.1, 0, 0)       # no spending known

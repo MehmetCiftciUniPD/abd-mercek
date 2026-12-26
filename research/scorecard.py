@@ -13,6 +13,7 @@ Rules, as in the BIST project:
   gross margin, F-Score, low accruals), momentum (12-1 month return),
   low volatility. The composite is their average when all four exist.
 """
+import client_money
 import common_profit
 import discontinued
 import listed_part
@@ -107,7 +108,7 @@ MIN_EV_SHARE = 0.25
 # Ratios of the companies with one of these marks changed until then (P/E, P/B, ROE; opEbitda: EV/EBITDA, ROIC and others).
 BASIS_MARKS = {**dict.fromkeys(('preferredShare', 'discontinued', 'listedMcap', 'priorMcap'), '2026-12-25T07:00:00+00:00'),
                'opEbitda': '2026-12-25T13:30:00+00:00', 'otherClaims': '2026-12-25T14:30:00+00:00', 'outsideCapital': '2026-12-26T01:32:00+00:00',
-               **dict.fromkeys(('discontinuedCash', 'fcfUnclear'), '2026-12-26T15:50:00+00:00')}
+               **dict.fromkeys(('discontinuedCash', 'fcfUnclear'), '2026-12-26T15:50:00+00:00'), 'clientMoney': '2026-12-26T18:45:00+00:00'}
 
 
 def older_basis(rec, written):
@@ -134,6 +135,12 @@ def main():
         sheets = {**f['annual'], **{q: v for q, v in (f.get('quarterly') or {}).items() if num(v.get('assets')) and num(v.get('equity'))}}
         period = t['end'] if num(t.get('assets')) else max(q for q in sheets if q >= ps[0])
         bal = t if num(t.get('assets')) else sheets[period]
+        customers = m['sector'] not in FIN and client_money.holds(flows, bal)
+        if customers:   # no ratio from cash that is mostly the customers' (client_money.py)
+            trailing = flows is t
+            f, bal = client_money.strip(f), client_money.bare(bal)
+            a0, a1, t = f['annual'][ps[0]], f['annual'][ps[1]] if len(ps) > 1 else None, f.get('ttm') or {}
+            flows = t if trailing else a0
         same = bal if flows is t else a0   # returns: a year's profit over that year's capital, not over a later, larger one
         # P/B and ROE are the common shareholders' (preferred.py); debt ratios and ROIC keep total equity.
         book = preferred.common(f, period, bal.get('equity'))
@@ -194,6 +201,8 @@ def main():
                'shareholderYield': r(ratio(-(flows.get('dividends') or 0) - (flows.get('buybacks') or 0), paid)) if num(flows.get('dividends')) or num(flows.get('buybacks')) else None,
                'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': None if share_basis.eps_twice(f).get('annual') or {ps[0], ps[min(3, len(ps) - 1)]} & set(against.get('annual', [])) else cagr(f['annual'], 'eps'),
                'mcap': r(whole, 0), 'ev': r(ev, 0)}
+        if customers:
+            rec['clientMoney'] = True   # said on the page
         if num(rec['evEbitda']) and ev > 0 and claims > 0.02 * ev:
             rec['otherClaims'] = r(claims, 0)   # said on the page
         if num(rec['roic']) and listed_part.outside_capital(same) > 0.05 * invested:
@@ -223,7 +232,7 @@ def main():
             fixes = share_basis.aligned(f)   # a split between the two years is not a share issue
             score, parts, sig = piotroski(*(share_basis.with_aligned(f, 'annual', p, fixes) for p in ps[:2]))
             rec.update({'fScore': score, 'fParts': parts, 'fSignals': sig})
-        rec['altmanZ'] = None if sector in NO_ALTMAN else altman(a0, mcap)
+        rec['altmanZ'] = None if sector in NO_ALTMAN or customers else altman(a0, mcap)
         if num(p.get('y1')) and num(p.get('m1')):
             rec['mom12_1'] = r((1 + p['y1']) / (1 + p['m1']) - 1)
         tgt, close = info.get('targetMeanPrice'), p.get('close')
@@ -274,7 +283,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@13', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@14', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')

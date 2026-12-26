@@ -92,6 +92,8 @@ def prompt(sym, m, f, p, sc, fx):
             lines.append(f"Not: net sonucun içinde durdurulan (satılan) faaliyetlerden {fmt(abs(sc['discontinued']))} milyon USD {'zarar' if sc['discontinued'] < 0 else 'kâr'} var; "
                          + ('F/K sürdürülen faaliyetlerin kârıyla hesaplandı.' if num(sc.get('pe')) else 'sürdürülen faaliyetlerin kârından F/K hesaplanamadığı için F/K eksik.')
                          + (f" ROE bu tutarı da içerir" + (f"; sürdürülen faaliyetlerle {pct(sc['roeContinuing'])} olurdu." if num(sc.get('roeContinuing')) else '.') if num(sc.get('roe')) else ''))
+        if sc.get('clientMoney'):
+            lines.append('Not: bilançodaki nakdin çoğu müşterilere aittir; nakde ve nakit akışına dayanan oranlar hesaplanmadı. Net nakit pozisyonundan söz etme.')
         if num(sc.get('discontinuedCash')):
             lines.append(f"Not: FCF getirisi sürdürülen faaliyetlerin nakdiyle hesaplandı; tablodaki serbest nakit akışı durdurulan faaliyetlerden {fmt(sc['discontinuedCash'])} milyon USD içerir.")
         if num(sc.get('preferredShare')):

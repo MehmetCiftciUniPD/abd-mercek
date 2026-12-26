@@ -52,6 +52,8 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   satırı kullanılır, farktan türetilmez. Tablolardaki net kâr ve ROE değişmez; sayfa kalan işin ROE'sini notta yazar (`roeContinuing`).
 - Satılan işin nakdi: Yahoo'nun işletme nakdi toplamı, yatırım harcaması yalnızca kalan işi kapsar. FCF getirisi ve FCF marjı `discontinued.free_cash` ile kalan işten hesaplanır
   (`discontinuedCash`), yalnızca dört çeyrek de ayrılmışsa (OXY'nin son çeyreği yılın tamamını gösterir; `soldCashInside`); yatırım harcaması boşken serbest nakit işletme nakdinden yüksekse (HON) oran boştur (`fcfUnclear`). Tablodaki rakam Yahoo'nundur.
+- Müşteri parası: finans dışı sayılan ama kasasında müşterilerin parasını tutan şirkette (WSE, DLO) nakde ve nakit akışına dayanan oran hesaplanmaz (`client_money.py`, `clientMoney`).
+  Yatırım harcaması boş gelen çeyrekte harcama hiç düşülmemişse ve olağan harcama büyükse (ENLT) FCF getirisi de boştur.
 - İmtiyazlı hisse: piyasa değeri ve net kâr adi hissedarlarındır, bilançodaki özkaynak imtiyazlıları da içerir. PD/DD ve ROE `preferred.py` ile
   adi özkaynaktan hesaplanır; borç/özkaynak, ROIC ve tablolar toplam özkaynakla kalır.
 - Yahoo'nun çelişen satırları: `common_profit.py` adi hisse temettüsü düşülmüş (ARES) ya da sıfırlanmış (CENX) net kârı düzeltir ve dönemi `commonFixed` ile işaretler (¶);
