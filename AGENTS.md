@@ -59,6 +59,8 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   bıraktığı benzer gider (TRUP) `oneoff.recurring` ile faaliyet kârından düşülür.
 - Firma değeri: piyasa değeri + borç − nakit + imtiyazlı hisse + dış ortakların defter değeri. Up-C ve GYO'larda piyasa değerinin zaten saydığı
   birimler düşülür (`listed_part.outside_claim`; IBKR, BXP), çift sayılmaz. `otherClaims` eklenen tutarı bildirir.
+- Dış ortaklar: faaliyet kârı ve serbest nakit akışı işin tamamınındır. ROIC'teki sermayeye payın tamamı (`listed_part.outside_capital`, `outsideCapital`), FCF getirisinin
+  paydasına piyasa değerinin saymadığı kısmı (`outside_claim`) eklenir.
 - Tek seferlik kalemler: `oneoff.py` yalnızca işaretler (Yahoo'nun "Normalized Income" satırı ve tek çeyreğe yığılan iştirak kazancı; GOOGL, FIS);
   F/K bildirilen kârla kalır, sayfa farkı yazar ve o şirkete "ucuz/pahalı" demez.
 - İki evren: S&P 500 (varsayılan) ve Nasdaq (S&P 500 dışı, ≥ 1 milyar $, `nasdaq-universe.py`).

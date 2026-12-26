@@ -80,6 +80,14 @@ def test_newest_balance_sheet_with_annual_flows(monkeypatch):
     assert (x['roe'], x['debtEquity']) == (0.1, 0.24)          # the year's own equity; debt and P/B from the newest sheet
 
 
+def test_outside_capital_is_whole_and_never_negative():
+    import listed_part as lp
+    bal = {'assets': 61479.0, 'liabilities': 27866.0, 'equity': 20981.0}                               # FCX, 2026-09-30
+    assert lp.outside_capital(bal) == 12632.0                                                          # Yahoo's minority interest
+    assert lp.outside_capital({**bal, 'equity': 34000.0}) == 0 and lp.outside_capital({**bal, 'liabilities': None}) == 0
+    assert lp.outside_capital({'assets': 92323.0, 'liabilities': 93339.0, 'equity': -3954.0}) == 2938.0   # MCK
+
+
 def test_outside_claim_in_enterprise_value():
     import listed_part as lp
     bal = {'assets': 100.0, 'liabilities': 60.0, 'equity': 30.0}                                       # 10 of outside owners

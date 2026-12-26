@@ -4,7 +4,7 @@ IBKR, BX, TKO, SPG and some twenty others hold their business through a partners
 part (Up-C, UPREIT). Yahoo's market cap counts the partnership units too (IBKR 1,704 million shares, 453 million of them
 listed), while net income and equity are the listed shareholders' part. Dividing one by the other gave
 IBKR a P/E of 117.8 (about 31 on the listed shares). Revenue, EBIT, EV and free cash flow are the whole business, so
-P/S, EV multiples and the FCF yield keep the full market cap. Dividends in the cash flow statement include the payments
+P/S, EV multiples and the FCF yield keep the full market cap (outside owners it leaves out are added: `outside_claim`). Dividends in the cash flow statement include the payments
 to the outside owners at most of these companies (TKO, BX, VNOM) but not at all (IBKR); `payout_base` decides.
 """
 import math
@@ -54,6 +54,14 @@ def listed(info, bal, flows, count, close=None):
         return None
     return {'mcap': price * n, 'eps': implied is None or abs(math.log(n / implied)) <= math.log(AGREE),
             'book': part < NO_EQUITY}
+
+
+def outside_capital(bal):
+    """Book value of the outside owners' part (millions), whole: the capital they put into the business. 0 when unknown or
+    negative. Unlike `outside_claim` nothing is taken off, because a balance sheet counts no units twice."""
+    if any(not _num(bal.get(k)) for k in ('assets', 'liabilities', 'equity')):
+        return 0
+    return round(max(0, bal['assets'] - bal['liabilities'] - bal['equity']), 1)
 
 
 def outside_claim(info, bal, count, close, units, part=None):
