@@ -8,6 +8,9 @@ fourth quarter is computed from the year, and its continuing part can be restate
 
 A record holds {kind: {period: millions}} without zero periods; {} means looked and found none. A record without the field
 was fetched before this existed, and nothing is taken off.
+
+The cash of those businesses is in Yahoo's free cash flow too: operating cash flow is the total, while capital expenditure is
+that of the continuing part (the sold part's investing is one row of its own). `cash` holds it (discontinuedCash).
 """
 import listed_part
 
@@ -25,6 +28,55 @@ def periods(raw):
             if v:
                 out.setdefault(kind, {})[p] = v
     return out
+
+
+CASH_ROW = 'Cash From Discontinued Operating Activities'
+CASH_KEPT = 'Cash Flow From Continuing Operating Activities'
+IMPOSSIBLE = 0.05    # free above operating cash flow by more than this part of the quarters' sizes added up
+
+
+def cash_periods(raw):
+    """Operating cash (millions) of the discontinued part: total less continuing, or Yahoo's own row without those.
+
+    A difference counts only in a record that has a discontinued row somewhere."""
+    blocks = [rows for kind in ('annual', 'quarterly') for rows in (raw.get(kind) or {}).values()]
+    if not any(rows.get(ROW) or rows.get(CASH_ROW) for rows in blocks):
+        return {}
+    out = {}
+    for kind in ('annual', 'quarterly'):
+        for p, rows in (raw.get(kind) or {}).items():
+            total, kept = rows.get('Operating Cash Flow'), rows.get(CASH_KEPT)
+            v = round((total - kept if total is not None and kept is not None else rows.get(CASH_ROW) or 0) / 1e6, 1)
+            if v:
+                out.setdefault(kind, {})[p] = v
+    return out
+
+
+def free_cash(rec, flows, period=None):
+    """(free cash flow, cash of the sold part taken off, divided cash left in because of the other quarters) of the last four quarters or a year.
+
+    It is taken off only when every quarter is divided, or the result is a mixture: APTV's sold part used 133 million in the
+    one quarter that is, and what it earned before stays in. The oldest quarter tells (after the sale there is nothing to
+    divide). A last quarter that shows the whole year's figure is not divided: OXY 926, HON 333, MIDD 65.6.
+
+    None when Yahoo leaves capital expenditure empty and still gives more free than operating cash (HON 286 of 117 million
+    in September 2026): spending cannot add cash."""
+    fcf = flows.get('fcf')
+    if fcf is None:
+        return None, 0, 0
+    kind = 'annual' if period else 'quarterly'
+    ps = [period] if period else sorted(rec.get('quarterly') or {}, reverse=True)[:4]
+    rows = [(rec.get(kind) or {}).get(p) or {} for p in ps]
+    extra = sum(max(r['fcf'] - r['ocf'], 0) for r in rows if r.get('capex') is None and None not in (r.get('fcf'), r.get('ocf')))
+    if extra > IMPOSSIBLE * sum(abs(r.get('fcf') or 0) for r in rows):
+        return None, 0, 0
+    found = (rec.get('discontinuedCash') or {}).get(kind) or {}
+    sold = round(sum(found.get(p, 0) for p in ps), 1)
+    first = found.get(ps[-1], 0) if ps else 0
+    year = ((rec.get('discontinuedCash') or {}).get('annual') or {}).get(ps[-1]) if ps and not period else None
+    if not first or (year and abs(first - year) <= 0.01 * abs(year)):
+        return fcf, 0, round(sum(abs(found.get(p, 0)) for p in ps), 1)
+    return round(fcf - sold, 1), sold, 0
 
 
 def of(rec, period=None):

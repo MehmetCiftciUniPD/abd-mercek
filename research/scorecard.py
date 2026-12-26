@@ -106,7 +106,8 @@ MIN_EV_SHARE = 0.25
 
 # Ratios of the companies with one of these marks changed until then (P/E, P/B, ROE; opEbitda: EV/EBITDA, ROIC and others).
 BASIS_MARKS = {**dict.fromkeys(('preferredShare', 'discontinued', 'listedMcap', 'priorMcap'), '2026-12-25T07:00:00+00:00'),
-               'opEbitda': '2026-12-25T13:30:00+00:00', 'otherClaims': '2026-12-25T14:30:00+00:00', 'outsideCapital': '2026-12-26T01:32:00+00:00'}
+               'opEbitda': '2026-12-25T13:30:00+00:00', 'otherClaims': '2026-12-25T14:30:00+00:00', 'outsideCapital': '2026-12-26T01:32:00+00:00',
+               **dict.fromkeys(('discontinuedCash', 'fcfUnclear'), '2026-12-26T15:50:00+00:00')}
 
 
 def older_basis(rec, written):
@@ -168,6 +169,7 @@ def main():
         sold = discontinued.of(f, None if flows is t else ps[0])
         stays = discontinued.continuing(flows.get('netIncome'), sold, bal,
                                         ratio(own, info.get('trailingPE')) if num(info.get('trailingPE')) else None)
+        fcf, sold_cash, undivided = discontinued.free_cash(f, flows, None if flows is t else ps[0])
         rec = {'basis': basis, 'balance': period, 'currency': f.get('currency'),
                'grossMargin': r(ratio(flows.get('grossProfit'), flows.get('revenue'))),
                'opMargin': r(ratio(flows.get('operating'), flows.get('revenue'))),
@@ -180,14 +182,14 @@ def main():
                'interestCover': None if fin or not num(ebit) or not num(flows.get('interest')) or flows['interest'] <= 0 else r(ebit / flows['interest'], 1),
                'currentRatio': None if fin else r(ratio(bal.get('currentAssets'), bal.get('currentLiabilities')), 2),
                'accruals': r(ratio((flows['netIncome'] - flows['ocf']) if num(flows.get('netIncome')) and num(flows.get('ocf')) else None, same.get('assets'))),
-               'fcfMargin': r(ratio(flows.get('fcf'), flows.get('revenue'))),
+               'fcfMargin': r(ratio(fcf, flows.get('revenue'))),
                'pe': r(ratio(own, stays), 1) if num(stays) and stays > 0 and (not part or part['eps']) else None,
                'pb': r(ratio(own, book), 2) if not part or part['book'] else None,
                'ps': r(ratio(mcap, flows.get('revenue')), 2),
                'evEbitda': None if fin or not num(ev) or not num(ebitda) or ebitda <= 0 else r(ev / ebitda, 1),
                'earningsYield': None if fin or not num(ev) or not num(mcap) or ev < MIN_EV_SHARE * (mcap + outside) or not num(ebit) else r(ebit / ev),
                # Also the whole business's cash: over everyone who owns it (CHTR 12.5% to 10.1%).
-               'fcfYield': r(ratio(flows.get('fcf'), mcap + outside if num(mcap) else None)) if not fin else None,
+               'fcfYield': r(ratio(fcf, mcap + outside if num(mcap) else None)) if not fin else None,
                'divYield': r(ratio(-flows['dividends'] if num(flows.get('dividends')) else None, paid)),
                'shareholderYield': r(ratio(-(flows.get('dividends') or 0) - (flows.get('buybacks') or 0), paid)) if num(flows.get('dividends')) or num(flows.get('buybacks')) else None,
                'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': None if share_basis.eps_twice(f).get('annual') or {ps[0], ps[min(3, len(ps) - 1)]} & set(against.get('annual', [])) else cagr(f['annual'], 'eps'),
@@ -200,6 +202,12 @@ def main():
             rec['discontinued'] = sold
             # Said on the page beside the ROE of the reported profit (TRS 63% with the sale, 7.5% without it).
             rec['roeContinuing'] = r(ratio(stays, book_same))
+        if num(rec['fcfYield']) and (undivided >= 0.02 * abs(fcf) > 0 or abs(sold) >= 100 and not sold_cash):
+            rec['soldCashInside'] = True          # said on the page
+        if num(rec['fcfYield']) and sold_cash and abs(sold_cash) >= 0.02 * abs(fcf):
+            rec['discontinuedCash'] = sold_cash   # said on the page
+        if num(flows.get('fcf')) and fcf is None and not fin and num(mcap):
+            rec['fcfUnclear'] = True              # said on the page
         signs = oneoff.signs(f, stays, bal, None if flows is t else ps[0], flows) if num(rec['pe']) else {}
         if signs:
             rec['oneoff'] = {**signs, 'profit': stays, **({'pe': r(own / signs['normal'], 1)} if signs.get('normal', 0) > 0 else {})}
@@ -266,7 +274,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@12', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@13', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')

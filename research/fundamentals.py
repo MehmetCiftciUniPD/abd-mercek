@@ -277,6 +277,9 @@ def normalize(sym, raw):
     equity_fixed = {kind: ps for kind, ps in ((k, [p for p in ps if p in rec[k]]) for k, ps in equity_fixed.items()) if ps}
     if equity_fixed:
         rec['equityFixed'] = equity_fixed
+    sold_cash = discontinued.cash_periods(raw)
+    if sold_cash:
+        rec['discontinuedCash'] = sold_cash
     running = oneoff.recurring(raw)
     if running:
         rec['recurring'] = running
