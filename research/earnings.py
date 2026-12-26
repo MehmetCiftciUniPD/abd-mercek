@@ -120,7 +120,8 @@ def main():
     args = ap.parse_args()
     members = load('universe.json')['members']
     by_y = {m['yahoo']: m['symbol'] for m in members}
-    prev = (load('earnings.json') or {}).get('companies', {})
+    prev_doc = load('earnings.json') or {}
+    prev = prev_doc.get('companies', {})
     close = pd.read_pickle(CLOSE)
     spy = close['SPY']
 
@@ -143,7 +144,7 @@ def main():
                 err = str(e)[:140]
                 time.sleep(4 * (attempt + 1))
         return y, None, err
-    out, gaps = {}, []
+    out, gaps = {}, list(prev_doc.get('gaps') or []) if args.offline else []   # reprocessing fills no gap
     with ThreadPoolExecutor(args.workers) as ex:
         for f in as_completed([ex.submit(job, y) for y in todo]):
             y, raw, err = f.result()

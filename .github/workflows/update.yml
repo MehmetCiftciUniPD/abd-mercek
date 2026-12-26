@@ -207,6 +207,10 @@ jobs:
           else
             python research/ai-analyses.py --limit ${{ needs.plan.outputs.weekly == 'true' && 45 || 20 }}
           fi
+      # A release during this run: take its code and redo the offline calculations (research/catch-up.sh).
+      - name: Çalışma sırasında yayın yapıldıysa yeni kodla yeniden hesapla
+        continue-on-error: true
+        run: bash research/catch-up.sh
       - name: Veri sağlığını denetle
         continue-on-error: true
         env:
@@ -233,7 +237,9 @@ jobs:
       - name: Siteyi yayınla
         id: publish
         if: steps.tests.outcome == 'success'
-        run: bash research/publish-site.sh
+        run: |
+          bash research/catch-up.sh --push || echo "::warning::catch-up failed"   # released while the tests ran
+          bash research/publish-site.sh
       - name: Çalışma özeti (toplama, kayıt, doğrulama, yayın)
         if: always()
         env:

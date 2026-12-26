@@ -21,6 +21,8 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
 - Planlı çalışmalar: GitHub tetiklemeleri geç başlatıyor ya da düşürüyor; iki saatte bir ek tetikleme var ve hangi işin
   yapılacağını `research/run_plan.py` seçer (yuvası son çalışmadan beri geçen görev: `close` 22:17 hafta içi, `saturday`
   06:41 cumartesi). Görev yoksa çalışma durur; görev başlarken işaretlenir, böylece AI kotası tekrar harcanmaz.
+- Çalışma sırasında yayın: `research/catch-up.sh` veri kaydından ve yayından önce son `main`'i alır; `research/*.py` değiştiyse indirme
+  istemeyen hesapları (mali tabloların yeniden işlenmesi, risk, backtest, çiftler, bilanço tepkileri, skor, güven) yeni kodla yineler. İndirmeyen yeni bir hesap betiği bu listeye de eklenir.
 - Seans içi çubuk: GitHub planlı çalışmaları saatlerce geç başlatır; `prices.py`, `factors.py` ve `membership.py`
   New York saatiyle hafta içi 16:30'dan önce bugünün günlük çubuğunu atar (`common.drop_unfinished`), seans süren gün kapanış sayılmaz.
 - Fiyat denetimi: `prices.py` her indirmede `price_checks.py` ile tek günlük geri dönen sıçramayı (hissenin kendi oynaklığına göre aşırı ve hacmi normalin 5 katının

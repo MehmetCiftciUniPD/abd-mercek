@@ -44,6 +44,8 @@ case "${1:-}" in
     else
       gitc push -q -f "$remote" data
     fi
+    # What this checkout stored last: catch-up.sh --push replaces the branch only while it is still this commit.
+    git rev-parse HEAD > "$(git -C "$root" rev-parse --absolute-git-dir)/data-pushed"
     rm -rf "$work"
     echo "data branch replaced"
     ;;

@@ -352,7 +352,7 @@ def main():
     todo = [] if args.offline else sorted((y for y in by_yahoo if ages[y] > args.max_age), key=lambda y: -ages[y])
     if args.limit is not None:
         todo = todo[:args.limit]
-    out, gaps = {}, []
+    out, gaps = {}, list(prev_doc.get('gaps') or []) if args.offline else []   # reprocessing fills no gap
     with ThreadPoolExecutor(args.workers) as ex:
         futs = [ex.submit(download, y) for y in todo]
         for i, f in enumerate(as_completed(futs), 1):
