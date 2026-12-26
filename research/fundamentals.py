@@ -40,6 +40,7 @@ from common import CACHE, clean, load, now_iso, save, envelope
 import common_profit
 import discontinued
 import oneoff
+import parent_equity
 import preferred
 import vintages
 
@@ -132,7 +133,7 @@ def pick(rows, key):
     return None
 
 
-METHOD = 'fundamentals@3'   # @3 (2026-12-09): revenue held from the store; Operating Revenue checked per company
+METHOD = 'fundamentals@4'   # @4 (2026-12-26): parent's equity where Yahoo's row is 0 (not a restatement); @3 (2026-12-09): revenue held from the store; Operating Revenue checked per company
 FINANCIAL = 'Financial Services'
 
 
@@ -245,6 +246,7 @@ def operating_revenue(rec, entry):
 def normalize(sym, raw):
     financial = (raw.get('info') or {}).get('sector') == FINANCIAL
     raw, fixed = common_profit.repair(raw)
+    raw, equity_fixed = parent_equity.repair(raw)
     zeros = common_profit.zeros(raw)
 
     aside = {}
@@ -272,6 +274,9 @@ def normalize(sym, raw):
     fixed = {kind: [p for p in ps if p in rec[kind]] for kind, ps in fixed.items()}
     if any(fixed.values()):
         rec['commonFixed'] = fixed
+    equity_fixed = {kind: ps for kind, ps in ((k, [p for p in ps if p in rec[k]]) for k, ps in equity_fixed.items()) if ps}
+    if equity_fixed:
+        rec['equityFixed'] = equity_fixed
     running = oneoff.recurring(raw)
     if running:
         rec['recurring'] = running

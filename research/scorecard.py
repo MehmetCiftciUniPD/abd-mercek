@@ -100,6 +100,10 @@ def r(v, d=4):
     return round(v, d) if num(v) else None
 
 
+# An enterprise value below this part of the owners' value is no denominator: the company is mostly net cash and EBIT / EV
+# jumps with every price move (GPCR: 13%, showed -196%). The same floor as the BIST site.
+MIN_EV_SHARE = 0.25
+
 # Ratios of the companies with one of these marks changed until then (P/E, P/B, ROE; opEbitda: EV/EBITDA, ROIC and others).
 BASIS_MARKS = {**dict.fromkeys(('preferredShare', 'discontinued', 'listedMcap', 'priorMcap'), '2026-12-25T07:00:00+00:00'),
                'opEbitda': '2026-12-25T13:30:00+00:00', 'otherClaims': '2026-12-25T14:30:00+00:00', 'outsideCapital': '2026-12-26T01:32:00+00:00'}
@@ -181,7 +185,7 @@ def main():
                'pb': r(ratio(own, book), 2) if not part or part['book'] else None,
                'ps': r(ratio(mcap, flows.get('revenue')), 2),
                'evEbitda': None if fin or not num(ev) or not num(ebitda) or ebitda <= 0 else r(ev / ebitda, 1),
-               'earningsYield': None if fin or not num(ev) or ev <= 0 or not num(ebit) else r(ebit / ev),
+               'earningsYield': None if fin or not num(ev) or not num(mcap) or ev < MIN_EV_SHARE * (mcap + outside) or not num(ebit) else r(ebit / ev),
                # Also the whole business's cash: over everyone who owns it (CHTR 12.5% to 10.1%).
                'fcfYield': r(ratio(flows.get('fcf'), mcap + outside if num(mcap) else None)) if not fin else None,
                'divYield': r(ratio(-flows['dividends'] if num(flows.get('dividends')) else None, paid)),
@@ -260,7 +264,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@10', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@11', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')

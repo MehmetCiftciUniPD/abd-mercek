@@ -54,6 +54,9 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   adi özkaynaktan hesaplanır; borç/özkaynak, ROIC ve tablolar toplam özkaynakla kalır.
 - Yahoo'nun çelişen satırları: `common_profit.py` adi hisse temettüsü düşülmüş (ARES) ya da sıfırlanmış (CENX) net kârı düzeltir ve dönemi `commonFixed` ile işaretler (¶);
   zarar döneminde artı görünen HBK (DMRA, HON) saklanır ama gösterilmez ve hesaba girmez (§).
+- Ana ortaklık özkaynağı: Yahoo'nun 0 verdiği dönemde (PAGP, XE) `parent_equity.py` toplam özkaynak − dış ortak payını yazar, dönemi `equityFixed` ile işaretler (#).
+  Yahoo'nun iki dolu rakamı çelişiyorsa kendi satırı kalır.
+- Kazanç getirisi, firma değeri sahiplerin değerinin dörtte birinden azsa verilmez (`scorecard.MIN_EV_SHARE`).
 - FVÖK ve FAVÖK: Yahoo'nun satırları yatırım kazancı ve değer düşüklüğünü de sayar (GOOGL, GIS). FD/FAVÖK, net borç/FAVÖK, ROIC, kazanç getirisi ve
   faiz karşılama `scorecard.operating_profit` ile faaliyet kârından hesaplanır; tablodaki FAVÖK Yahoo'nun satırıdır (`opEbitda` farkı bildirir). Yahoo'nun dört çeyrekte de dışarıda
   bıraktığı benzer gider (TRUP) `oneoff.recurring` ile faaliyet kârından düşülür.
