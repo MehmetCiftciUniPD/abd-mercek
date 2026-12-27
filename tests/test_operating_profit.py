@@ -26,3 +26,12 @@ def test_charges_of_every_quarter_are_costs():
     assert o.recurring(raw([0.0, 0.0, 90.6, 2.0])) is None and o.recurring(raw([1.0, 1.1, 1.0, 1.2])) is None  # one quarter; small
     assert o.recurring({'quarterly': {p: {o.OPERATING: 1.0} for p in q}}) is None
     assert operating_profit({'operating': 121.7, 'depreciation': 10.0}, 93.8) == (27.9, 37.9)
+
+
+def test_a_partly_given_payout_row_is_unknown():
+    from scorecard import returned
+    year = {'dividends': -290.4, 'buybacks': None}
+    assert returned(year, [{'buybacks': -337.1}, {'buybacks': None}]) is None       # CHD: read as 1.1% instead of 2.4%
+    assert returned(year, [{'buybacks': None}, {}]) == 290.4                        # never a buyback
+    assert returned({'dividends': -10.0, 'buybacks': -5.0}, []) == 15.0
+    assert returned({}, []) is None

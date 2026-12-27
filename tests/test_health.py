@@ -146,3 +146,11 @@ def test_step_freshness_age_only_and_bad_dates():
     assert health.stamp({'generatedAt': 'not a date'}) is None and health.stamp(None) is None
     status, detail = health.step_freshness({'risk.json': {'generatedAt': '14.12.2026'}}, run, now)
     assert status == 'hata' and 'risk.json (tarih yok)' in detail
+
+
+def test_ratios_left_on_an_old_year_are_counted():
+    fine = {f'S{i}': {'basis': 'TTM 2026-09-30', 'balance': '2026-09-30'} for i in range(60)}
+    fine['N'] = {'basis': 'FY 2026-06-30', 'balance': '2026-09-30'}                       # one quarter on: a new year just closed
+    ok, detail = health.old_year({**fine, 'BA': {'basis': 'FY 2025-12-31', 'balance': '2026-09-30'}})
+    assert ok and '1 şirkette' in detail and detail.endswith('BA')
+    assert not health.old_year({'BA': {'basis': 'FY 2025-12-31', 'balance': '2026-09-30'}, 'X': {}})[0]

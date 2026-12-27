@@ -62,6 +62,10 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   zarar döneminde artı görünen HBK (DMRA, HON) saklanır ama gösterilmez ve hesaba girmez (§).
 - Ana ortaklık özkaynağı: Yahoo'nun 0 verdiği dönemde (PAGP, XE) `parent_equity.py` toplam özkaynak − dış ortak payını yazar, dönemi `equityFixed` ile işaretler (#).
   Yahoo'nun iki dolu rakamı çelişiyorsa kendi satırı kalır.
+- Atlanan çeyrek: Yahoo ~50 şirkette (AMZN, BAC, BA) aradaki bir çeyreği vermiyor. `missing_quarter.py` onu Yahoo'nun son 12 ay tablosundan diğer üç çeyreği çıkararak bulur;
+  yalnızca nakit değişimi komşu çeyreklerin nakdiyle, net kâr da nakit akışının ilk satırıyla tutarsa (`derivedQuarter`, sayfada ◊; sürüm deposuna yazılmaz).
+- Yarım işlenmiş bilanço: Yahoo'nun yeni çeyreğinde krediler "diğer yükümlülükler"e kayıp toplam borç yalnızca kiralamayı gösterirse (IART, ZBIO) borç boş bırakılır; bilanço eşitliğini
+  bozan özkaynak ya da yükümlülük satırı diğer satırlardan hesaplanır (`balance_rows.py`, `sheetFixed`, sayfada ¤; `debtUnknown`).
 - Kazanç getirisi, firma değeri sahiplerin değerinin dörtte birinden azsa verilmez (`scorecard.MIN_EV_SHARE`).
 - FVÖK ve FAVÖK: Yahoo'nun satırları yatırım kazancı ve değer düşüklüğünü de sayar (GOOGL, GIS). FD/FAVÖK, net borç/FAVÖK, ROIC, kazanç getirisi ve
   faiz karşılama `scorecard.operating_profit` ile faaliyet kârından hesaplanır; tablodaki FAVÖK Yahoo'nun satırıdır (`opEbitda` farkı bildirir). Yahoo'nun dört çeyrekte de dışarıda

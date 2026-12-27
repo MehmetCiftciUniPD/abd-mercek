@@ -4,7 +4,7 @@ For some companies with outside owners Yahoo's "Stockholders Equity" is 0 althou
 are both there (PAGP: total 13,681 million, minority 12,206, stockholders' 0; XE after its listing). P/B, ROE and
 debt/equity were then blank or absurd, and the whole equity counted as the outside owners'. The parent's part is total
 equity less the minority interest. Only a (near) 0 is replaced: where Yahoo gives two real figures that differ (LLY 2024,
-MLCO), its own row stays. The record lists the periods under `equityFixed`.
+MLCO), its own row stays, unless the sheet does not balance with it (balance_rows.py). The record lists the periods under `equityFixed`.
 """
 
 EQUITY, COMMON, PREFERRED = 'Stockholders Equity', 'Common Stock Equity', 'Preferred Stock Equity'

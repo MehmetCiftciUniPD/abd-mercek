@@ -96,6 +96,15 @@ def dropped_rows(companies, store, today):
         ' boş geldi (önceki alımlarda vardı; en kötü alım günü)'
 
 
+def old_year(scores):
+    """(ok, detail): companies whose ratios rest on a fiscal year although a balance sheet of two or more later quarters
+    is there, i.e. four quarters in a row could not be added up (missing_quarter.py fills one that Yahoo leaves out)."""
+    late = sorted(s for s, c in scores.items() if str(c.get('basis', '')).startswith('FY ') and c.get('balance')
+                  and (date.fromisoformat(c['balance']) - date.fromisoformat(c['basis'][3:])).days >= 150)
+    # 4%: a few dozen foreign companies on Nasdaq report half-years only and always stay on their fiscal year
+    return len(late) <= 0.04 * max(len(scores), 1), f"{len(late)} şirkette son dört çeyrek toplanamadı, oranlar son mali yıldan" + (': ' + ', '.join(late[:12]) if late else '')
+
+
 def secondary_status(compared, mismatches):
     """(status, detail) of the second-source price comparison; never ok when nothing was compared."""
     if not compared:
@@ -256,6 +265,10 @@ def main():
     check('Raporlama dönemi tazeliği', *period_freshness(fc, members, date.today()), warn_only=True)
     sc = (load('scorecard.json') or {}).get('companies', {})
     check('Skor kartı', len(sc) >= 0.95 * len(members), f"{len(sc)} şirket; bileşik skor {sum(1 for x in sc.values() if x.get('composite') is not None)}")
+    check('Son dört çeyrek', *old_year(sc), warn_only=True)
+    nasdaq_scores = (load('scorecard.json', universe='nasdaq') or {}).get('companies', {})
+    if nasdaq_scores:
+        check('Son dört çeyrek (Nasdaq)', *old_year(nasdaq_scores), warn_only=True)
     macro = load('macro.json') or {}
     check('Makro seriler', not macro.get('gaps') and len(macro.get('series', {})) >= 20,
           f"{len(macro.get('series', {}))} seri, {len(macro.get('gaps', []))} eksik")

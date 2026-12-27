@@ -22,6 +22,8 @@ returning Total Revenue, EBITDA, EPS and average shares for every symbol):
 - ebitda: EBITDA, else EBIT + Reconciled Depreciation (10178 of 10340 stored periods matched), and only where Yahoo
   shows Normalized EBITDA, i.e. where it reports an EBITDA at all. Normalized EBITDA itself excludes unusual items
   and is not used.
+yfinance 1.9.0 (2026-12) returns these rows again; an older version does not, and reprocessing its responses would put the
+fallback figure over Yahoo's own (ACGL 19,294 instead of 19,929). requirements.txt therefore asks for 1.9.0.
 EPS and diluted shares have no such sum: a period the version store already holds keeps the figure Yahoo gave for
 it earlier (listed under `held` with the day it was seen, see hold()); a new period without the row stays null.
 The same holding applies to revenue (2026-12-09: 13 Nasdaq companies without gross profit, such as BEAM and CLDX, had
@@ -37,8 +39,10 @@ import pandas as pd
 import yfinance as yf
 
 from common import CACHE, clean, load, now_iso, save, envelope
+import balance_rows
 import common_profit
 import discontinued
+import missing_quarter
 import oneoff
 import parent_equity
 import preferred
@@ -99,6 +103,13 @@ def fetch(sym):
         raw[kind] = merged
     if not raw['annual']:
         raise RuntimeError('Yahoo mali tablo döndürmedi')
+    if missing_quarter.gap(raw['quarterly']):   # a quarter left out: Yahoo's trailing year has it (two more requests)
+        try:
+            parts = {k: frame(st) for k, st in (('income', t.ttm_income_stmt), ('cash', t.ttm_cashflow))}
+            end = max(p for part in parts.values() for p in part)
+            raw['trailing'] = {'end': end, **{k: part.get(end) for k, part in parts.items()}}
+        except Exception:
+            pass
     try:
         cal = t.calendar or {}
         ed = cal.get('Earnings Date') or []
@@ -245,8 +256,10 @@ def operating_revenue(rec, entry):
 
 def normalize(sym, raw):
     financial = (raw.get('info') or {}).get('sector') == FINANCIAL
+    raw, derived_quarter = missing_quarter.fill(raw)
     raw, fixed = common_profit.repair(raw)
     raw, equity_fixed = parent_equity.repair(raw)
+    raw, sheet_fixed = balance_rows.repair(raw)
     zeros = common_profit.zeros(raw)
 
     aside = {}
@@ -277,6 +290,12 @@ def normalize(sym, raw):
     equity_fixed = {kind: ps for kind, ps in ((k, [p for p in ps if p in rec[k]]) for k, ps in equity_fixed.items()) if ps}
     if equity_fixed:
         rec['equityFixed'] = equity_fixed
+    derived_quarter = {p: c for p, c in derived_quarter.items() if p in quarterly}
+    if derived_quarter:
+        rec['derivedQuarter'] = derived_quarter
+    sheet_fixed = {kind: ps for kind, ps in ((k, {p: c for p, c in ps.items() if p in rec[k]}) for k, ps in sheet_fixed.items()) if ps}
+    if sheet_fixed:
+        rec['sheetFixed'] = sheet_fixed
     sold_cash = discontinued.cash_periods(raw)
     if sold_cash:
         rec['discontinuedCash'] = sold_cash

@@ -79,6 +79,8 @@ def record(store, companies):
         entry['lastSeen'] = seen
         for kind in KINDS:
             for period, values in (c.get(kind) or {}).items():
+                if kind == 'quarterly' and period in (c.get('derivedQuarter') or {}):
+                    continue                  # computed here (missing_quarter.py), not a figure Yahoo gave
                 versions = entry.setdefault(kind, {}).setdefault(period, [])
                 what = update(versions, values, seen)
                 if what:
@@ -120,6 +122,7 @@ def save_store(store, started, added):
                                  'Boşalan bir rakam sürüm sayılmaz; saklanan değer korunur.',
                                  '2026-12-05 ile 2026-12-08 arasında kaydedilen hasılat ve FAVÖK düzeltmelerinin çoğu yeniden beyan değil, '
                                  'Yahoo satırları düşürünce kullanılan başka bir kalemdir (faaliyet hasılatı, normalleştirilmiş FAVÖK); '
-                                 'fundamentals@2 ile gelen sonraki sürüm eski tanıma döner.'])
+                                 'fundamentals@2 ile gelen sonraki sürüm eski tanıma döner. 2026-12-19 ile 2026-12-26 arasındaki hasılat '
+                                 'değişikliklerinin çoğu da öyledir: satır yfinance 1.9.0 ile geri geldi (ACGL, DE; kazançlar dahil toplam hasılat).'])
     save(FILE, {**meta, 'started': started, 'lastRun': {'at': now_iso(), **added}, 'companies': dict(sorted(store.items()))})
     return {'periods': periods, 'versions': versions, 'revised': revised}

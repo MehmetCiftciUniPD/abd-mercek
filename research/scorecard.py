@@ -108,7 +108,20 @@ MIN_EV_SHARE = 0.25
 # Ratios of the companies with one of these marks changed until then (P/E, P/B, ROE; opEbitda: EV/EBITDA, ROIC and others).
 BASIS_MARKS = {**dict.fromkeys(('preferredShare', 'discontinued', 'listedMcap', 'priorMcap'), '2026-12-25T07:00:00+00:00'),
                'opEbitda': '2026-12-25T13:30:00+00:00', 'otherClaims': '2026-12-25T14:30:00+00:00', 'outsideCapital': '2026-12-26T01:32:00+00:00',
-               **dict.fromkeys(('discontinuedCash', 'fcfUnclear'), '2026-12-26T15:50:00+00:00'), 'clientMoney': '2026-12-26T18:45:00+00:00'}
+               **dict.fromkeys(('discontinuedCash', 'fcfUnclear'), '2026-12-26T15:50:00+00:00'), 'clientMoney': '2026-12-26T18:45:00+00:00',
+               **dict.fromkeys(('debtUnknown', 'equityRepaired', 'quarterDerived'), '2026-12-27T01:00:00+00:00')}
+
+
+def returned(flows, periods):
+    """Dividends plus buybacks of the year. Yahoo leaves a row out both where nothing was paid and where it lacks the figure:
+    a row that some of these periods have and the year's total lacks is unknown (None), one that none has counts as nothing."""
+    total, seen = 0, False
+    for k in ('dividends', 'buybacks'):
+        if num(flows.get(k)):
+            total, seen = total - flows[k], True
+        elif any(num(p.get(k)) and p[k] for p in periods):
+            return None
+    return total if seen else None
 
 
 def older_basis(rec, written):
@@ -198,9 +211,16 @@ def main():
                # Also the whole business's cash: over everyone who owns it (CHTR 12.5% to 10.1%).
                'fcfYield': r(ratio(fcf, mcap + outside if num(mcap) else None)) if not fin else None,
                'divYield': r(ratio(-flows['dividends'] if num(flows.get('dividends')) else None, paid)),
-               'shareholderYield': r(ratio(-(flows.get('dividends') or 0) - (flows.get('buybacks') or 0), paid)) if num(flows.get('dividends')) or num(flows.get('buybacks')) else None,
+               'shareholderYield': r(ratio(returned(flows, [f['quarterly'][q] for q in sorted(f['quarterly'], reverse=True)[:4]] if flows is t else []), paid)),
                'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': None if share_basis.eps_twice(f).get('annual') or {ps[0], ps[min(3, len(ps) - 1)]} & set(against.get('annual', [])) else cagr(f['annual'], 'eps'),
                'mcap': r(whole, 0), 'ev': r(ev, 0)}
+        changed = [c.get(period, []) for c in (f.get('sheetFixed') or {}).values()]   # balance_rows.py; said on the page
+        if any('debt' in c for c in changed):
+            rec['debtUnknown'] = True
+        if any('equity' in c for c in changed):
+            rec['equityRepaired'] = True
+        if flows is t and f.get('derivedQuarter'):
+            rec['quarterDerived'] = True      # until 2026-12-27 on the last fiscal year (missing_quarter.py)
         if customers:
             rec['clientMoney'] = True   # said on the page
         if num(rec['evEbitda']) and ev > 0 and claims > 0.02 * ev:
@@ -283,7 +303,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@14', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@15', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')

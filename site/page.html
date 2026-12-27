@@ -987,6 +987,11 @@ const PANELS = {
       // The parent's equity where Yahoo left it at 0 (parent_equity.py). The TTM column holds the newest quarter's balance sheet.
       const isEquity = (p, k) => k === 'equity' && (p === 'TTM' ? ((d.equityFixed || {}).quarterly || []).includes(lastQ[lastQ.length - 1]) : ((d.equityFixed || {})[mode] || []).includes(p));
       const anyEquity = cols.some(c => isEquity(c[2], 'equity'));
+      // Rows of a half-read balance sheet: put right from its other rows, or left blank (balance_rows.py).
+      const isSheet = (p, k) => { const f = d.sheetFixed || {}, c = p === 'TTM' ? (f.quarterly || {})[lastQ[lastQ.length - 1]] : (f[mode] || {})[p]; return !!c && c.includes(k); };
+      const anySheet = k => cols.some(c => isSheet(c[2], k));
+      // A quarter Yahoo leaves out, from its trailing year less the other three (missing_quarter.py).
+      const isDerived = p => mode === 'quarterly' && has({ quarterly: Object.keys(d.derivedQuarter || {}) }, p) && p !== 'TTM', anyDerived = has({ quarterly: Object.keys(d.derivedQuarter || {}) }, 'TTM');
       const chartBox = h('div');
       const ordered = cols.slice().reverse().filter(c => c[0] !== 'TTM');
       el.replaceChildren(
@@ -994,12 +999,12 @@ const PANELS = {
           h('span', { class: 'seg' }, [['annual', 'Yıllık'], ['quarterly', 'Çeyreklik']].map(([k, t]) => h('button', { type: 'button', 'aria-pressed': k === mode, onclick: () => { mode = k; draw(); } }, t)))),
         chartBox,
         h('div', { class: 'ftable' }, h('table', null,
-          h('thead', null, h('tr', null, h('th', { class: 'l' }, 'Kalem'), cols.map(c => h('th', null, c[0])))),
+          h('thead', null, h('tr', null, h('th', { class: 'l' }, 'Kalem'), cols.map(c => h('th', null, c[0] + (isDerived(c[2]) ? ' ◊' : ''))))),
           h('tbody', null, ROWS_FIN.map(([k, t, dg]) => h('tr', null, h('td', { class: 'l' }, t), cols.map(c => {
             const kept = isNum(c[1][k]) && heldDay(c[2], k), op = isNum(c[1][k]) && fromOp(c[2], k), conv = converted(c[2], k);
             if (isNum(c[1][k]) && badEps(c[2], k)) return h('td', { class: 'num', title: `Yahoo'nun rakamı: ${fnum(c[1][k], dg ?? 0)}`, text: '— §' });
             if (conv !== undefined) return h('td', { class: 'num', title: `Yahoo'nun rakamı: ${fnum(c[1][k], dg ?? 0)} (bölünmeden önceki sayı)`, text: fnum(conv, dg ?? 0) + ' ‡' });
-            return h('td', { class: 'num ' + (isNum(c[1][k]) && c[1][k] < 0 ? 'neg' : ''), title: kept ? `${fdate(kept)} tarihinde alınan değer` : op ? 'Faaliyet hasılatı satırından' : null, text: fnum(c[1][k], dg ?? 0) + (kept ? ' *' : '') + (op ? ' †' : '') + (isFixed(c[2], k) ? ' ¶' : '') + (isEquity(c[2], k) ? ' #' : '') });
+            return h('td', { class: 'num ' + (isNum(c[1][k]) && c[1][k] < 0 ? 'neg' : ''), title: kept ? `${fdate(kept)} tarihinde alınan değer` : op ? 'Faaliyet hasılatı satırından' : null, text: fnum(c[1][k], dg ?? 0) + (kept ? ' *' : '') + (op ? ' †' : '') + (isFixed(c[2], k) ? ' ¶' : '') + (isEquity(c[2], k) ? ' #' : '') + (isSheet(c[2], k) ? ' ¤' : '') });
           }))))
         )),
         h('p', { class: 'note', text: `Kaynak: Yahoo Finance mali tabloları; ${fdate(d.fetched)} tarihinde alındı. TTM, son dört çeyrek eksiksizse hesaplanır.` }),
@@ -1007,6 +1012,9 @@ const PANELS = {
         anyOp ? h('p', { class: 'note', text: '† Hasılat, Yahoo\'nun faaliyet hasılatı satırından; bu şirkette o satır önceki dönemlerin toplam hasılatıyla birebir tuttu.' }) : null,
         anyFixed ? h('p', { class: 'note', text: '¶ Yahoo bu dönemde adi hissedarların kârından onlara ait bir tutarı da düşmüş; sonuç kendi hisse başı kârıyla çelişiyor. Burada toplam net kârdan yalnızca imtiyazlı hisse temettüsü çıkarıldı.' }) : null,
         anyEquity ? h('p', { class: 'note', text: '# Yahoo bu dönemde ana ortaklığın özkaynağını 0 veriyor. Burada toplam özkaynaktan dış ortakların payı çıkarıldı.' }) : null,
+        anyDerived ? h('p', { class: 'note', text: `${mode === 'quarterly' ? '◊ ' : ''}Yahoo ${Object.keys(d.derivedQuarter).map(fdate).join(', ')} çeyreğini vermiyor. Bu çeyrek, Yahoo'nun son 12 ay toplamından diğer üç çeyrek çıkarılarak bulundu; nakit hesabı ve net kâr birbirini tuttuğu için kullanıldı. Hisse başı değer ve bilanço kalemi hesaplanmadı; dolu olanlar Yahoo'nun o çeyrek için verdiği rakamlardır.` }) : null,
+        anySheet('debt') ? h('p', { class: 'note', text: '¤ Yahoo bu dönemin bilançosunu yarım işlemiş: "toplam borç" yalnızca kiralama borcunu gösteriyor, krediler ve tahviller "diğer yükümlülükler"e karışmış. Doğru tutar bilinmediği için borç boş bırakıldı.' }) : null,
+        anySheet('equity') || anySheet('liabilities') ? h('p', { class: 'note', text: '¤ Yahoo\'nun bu satırı aynı bilançonun diğer satırlarıyla tutmuyor; burada varlık = yükümlülük + özkaynak eşitliğini sağlayan rakam gösteriliyor.' }) : null,
         anyAgainst ? h('p', { class: 'note', text: '§ Bir çeyrekte ya da yılda net zarar varken Yahoo hisse başı kârı artı veriyor; ikisi birlikte doğru olamayacağı için o dönemin (ve onu içeren TTM\'nin) hisse başı kârı gösterilmiyor.' }) : null,
         anyTwice ? h('p', { class: 'note', text: '§ Yahoo bu dönemde hisse bölünmesini hisse başı kâra iki kez uygulamış görünüyor; rakam gerçeğin katı olduğu için gösterilmiyor. Şirketin açıkladığı hisse başı kâr, varsa Bilançolar sekmesindedir.' }) : null,
         anyConv ? h('p', { class: 'note', text: '‡ Hisse bölünmesinden önceki bilanço sayısı, bugünkü hisse sayısı ölçeğine çevrildi; ölçeği anlaşılamayan boş bırakılır. Yahoo\'nun verdiği rakam, hücrenin üzerine gelince görünür.' }) : null);
@@ -1036,6 +1044,7 @@ const PANELS = {
       isNum(sc.discontinuedCash) ? h('p', { class: 'note', text: `FCF getirisi yalnızca kalan işin serbest nakit akışıyla hesaplanır. Yahoo'nun rakamı, satılan ya da satılmakta olan işlerin ${sc.discontinuedCash < 0 ? 'harcadığı' : 'ürettiği'} ${fmoney(Math.abs(sc.discontinuedCash))} $ nakdi de içeriyor; Mali tablolar sekmesinde bu rakam olduğu gibi durur.` }) : null,
       sc.soldCashInside ? h('p', { class: 'note', text: 'Satılan ya da satılmakta olan işin nakit akışı dört çeyreğin tamamında ayrı verilmediği için FCF getirisinden çıkarılamadı; getiri o işin nakdini ve satışın vergisini de içerebilir.' }) : null,
       sc.fcfUnclear ? h('p', { class: 'note', text: 'FCF getirisi boş: Yahoo en az bir çeyreğin yatırım harcamasını vermiyor ve serbest nakit akışı bu yüzden güvenilir değil (harcama hiç düşülmemiş ya da rakam işletme nakit akışından yüksek).' }) : null,
+      sc.debtUnknown ? h('p', { class: 'note', text: 'Borcu kullanan oranlar (FD ve FD\'li çarpanlar, borç/özkaynak, net borç/FAVÖK, ROIC) boş: Yahoo son bilançoyu yarım işlemiş ve krediler ile tahvilleri borç satırına almamış. Tam bilanço gelince kendiliğinden dolar.' }) : null,
       sc.clientMoney ? h('p', { class: 'note', text: 'Bilançodaki nakdin çoğu müşterilere ait görünüyor (nakit, özkaynak ve borcun toplamından çok fazla). Şirketin kendi parası ayrı verilmediği için FD, FD/FAVÖK, net borç/FAVÖK, ROIC, FCF getirisi, kazanç getirisi, tahakkuk oranı, F-Skor, Altman Z ve kalite puanı hesaplanmadı; değer puanı yalnızca F/K ve PD/DD ile verildi.' }) : null,
       'priorMcap' in sc ? h('p', { class: 'note', text: 'Son bilançodan sonra çok sayıda yeni hisse çıktı (birleşme ya da hisse satışı); bilançoda henüz yok. ' + (isNum(sc.priorMcap)
         ? `Eski bilançoyla yeni hisseler karışmasın diye oranlar, bilanço tarihindeki hisselerin bugünkü değeriyle (${fmoney(sc.priorMcap)} $) hesaplanır; piyasa değeri (${fmoney(sc.mcap)} $) bütün hisseleri kapsar. Yeni bilanço gelince fark kapanır.`
