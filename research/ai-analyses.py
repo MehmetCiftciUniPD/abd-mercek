@@ -39,7 +39,7 @@ FIELDS = [('revenue', 'Hasılat'), ('grossProfit', 'Brüt kâr'), ('operating', 
           ('buybacks', 'Hisse geri alımı'), ('sbc', 'Hisse bazlı ödeme')]
 RULES = [
     'Titiz bir hisse senedi araştırma asistanısın. Türkçe yaz.',
-    'YALNIZCA aşağıdaki sayıları kullan; dışarıdan rakam, haber veya olay ekleme. "eksik" kalemleri eksik olarak an, tahmin etme.',
+    'YALNIZCA aşağıdaki sayıları kullan; dışarıdan rakam, haber veya olay ekleme; tutarlardan yeni tutar (fark, toplam) hesaplama. "eksik" kalemleri eksik olarak an, tahmin etme.',
     'Tutarlar milyon (raporlama para birimi) cinsindendir; HBK birim başınadır. Ödenen temettü, geri alım ve yatırım harcaması nakit çıkışı olduğu için eksi işaretlidir.',
     'Mali yıl sonu şirkete göre değişir; dönem başlığındaki tarihi kullan. TTM son dört çeyreğin toplamıdır.',
     'Biçim: "## Başlık" satırları ve "- " ile maddeler. Başlıklar: Özet, Büyüme, Kârlılık, Bilanço ve borç, Nakit üretimi ve hissedar getirisi, Değerleme ve fiyat, Riskler, Sırada neye bakmalı. 300-450 kelime. Tablo kullanma.',
@@ -57,7 +57,7 @@ def save(done):
         sources=['OpenRouter ücretsiz modeller', 'Yahoo mali tabloları (fundamentals.json)'],
         coverage={'companies': len(done), 'models': len({a['model'] for a in done.values()})},
         validation='not_validated', methodology='ai-analyses@1',
-        limitations=['Yapay zekâ metnidir; sayılar girdideki tablolardan alınır ama metin denetlenmez.',
+        limitations=['Yapay zekâ metnidir; sayılar girdideki tablolardan alınır; 27.12.2026\'dan sonra yazılan metinlerde girdide olmayan rakam çoksa metin reddedilir. Yorumlar denetlenmez.',
                      'Her şirketin metni kendi üretim tarihindeki dönemlere dayanır; yatırım tavsiyesi değildir.']))
 
 def fmt(v, d=1):
@@ -142,12 +142,38 @@ def prompt(sym, m, f, p, sc, fx):
     return '\n'.join(RULES + ['', '--- VERİ ---'] + lines)
 
 
-def usable(answer, finish):
-    return finish == 'stop' and len(answer) > 900 and 'Sırada' in answer
+DATE = re.compile(r'\b\d{1,2}\.\d{1,2}\.(?:19|20)\d\d\b')
+NUMBER = re.compile(r'(?<![\d.,])(%\s?)?(\d{1,3}(?:[.,  \u202f]\d{3})+(?:[.,]\d+)?|\d+[.,]\d+|\d{4,})(?!\d)')
+
+
+def amounts(text):
+    """(as written, digits) of every figure of four digits or more; percentages and years are left out."""
+    found = [(n, re.sub(r'\D', '', n).lstrip('0')) for percent, n in NUMBER.findall(DATE.sub(' ', text)) if not percent]
+    return [(n, d) for n, d in found if len(d) >= 4 and not re.fullmatch(r'(19|20)\d\d', n)]
+
+
+def strange_numbers(answer, text):
+    """Figures of the answer that the prompt does not hold (the last digit may be rounded), and how many were compared.
+    Texts written from the same day's data have 0 to 2 of 25 to 50; one is refused above max(2, a tenth)."""
+    known = {d for _, d in amounts(text)}
+    shown = {d: n for n, d in amounts(answer)}   # a figure said twice counts once
+    return [n for d, n in shown.items() if not any(k.startswith(d[:-1]) for k in known)], len(shown)
+
+
+def usable(answer, finish, text=''):
+    """Reject short, cut-off or invented replies."""
+    strange, compared = strange_numbers(answer, text) if text else ([], 0)
+    return finish == 'stop' and len(answer) > 900 and 'Sırada' in answer and len(strange) <= max(2, compared // 10)
+
+
+def thinking(model):
+    """Off where the model lets us: "low" switched it on in the Nemotron models and they spent all 8,000 tokens on it
+    (2026-12-23 to 27: 1 to 3 texts a night, the rest empty with finish "length")."""
+    return {'effort': 'low', 'exclude': True} if model.startswith(('z-ai/', 'deepseek/')) else {'enabled': False}
 
 
 def ask(key, model, text):
-    body = {'model': model, 'temperature': 0.2, 'max_tokens': 8000, 'reasoning': {'effort': 'low', 'exclude': True},
+    body = {'model': model, 'temperature': 0.2, 'max_tokens': 8000, 'reasoning': thinking(model),
             'messages': [{'role': 'user', 'content': text}]}
     req = urllib.request.Request(API, json.dumps(body).encode(), {'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
     with urllib.request.urlopen(req, timeout=150) as resp:
@@ -200,7 +226,7 @@ def main():
         return d.get('periods') != stamp(s) or age > args.max_age or older(s)
     todo = sorted((s for s in fund if s in uni and fund[s].get('annual') and stale(s)),
                   key=lambda s: (s in done, not older(s), -((fund[s].get('info') or {}).get('marketCap') or 0)))
-    made, start = 0, time.monotonic()
+    made, start, gone = 0, time.monotonic(), set()   # gone: models the provider no longer serves in this run
     for s in todo:
         if made >= args.limit:
             break
@@ -208,18 +234,25 @@ def main():
             print(f'{args.minutes:g} dakikalık süre doldu; {made} analiz yazıldı, kalanlar sonraki çalışmada.', flush=True)
             break
         text, answer, used, finish = prompt(s, uni[s], fund[s], prices.get(s), sc.get(s), fx.get(s)), '', None, None
-        for model in MODELS:
+        if len(gone) == len(MODELS):
+            print('Hiçbir ücretsiz model yanıt vermiyor (404); durduruldu.', flush=True)
+            break
+        for model in [m for m in MODELS if m not in gone]:
             try:
                 answer, used, finish = ask(key, model, text)
             except urllib.error.HTTPError as e:
                 detail = e.read().decode('utf-8', 'replace')[:160]
                 print(f'{s} · {model} · HTTP {e.code} {detail}', flush=True)
+                if e.code == 404:
+                    gone.add(model)
                 if e.code == 429 and 'free-models-per-day' in detail:
                     print('Günlük ücretsiz istek sınırı doldu.', flush=True)
                     return
                 continue
             except ProviderError as e:
                 print(f'{s} · {model} · sağlayıcı hatası {e.code}: {e.message}', flush=True)
+                if str(e.code) == '404':
+                    gone.add(model)
                 if str(e.code) == '429' and 'per-day' in e.message:
                     print('Günlük ücretsiz istek sınırı doldu.', flush=True)
                     return
@@ -227,10 +260,10 @@ def main():
             except (OSError, ValueError, KeyError) as e:
                 print(f'{s} · {model} · {type(e).__name__}: {str(e)[:160]}', flush=True)
                 continue
-            if usable(answer, finish):
+            if usable(answer, finish, text):
                 break
-            print(f'{s} · {model} · reddedildi (bitiş: {finish}, {len(answer)} karakter)', flush=True)
-        if not usable(answer, finish):
+            print(f'{s} · {model} · reddedildi (bitiş: {finish}, {len(answer)} karakter, girdide olmayan sayı: {strange_numbers(answer, text)[0][:6]})', flush=True)
+        if not usable(answer, finish, text):
             print(f'{s} · kullanılabilir yanıt yok, atlandı', flush=True)
             continue
         answer = re.sub(r' ?\[(?:TTM|Mali yıl sonu)[^\]\n]*\]', '', answer)
