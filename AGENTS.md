@@ -75,6 +75,7 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   faiz karşılama `scorecard.operating_profit` ile faaliyet kârından hesaplanır; tablodaki FAVÖK Yahoo'nun satırıdır (`opEbitda` farkı bildirir). Yahoo'nun dört çeyrekte de dışarıda
   bıraktığı benzer gider (TRUP) `oneoff.recurring` ile faaliyet kârından düşülür.
 - Yüzdelik sıralar: her oran yalnızca aynı oranla sıralanır (`scorecard.pct_first`); kazanç getirisi olmayan (finans, MBLY gibi) net kâr / piyasa değeri sırasını, ROIC'i olmayan ROE sırasını alır. Zarar da sıraya girer.
+- Banka, sigorta ve benzerleri (finans, brüt kârı yok; `lenderQuality`): kalite = ROE (herkes içinde), ROA (kendi aralarında), son 4 mali yılda ROE istikrarı; üçü de yoksa boş. Bileşikte değer ve kalite kendi aralarındaki sıradır.
 - Altman Z: en yeni bilanço, oranlarla aynı esastaki hasılat ve faaliyet kârı, bugünkü piyasa değeri (`scorecard.altman`); son mali yılla bölge değişiyorsa `altmanYear` sayfada yazılır.
 - Firma değeri: piyasa değeri + borç − nakit + imtiyazlı hisse + dış ortakların defter değeri. Up-C ve GYO'larda piyasa değerinin zaten saydığı
   birimler düşülür (`listed_part.outside_claim`; IBKR, BXP), çift sayılmaz. `otherClaims` eklenen tutarı bildirir.

@@ -949,7 +949,7 @@ const PANELS = {
       h('h3', null, d.u === 'nasdaq' ? 'Nasdaq listesi içinde yüzdelik sıra' : 'S&P 500 içinde yüzdelik sıra'),
       h('div', { class: 'kf' }, [['Değer', sc.value], ['Kalite', sc.quality], ['Momentum', sc.momentum], ['Düşük oynaklık', sc.lowVol], ['Bileşik', sc.composite]]
         .map(([l, v]) => h('div', null, h('span', { text: l }), meter(v)))),
-      h('p', { class: 'note', text: 'Değer: kazanç, FCF ve defter getirisi. Kalite: ROIC (finansallarda ROE), brüt marj, F-Skor, düşük tahakkuk. Momentum: 12-1 ay getirisi. 0 en zayıf, 100 en güçlü.' }),
+      h('p', { class: 'note', text: 'Değer: kazanç, FCF ve defter getirisi. ' + (sc.lenderQuality ? 'Kalite (banka, sigorta ve benzerleri): ROE, bu şirketler arasında ROA ve son 4 mali yılda ROE\'nin istikrarı; brüt marj ve F-Skor bu işlerde yoktur. Bileşikte değer ve kalite bu şirketlerin kendi arasındaki sırasıyla sayılır, yukarıdaki puanların ortalamasını vermez.' : 'Kalite: ROIC (yoksa ROE), brüt marj, F-Skor, düşük tahakkuk.') + ' Momentum: 12-1 ay getirisi. 0 en zayıf, 100 en güçlü.' }),
       h('div', { class: 'kf' }, [['Çalışan', fnum(d.info.fullTimeEmployees, 0)], ['Kurumsal sahiplik', fpct(d.info.heldPercentInstitutions)],
         ['Açığa satış / halka açık', fpct(d.info.shortPercentOfFloat)], ['Ödeme oranı', fpct(d.info.payoutRatio, 0)], ['Temettü tarihi', fdate(d.exDividendDate)],
         ['S&P 500\'e eklenme', d.m.added || '—']].map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
@@ -1565,10 +1565,10 @@ const GLOSS = {
   altman: ['Altman Z', 'Bilanço ve kâr rakamlarından iflas riskini ölçen klasik formül.', '3 üstü güvenli, 1,8-3 gri bölge, 1,8 altı sıkıntı. Finans, gayrimenkul ve kamu hizmetlerinde hesaplanmaz.'],
   greenblatt: ['Greenblatt sırası', 'Joel Greenblatt\'ın "sihirli formülü": hem ucuz hem kârlı şirketleri birlikte sıralar.', '1 en iyisi. İlk 30 bu yöntemin klasik seçkisidir.'],
   sValue: ['Değer skoru (0-100)', 'Şirketin kazancına, nakdine ve defter değerine göre ne kadar ucuz olduğu; kendi listesi (S&P 500 ya da Nasdaq) içindeki sırası. Finans şirketlerinde ve faaliyet kârı/firma değeri hesaplanamayanlarda kazanç, net kâr / piyasa değeridir ve herkesin aynı oranıyla karşılaştırılır.', '80 = şirketlerin %80\'inden daha ucuz.'],
-  sQuality: ['Kalite skoru (0-100)', 'Kârlılık (ROIC; hesaplanamıyorsa ROE), marj, F-Skor ve kârın nakde dönüşmesine göre sıra.', '80 = şirketlerin %80\'inden daha kaliteli.'],
+  sQuality: ['Kalite skoru (0-100)', 'Kârlılık (ROIC; hesaplanamıyorsa ROE), marj, F-Skor ve kârın nakde dönüşmesine göre sıra. Banka ve sigortada ROE, ROA ve ROE istikrarı.', '80 = şirketlerin %80\'inden daha kaliteli.'],
   sMom: ['Momentum skoru (0-100)', 'Son 12 ayın getirisine (son ay hariç) göre sıra.', 'Yüksek = son bir yılda en çok yükselenlerden. Momentum tarihsel olarak bir süre devam etme eğilimindedir.'],
   sLowVol: ['Düşük oynaklık skoru (0-100)', 'Fiyatın ne kadar sakin hareket ettiğine göre sıra.', 'Yüksek = en sakin hisselerden.'],
-  sComp: ['Bileşik skor (0-100)', 'Değer, kalite, momentum ve düşük oynaklık skorlarının ortalaması.', 'Hepsini birlikte iyi olan şirketler yüksek çıkar. Bir tavsiye değil, sıralamadır.'],
+  sComp: ['Bileşik skor (0-100)', 'Değer, kalite, momentum ve düşük oynaklık skorlarının ortalaması. Banka ve sigortada değer ve kalite, kendi aralarındaki sırayla sayılır.', 'Hepsini birlikte iyi olan şirketler yüksek çıkar. Bir tavsiye değil, sıralamadır.'],
   target: ['Analist hedefi', 'Şirketi izleyen analistlerin 12 aylık ortalama hedef fiyatı ve bugünkü fiyata uzaklığı.', 'Analistler genelde iyimserdir; tek başına alım sebebi değildir.'],
   vol: ['Oynaklık', 'Hissenin bir yılda tipik olarak ne kadar dalgalandığı (yıllık standart sapma).', '%20 sakin, %35 oynak, %50+ çok oynak. S&P 500 için tipik değer %15-20.'],
   beta: ['Beta', 'Piyasa %1 hareket ettiğinde bu hissenin ortalama ne kadar hareket ettiği.', '1 = piyasa gibi, 1,5 = piyasadan %50 daha sert, 0,5 = daha sakin.'],
@@ -1719,7 +1719,7 @@ function plainCompany(d) {
   else if (isNum(o.ivRv)) out.push(o.ivRv > 1.25 ? ['mid', 'Opsiyonlar son günlerin hareketine göre pahalı: piyasa yakında daha dalgalı bir dönem bekliyor.'] : null);
   const beats = ev.filter(e => isNum(e.surprise));
   if (beats.length >= 4) { const b = beats.filter(e => e.surprise > 0).length; out.push([b / beats.length >= 0.75 ? 'good' : b / beats.length < 0.5 ? 'bad' : 'info', `Son ${beats.length} bilançonun ${b}'inde analist kâr beklentisini aştı.`]); }
-  if (isNum(sc.composite)) out.push(['info', `Bileşik skor ${sc.composite}/100: değer ${sc.value ?? '—'}, kalite ${sc.quality ?? '—'}, momentum ${sc.momentum ?? '—'}. (100 = ${uname} en iyisi)`]);
+  if (isNum(sc.composite)) out.push(['info', `Bileşik skor ${sc.composite}/100: değer ${sc.value ?? '—'}, kalite ${sc.quality ?? '—'}, momentum ${sc.momentum ?? '—'}. (100 = ${uname} en iyisi${sc.lenderQuality ? '; bileşikte değer ve kalite benzer finans şirketleri arasındaki sırayla' : ''})`]);
   return plainBox('Kısaca', out, 'Rakamlardan kurallarla üretilen otomatik özet; yatırım tavsiyesi değildir.');
 }
 

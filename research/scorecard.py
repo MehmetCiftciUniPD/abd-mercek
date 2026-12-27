@@ -13,7 +13,7 @@ Rules, as in the BIST project:
   value (earnings yield, FCF yield, book/price), quality (ROIC or ROE,
   gross margin, F-Score, low accruals), momentum (12-1 month return),
   low volatility. The composite is their average when all four exist. Each ratio is ranked among
-  the same ratio only (pct_first).
+  the same ratio only (pct_first). Banks, insurers and lenders: `lenders` in main().
 """
 import client_money
 import common_profit
@@ -111,6 +111,15 @@ def pct_first(first, second):
     the second. Until scorecard@19 both stood in one list: a bank's profit over market value against others' operating profit
     over enterprise value, and its ROE against their ROIC."""
     return {**pct_ranks(second), **pct_ranks(first)}
+
+
+def roe_swing(rec, years=4):
+    """Standard deviation of the return on equity over the last fiscal years; None unless all of them have a profit figure and
+    positive common equity (preferred.py)."""
+    annual = rec['annual']
+    last = sorted(annual, reverse=True)[:years]
+    rows = [ratio(annual[p].get('netIncome'), preferred.common(rec, p, annual[p].get('equity'))) for p in last]
+    return statistics.pstdev(rows) if len(rows) == years and None not in rows else None
 
 
 def r(v, d=4):
@@ -335,17 +344,34 @@ def main():
              'acc': pct_ranks({s: x.get('accruals') for s, x in out.items()}, higher_better=False),
              'mom': pct_ranks({s: x.get('mom12_1') for s, x in out.items()}),
              'vol': pct_ranks({s: prices.get(s, {}).get('vol') for s in out}, higher_better=False)}
+    # Banks, insurers and lenders have no gross profit, no F-Score, and their operating cash flow is deposits and trading:
+    # return on equity (among everybody), return on assets (among themselves) and how steady the return on equity is.
+    # In the list's order (not a set): equal values then rank the same in every run. A closed-end fund is no lender (QQQX, CSQ).
+    lenders = dict.fromkeys(s for s, x in out.items() if uni[s]['sector'] in FIN and not num(x.get('grossMargin'))
+                            and not (fund[s].get('info', {}).get('longName') or '').endswith(' Fund'))
+    ranks['roe'] = pct_ranks({s: x.get('roe') for s, x in out.items()})
+    ranks['roa'] = pct_ranks({s: out[s].get('roa') for s in lenders})
+    ranks['steady'] = pct_ranks({s: roe_swing(fund[s]) for s in out}, higher_better=False)
     for s, x in out.items():
         g = lambda k: ranks[k].get(s)
         x['value'] = avg([g('ey'), g('fcf'), g('bp')]) if sum(v is not None for v in (g('ey'), g('fcf'), g('bp'))) >= 2 else None
         x['quality'] = avg([g('roic'), g('gm'), g('f'), g('acc')]) if sum(v is not None for v in (g('roic'), g('gm'), g('f'), g('acc'))) >= 3 else None
+        if s in lenders:
+            parts = [g('roe'), g('roa'), g('steady')]
+            x['quality'] = avg(parts) if None not in parts else None
+            x['lenderQuality'] = True   # said on the page
         x['momentum'] = g('mom')
         x['lowVol'] = g('vol')
-        parts = [x['value'], x['quality'], x['momentum'], x['lowVol']]
+    # In the composite their value and quality are the rank among themselves: with book value and a calm price they filled 25 of
+    # the first 30 places on Nasdaq otherwise. The BIST site's sector score does the same.
+    peers = {k: pct_ranks({s: out[s][k] for s in lenders}) for k in ('value', 'quality')}
+    for s, x in out.items():
+        own = (lambda k: peers[k].get(s)) if s in lenders else x.get
+        parts = [own('value'), own('quality'), x['momentum'], x['lowVol']]
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@19', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@20', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')

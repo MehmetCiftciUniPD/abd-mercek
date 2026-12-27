@@ -28,6 +28,13 @@ SECTORS = {'Technology': 'Information Technology', 'Health Care': 'Health Care',
 EXCLUDE = ('warrant', ' unit', 'units', ' right', 'rights', 'preferred', ' notes', 'debenture', 'subordinate')
 
 
+def other_security(name):
+    """Not a company's common share or ADR: a warrant, note, preferred share (also as plain 'Depositary Shares': WAFDP) or fund."""
+    name = name.lower()
+    return (any(x in name for x in EXCLUDE) or ('depositary shares' in name and 'american depositary' not in name)
+            or ' fund ' in name + ' ')
+
+
 def get(url):
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (research script)', 'Accept': 'application/json, text/plain, */*'})
     return urllib.request.urlopen(req, timeout=90).read().decode('utf-8', 'replace')
@@ -46,10 +53,9 @@ def main():
         return
     ok = {}
     for r in listed:
-        name = r['Security Name'].lower()
         if r['Test Issue'] != 'N' or r['ETF'] != 'N' or r['Financial Status'] not in ('N', ''):
             continue
-        if any(x in name for x in EXCLUDE):
+        if other_security(r['Security Name']):
             continue
         ok[r['Symbol']] = r
     members = []
