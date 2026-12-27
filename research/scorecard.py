@@ -109,7 +109,7 @@ MIN_EV_SHARE = 0.25
 BASIS_MARKS = {**dict.fromkeys(('preferredShare', 'discontinued', 'listedMcap', 'priorMcap'), '2026-12-25T07:00:00+00:00'),
                'opEbitda': '2026-12-25T13:30:00+00:00', 'otherClaims': '2026-12-25T14:30:00+00:00', 'outsideCapital': '2026-12-26T01:32:00+00:00',
                **dict.fromkeys(('discontinuedCash', 'fcfUnclear'), '2026-12-26T15:50:00+00:00'), 'clientMoney': '2026-12-26T18:45:00+00:00',
-               **dict.fromkeys(('debtUnknown', 'equityRepaired', 'quarterDerived'), '2026-12-27T01:00:00+00:00')}
+               **dict.fromkeys(('debtUnknown', 'equityRepaired', 'quarterDerived'), '2026-12-27T01:00:00+00:00'), 'newerQuarter': '2026-12-27T03:00:00+00:00'}
 
 
 def returned(flows, periods):
@@ -189,6 +189,12 @@ def main():
         sold = discontinued.of(f, None if flows is t else ps[0])
         stays = discontinued.continuing(flows.get('netIncome'), sold, bal,
                                         ratio(own, info.get('trailingPE')) if num(info.get('trailingPE')) else None)
+        # A reported quarter Yahoo's tables lack: its profit is in the P/E, nothing else (newer_quarter.py).
+        newer = f.get('newerQuarter') or {}
+        if num(newer.get('ttmNetIncome')) and not sold and not part and not prior and fx_ok:
+            stays = newer['ttmNetIncome']
+        else:
+            newer = {k: v for k, v in newer.items() if k == 'end'}
         fcf, sold_cash, undivided = discontinued.free_cash(f, flows, None if flows is t else ps[0])
         rec = {'basis': basis, 'balance': period, 'currency': f.get('currency'),
                'grossMargin': r(ratio(flows.get('grossProfit'), flows.get('revenue'))),
@@ -221,6 +227,8 @@ def main():
             rec['equityRepaired'] = True
         if flows is t and f.get('derivedQuarter'):
             rec['quarterDerived'] = True      # until 2026-12-27 on the last fiscal year (missing_quarter.py)
+        if newer:
+            rec['newerQuarter'] = newer      # said on the page
         if customers:
             rec['clientMoney'] = True   # said on the page
         if num(rec['evEbitda']) and ev > 0 and claims > 0.02 * ev:
@@ -237,7 +245,9 @@ def main():
             rec['discontinuedCash'] = sold_cash   # said on the page
         if num(flows.get('fcf')) and fcf is None and not fin and num(mcap):
             rec['fcfUnclear'] = True              # said on the page
-        signs = oneoff.signs(f, stays, bal, None if flows is t else ps[0], flows) if num(rec['pe']) else {}
+        fresh = num(newer.get('ttmNetIncome'))   # the P/E's year is then the newest quarter and three of the table
+        signs = (oneoff.signs(oneoff.with_quarter(f, newer) if fresh else f, stays, bal, None if flows is t or fresh else ps[0], flows)
+                 if num(rec['pe']) else {})
         if signs:
             rec['oneoff'] = {**signs, 'profit': stays, **({'pe': r(own / signs['normal'], 1)} if signs.get('normal', 0) > 0 else {})}
         if num(bal.get('equity')) and bal['equity'] > 0 and book < 0.99 * bal['equity']:
@@ -303,7 +313,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@15', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@16', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')

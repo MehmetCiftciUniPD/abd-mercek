@@ -66,6 +66,8 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   yalnızca nakit değişimi komşu çeyreklerin nakdiyle, net kâr da nakit akışının ilk satırıyla tutarsa (`derivedQuarter`, sayfada ◊; sürüm deposuna yazılmaz).
 - Yarım işlenmiş bilanço: Yahoo'nun yeni çeyreğinde krediler "diğer yükümlülükler"e kayıp toplam borç yalnızca kiralamayı gösterirse (IART, ZBIO) borç boş bırakılır; bilanço eşitliğini
   bozan özkaynak ya da yükümlülük satırı diğer satırlardan hesaplanır (`balance_rows.py`, `sheetFixed`, sayfada ¤; `debtUnknown`).
+- Açıklanmış ama tabloda olmayan çeyrek: Yahoo tabloları haftalarca geç dolduruyor (Aralık 2026'da 126 şirket; NVDA, WMT). `newer_quarter.py` F/K'yı Yahoo'nun son 12 ay net kârıyla
+  hesaplatır, yalnızca bu kâr eksi üç çeyrek, yeni çeyreğin HBK × hisse sayısını tutuyorsa (`newerQuarter`); diğer oranlar eski çeyrekte kalır ve sayfa bunu yazar.
 - Kazanç getirisi, firma değeri sahiplerin değerinin dörtte birinden azsa verilmez (`scorecard.MIN_EV_SHARE`).
 - FVÖK ve FAVÖK: Yahoo'nun satırları yatırım kazancı ve değer düşüklüğünü de sayar (GOOGL, GIS). FD/FAVÖK, net borç/FAVÖK, ROIC, kazanç getirisi ve
   faiz karşılama `scorecard.operating_profit` ile faaliyet kârından hesaplanır; tablodaki FAVÖK Yahoo'nun satırıdır (`opEbitda` farkı bildirir). Yahoo'nun dört çeyrekte de dışarıda

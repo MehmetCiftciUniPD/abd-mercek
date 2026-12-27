@@ -106,6 +106,11 @@ def prompt(sym, m, f, p, sc, fx):
             lines.append(f"Not: ROIC'teki sermaye, bağlı şirketlerdeki dış ortakların payını da içerir ({fmt(sc['outsideCapital'])} milyon {sc.get('currency') or 'USD'}).")
         if num(sc.get('otherClaims')):
             lines.append(f"Not: firma değeri, piyasa değeri ve net borca ek olarak imtiyazlı hisseleri ve bağlı şirketlerdeki dış ortakların payını da içerir ({fmt(sc['otherClaims'])} milyon USD).")
+        newer = sc.get('newerQuarter') or {}
+        if num(newer.get('ttmNetIncome')):
+            lines.append(f"Not: şirket {newer['end']} çeyreğini açıkladı (net kâr {fmt(newer['netIncome'])} milyon USD); tablolarda henüz yok. F/K bu çeyreği içerir, diğer oranlar içermez.")
+        elif newer:
+            lines.append(f"Not: şirket {newer['end']} çeyreğini açıkladı ama rakamları tablolarda henüz yok; bütün oranlar bir önceki çeyreğe göredir.")
         one = sc.get('oneoff') or {}
         if num(one.get('normal')):
             lines.append(f"Not: F/K'daki kâr {fmt(one['profit'])} milyon USD; Yahoo'nun olağan dışı kalemler hariç kârı {fmt(one['normal'])} milyon USD"

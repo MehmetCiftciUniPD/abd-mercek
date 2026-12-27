@@ -57,6 +57,14 @@ def recurring(raw):
     return {'end': last[0], 'cost': round(sum(gaps) / 1e6, 1)}
 
 
+def with_quarter(rec, newer):
+    """The record with a reported quarter the tables lack (newer_quarter.py). What in it is unusual is not known yet, so it
+    counts as ordinary and the signs speak only of the three quarters before it."""
+    kept = rec.get('oneoff') or {}
+    return {**rec, 'quarterly': {**(rec.get('quarterly') or {}), newer['end']: {}},
+            'oneoff': {**kept, 'quarterly': {**(kept.get('quarterly') or {}), newer['end']: [newer['netIncome'], None]}}}
+
+
 def signs(rec, stays, bal, period=None, flows=None):
     """{'normal': profit without unusual items, 'equity': [quarter, amount]} with the signs that are large; {} for none.
 

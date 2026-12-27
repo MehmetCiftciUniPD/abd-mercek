@@ -43,6 +43,7 @@ import balance_rows
 import common_profit
 import discontinued
 import missing_quarter
+import newer_quarter
 import oneoff
 import parent_equity
 import preferred
@@ -93,7 +94,7 @@ def fetch(sym):
     if not info.get('marketCap') and not info.get('longName'):
         # Throttled requests come back empty instead of failing; never let them replace good data.
         raise RuntimeError('Yahoo info boş döndü (büyük olasılıkla istek sınırı)')
-    raw['info'] = {k: info.get(k) for k in INFO + ['longBusinessSummary', 'earningsTimestamp', 'exDividendDate', 'mostRecentQuarter']}
+    raw['info'] = {k: info.get(k) for k in INFO + ['longBusinessSummary', 'earningsTimestamp', 'exDividendDate', 'mostRecentQuarter', 'netIncomeToCommon']}
     for kind, stmts in (('annual', (t.income_stmt, t.balance_sheet, t.cashflow)),
                         ('quarterly', (t.quarterly_income_stmt, t.quarterly_balance_sheet, t.quarterly_cashflow))):
         merged = {}
@@ -280,6 +281,8 @@ def normalize(sym, raw):
         return out
     annual, quarterly = periods(raw['annual'], 5, 'annual'), periods(raw['quarterly'], 6, 'quarterly')
     ttm = trailing(quarterly)
+    newer = newer_quarter.find(raw, quarterly)
+    raw = newer_quarter.without(raw, quarterly)
     info = raw['info']
     rec = {'currency': info.get('financialCurrency') or info.get('currency'), 'annual': annual, 'quarterly': quarterly, 'ttm': ttm,
            'fetched': raw['fetched'], 'discontinued': discontinued.periods(raw), 'oneoff': oneoff.periods(raw),
@@ -296,6 +299,8 @@ def normalize(sym, raw):
     sheet_fixed = {kind: ps for kind, ps in ((k, {p: c for p, c in ps.items() if p in rec[k]}) for k, ps in sheet_fixed.items()) if ps}
     if sheet_fixed:
         rec['sheetFixed'] = sheet_fixed
+    if newer:
+        rec['newerQuarter'] = newer
     sold_cash = discontinued.cash_periods(raw)
     if sold_cash:
         rec['discontinuedCash'] = sold_cash
