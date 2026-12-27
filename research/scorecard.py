@@ -105,11 +105,15 @@ def r(v, d=4):
 # jumps with every price move (GPCR: 13%, showed -196%). The same floor as the BIST site.
 MIN_EV_SHARE = 0.25
 
+# Likewise for ROIC: debt and equity less cash, when almost all of it is cash. BCRX showed 2,666% (12 million of capital) and
+# led the Greenblatt list, COAG -78,921%.
+MIN_CAPITAL_SHARE = 0.10
+
 # Ratios of the companies with one of these marks changed until then (P/E, P/B, ROE; opEbitda: EV/EBITDA, ROIC and others).
 BASIS_MARKS = {**dict.fromkeys(('preferredShare', 'discontinued', 'listedMcap', 'priorMcap'), '2026-12-25T07:00:00+00:00'),
                'opEbitda': '2026-12-25T13:30:00+00:00', 'otherClaims': '2026-12-25T14:30:00+00:00', 'outsideCapital': '2026-12-26T01:32:00+00:00',
                **dict.fromkeys(('discontinuedCash', 'fcfUnclear'), '2026-12-26T15:50:00+00:00'), 'clientMoney': '2026-12-26T18:45:00+00:00',
-               **dict.fromkeys(('debtUnknown', 'equityRepaired', 'quarterDerived'), '2026-12-27T01:00:00+00:00'), 'newerQuarter': '2026-12-27T03:00:00+00:00'}
+               **dict.fromkeys(('debtUnknown', 'equityRepaired', 'quarterDerived'), '2026-12-27T00:26:00+00:00'), 'newerQuarter': '2026-12-27T00:34:00+00:00', **dict.fromkeys(('thinCapital', 'fleetSales'), '2026-12-27T00:50:00+00:00')}
 
 
 def returned(flows, periods):
@@ -182,6 +186,7 @@ def main():
         tax_rate = min(max(tax_rate, 0), 0.35) if tax_rate is not None else 0.21
         # Operating profit is the whole business's, so the capital is too, outside owners' part included (FCX 17% to 12%).
         invested = same['debt'] + same['equity'] + listed_part.outside_capital(same) - same['cash'] if all(num(same.get(k)) for k in ('debt', 'equity', 'cash')) else None
+        thin = num(invested) and 0 < invested < MIN_CAPITAL_SHARE * (invested + same['cash'])
         # P/E and P/B compare with figures of the listed shareholders only (listed_part.py).
         own = part['mcap'] if part else mcap
         paid = listed_part.payout_base(part, mcap, -(flows.get('dividends') or 0), info.get('dividendYield'))
@@ -196,13 +201,16 @@ def main():
         else:
             newer = {k: v for k, v in newer.items() if k == 'end'}
         fcf, sold_cash, undivided = discontinued.free_cash(f, flows, None if flows is t else ps[0])
+        # Cars and machines bought to be sold again (resale.py): the sales count too.
+        fleet = f['resale']['sold'] if flows is t and num(fcf) and (f.get('resale') or {}).get('end') == t['end'] else 0
+        fcf = round(fcf + fleet, 1) if fleet else fcf
         rec = {'basis': basis, 'balance': period, 'currency': f.get('currency'),
                'grossMargin': r(ratio(flows.get('grossProfit'), flows.get('revenue'))),
                'opMargin': r(ratio(flows.get('operating'), flows.get('revenue'))),
                'netMargin': r(ratio(flows.get('netIncome'), flows.get('revenue'))),
                'roe': r(ratio(flows.get('netIncome'), book_same)),
                'roa': r(ratio(flows.get('netIncome'), same.get('assets'))),
-               'roic': None if fin or not num(ebit) or not num(invested) or invested <= 0 else r(ebit * (1 - tax_rate) / invested),
+               'roic': None if fin or not num(ebit) or not num(invested) or invested <= 0 or thin else r(ebit * (1 - tax_rate) / invested),
                'debtEquity': r(ratio(bal.get('debt'), bal.get('equity')), 2),
                'netDebtEbitda': None if fin or not num(ebitda) or ebitda <= 0 or not num(bal.get('debt')) or not num(bal.get('cash')) else r((bal['debt'] - bal['cash']) / ebitda, 2),
                'interestCover': None if fin or not num(ebit) or not num(flows.get('interest')) or flows['interest'] <= 0 else r(ebit / flows['interest'], 1),
@@ -227,6 +235,8 @@ def main():
             rec['equityRepaired'] = True
         if flows is t and f.get('derivedQuarter'):
             rec['quarterDerived'] = True      # until 2026-12-27 on the last fiscal year (missing_quarter.py)
+        if thin and num(ebit) and not fin:
+            rec['thinCapital'] = r(invested, 1)   # said on the page
         if newer:
             rec['newerQuarter'] = newer      # said on the page
         if customers:
@@ -243,6 +253,8 @@ def main():
             rec['soldCashInside'] = True          # said on the page
         if num(rec['fcfYield']) and sold_cash and abs(sold_cash) >= 0.02 * abs(fcf):
             rec['discontinuedCash'] = sold_cash   # said on the page
+        if num(rec['fcfYield']) and fleet:
+            rec['fleetSales'] = fleet             # said on the page
         if num(flows.get('fcf')) and fcf is None and not fin and num(mcap):
             rec['fcfUnclear'] = True              # said on the page
         fresh = num(newer.get('ttmNetIncome'))   # the P/E's year is then the newest quarter and three of the table
@@ -313,7 +325,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@16', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@17', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')

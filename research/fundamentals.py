@@ -47,6 +47,7 @@ import newer_quarter
 import oneoff
 import parent_equity
 import preferred
+import resale
 import vintages
 
 ROWS = {
@@ -304,6 +305,9 @@ def normalize(sym, raw):
     sold_cash = discontinued.cash_periods(raw)
     if sold_cash:
         rec['discontinuedCash'] = sold_cash
+    fleet = resale.recurring(raw)
+    if fleet:
+        rec['resale'] = fleet
     running = oneoff.recurring(raw)
     if running:
         rec['recurring'] = running

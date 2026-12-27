@@ -102,6 +102,10 @@ def prompt(sym, m, f, p, sc, fx):
             lines.append(f"Not: özkaynağın {pct(sc['preferredShare'])} kadarı imtiyazlı hisselerindir; PD/DD ve ROE yalnızca adi hissedarların özkaynağıyla hesaplandı.")
         if num(sc.get('opEbitda')):
             lines.append(f"Not: tablodaki FAVÖK faaliyet dışı kazanç ve giderleri de içerir. FD/FAVÖK, net borç/FAVÖK, ROIC, kazanç getirisi ve faiz karşılama faaliyet kârıyla hesaplandı (faaliyet kârı + amortisman = {fmt(sc['opEbitda'])} milyon {f.get('currency') or 'USD'}).")
+        if num(sc.get('fleetSales')):
+            lines.append(f"Not: FCF getirisi ve marjı, düzenli olarak satılan araç ve makinelerin {fmt(sc['fleetSales'])} milyon {sc.get('currency') or 'USD'} gelirini de sayar; tablodaki serbest nakit akışı saymaz.")
+        if num(sc.get('thinCapital')):
+            lines.append(f"Not: ROIC boş; borç ve özkaynağın neredeyse tamamı nakit, kalan sermaye yalnızca {fmt(sc['thinCapital'])} milyon {sc.get('currency') or 'USD'}.")
         if num(sc.get('outsideCapital')):
             lines.append(f"Not: ROIC'teki sermaye, bağlı şirketlerdeki dış ortakların payını da içerir ({fmt(sc['outsideCapital'])} milyon {sc.get('currency') or 'USD'}).")
         if num(sc.get('otherClaims')):
