@@ -1065,7 +1065,7 @@ const PANELS = {
         line('Altman Z', sc.altmanZ, undefined, v => fnum(v, 2)), line('Greenblatt sırası', sc.greenblatt, undefined, v => isNum(v) ? String(v) : '—')))),
       h('h3', null, 'Piotroski F-Skor: ' + (isNum(sc.fScore) ? sc.fScore + '/9' : `hesaplanmadı (${sc.fParts ?? 0}/9 sinyal mevcut)`)),
       h('div', { class: 'sig' }, Object.entries(SIG).map(([k, t]) => { const v = (sc.fSignals || {})[k]; return h('span', null, h('span', { class: v === 1 ? 'pos' : v === 0 ? 'neg' : 'mut', text: v === 1 ? '✓ ' : v === 0 ? '✗ ' : '– ' }), t); })),
-      h('p', { class: 'note', text: 'Altman Z 1,81 altı sıkıntı, 2,99 üstü güvenli bölgedir; finans, gayrimenkul ve kamu hizmetlerinde hesaplanmaz. Eksik girdiden ölçüt üretilmez.' }));
+      h('p', { class: 'note', text: 'Altman Z 1,81 altı sıkıntı, 2,99 üstü güvenli bölgedir; finans, gayrimenkul ve kamu hizmetlerinde hesaplanmaz. En yeni bilanço, son 12 ayın (yoksa son mali yılın) hasılatı ve faaliyet kârı ile bugünkü piyasa değerinden hesaplanır; o bilançoda gereken satır eksikse boş kalır.' + (isNum(sc.altmanYear) ? ` Son mali yılın rakamlarıyla ${fnum(sc.altmanYear, 2)} olurdu, yani şirket başka bir bölgede çıkardı.` : '') + ' Eksik girdiden ölçüt üretilmez.' }));
   },
   faktor(d, el) {
     const x = d.factors || {};
@@ -1122,7 +1122,7 @@ const PANELS = {
       else if (/^[-*•]\s/.test(line)) { if (!ul) out.append(ul = h('ul')); ul.append(h('li', { text: line.replace(/^[-*•]\s*/, '').replace(/\*\*/g, '') })); }
       else { ul = null; out.append(h('p', { text: line.replace(/\*\*/g, '') })); }
     }
-    el.replaceChildren(a.olderBasis ? h('p', { class: 'note', text: 'Bu metin yazıldıktan sonra şirketin F/K, PD/DD ya da ROE hesabı düzeltildi. Metindeki oranlar Skor kartı sekmesindekilerden farklıysa Skor kartı geçerlidir; metin sırası gelince yenilenecek.' }) : '', out, h('p', { class: 'note', text: `Model: ${a.model} · ${fdate(a.generatedAt)}. Yalnızca bu sayfadaki verilerle üretildi; hata içerebilir, yatırım tavsiyesi değildir.` }));
+    el.replaceChildren(a.olderBasis ? h('p', { class: 'note', text: 'Bu metin yazıldıktan sonra şirketin F/K, PD/DD, ROE ya da Altman Z hesabı düzeltildi. Metindeki oranlar Skor kartı sekmesindekilerden farklıysa Skor kartı geçerlidir; metin sırası gelince yenilenecek.' }) : '', out, h('p', { class: 'note', text: `Model: ${a.model} · ${fdate(a.generatedAt)}. Yalnızca bu sayfadaki verilerle üretildi; hata içerebilir, yatırım tavsiyesi değildir.` }));
   },
   haber(d, el) {
     el.replaceChildren(h('ul', { class: 'news' }, (d.news || []).map(n => h('li', null, h('a', { href: n.u, target: '_blank', rel: 'noopener noreferrer' }, n.t), h('br'), h('small', { text: `${n.src} · ${fdate(n.d)}` })))),

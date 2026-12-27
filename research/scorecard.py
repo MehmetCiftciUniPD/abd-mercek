@@ -4,7 +4,8 @@ Rules, as in the BIST project:
 - A measure is computed only when every input exists; otherwise it is null.
 - Piotroski F-Score compares the last two fiscal years. If any of its nine
   signals lacks inputs the score is null and `fParts` says how many were available.
-- Altman Z (original, 1968) is for non-financial, non-real-estate members.
+- Altman Z (original, 1968) is for non-financial, non-real-estate members: the newest balance sheet,
+  as for every other ratio, operating income and revenue of the same basis, today's market value.
   Greenblatt's rank, ROIC and net debt / EBITDA skip Financials too.
 - Flows use the trailing twelve months (TTM) when all four quarters exist,
   otherwise the latest fiscal year (`basis`).
@@ -58,13 +59,20 @@ def piotroski(a0, a1):
     return (sum(have) if len(have) == 9 else None), len(have), {k: (None if v is None else int(v)) for k, v in sig.items()}
 
 
-def altman(a, mcap):
-    need = [a.get(k) for k in ('currentAssets', 'currentLiabilities', 'retained', 'ebit', 'liabilities', 'revenue', 'assets')]
+def altman(a, flows, ebit, mcap):
+    """a: balance sheet; flows, ebit: a year's revenue and operating income. Until scorecard@18 all of it was the last fiscal
+    year's, set against today's market value (MLM 4.0, with the assets of its 2026 purchase 1.9)."""
+    need = [a.get(k) for k in ('currentAssets', 'currentLiabilities', 'retained', 'liabilities', 'assets')] + [ebit, flows.get('revenue')]
     if not all(num(x) for x in need) or not num(mcap) or a['assets'] <= 0 or a['liabilities'] <= 0:
         return None
     ta = a['assets']
-    return round(1.2 * (a['currentAssets'] - a['currentLiabilities']) / ta + 1.4 * a['retained'] / ta + 3.3 * a['ebit'] / ta
-                 + 0.6 * mcap / a['liabilities'] + 1.0 * a['revenue'] / ta, 2)
+    return round(1.2 * (a['currentAssets'] - a['currentLiabilities']) / ta + 1.4 * a['retained'] / ta + 3.3 * ebit / ta
+                 + 0.6 * mcap / a['liabilities'] + 1.0 * flows['revenue'] / ta, 2)
+
+
+def zone(z):
+    """0 distress, 1 grey, 2 safe."""
+    return None if z is None else (z >= 1.81) + (z > 2.99)
 
 
 def cagr(annual, key, years=3):
@@ -113,7 +121,8 @@ MIN_CAPITAL_SHARE = 0.10
 BASIS_MARKS = {**dict.fromkeys(('preferredShare', 'discontinued', 'listedMcap', 'priorMcap'), '2026-12-25T07:00:00+00:00'),
                'opEbitda': '2026-12-25T13:30:00+00:00', 'otherClaims': '2026-12-25T14:30:00+00:00', 'outsideCapital': '2026-12-26T01:32:00+00:00',
                **dict.fromkeys(('discontinuedCash', 'fcfUnclear'), '2026-12-26T15:50:00+00:00'), 'clientMoney': '2026-12-26T18:45:00+00:00',
-               **dict.fromkeys(('debtUnknown', 'equityRepaired', 'quarterDerived'), '2026-12-27T00:26:00+00:00'), 'newerQuarter': '2026-12-27T00:34:00+00:00', **dict.fromkeys(('thinCapital', 'fleetSales'), '2026-12-27T00:50:00+00:00')}
+               **dict.fromkeys(('debtUnknown', 'equityRepaired', 'quarterDerived'), '2026-12-27T00:26:00+00:00'), 'newerQuarter': '2026-12-27T00:34:00+00:00', **dict.fromkeys(('thinCapital', 'fleetSales'), '2026-12-27T00:50:00+00:00'),
+               'altmanYear': '2026-12-27T16:00:00+00:00'}
 
 
 def returned(flows, periods):
@@ -274,7 +283,10 @@ def main():
             fixes = share_basis.aligned(f)   # a split between the two years is not a share issue
             score, parts, sig = piotroski(*(share_basis.with_aligned(f, 'annual', p, fixes) for p in ps[:2]))
             rec.update({'fScore': score, 'fParts': parts, 'fSignals': sig})
-        rec['altmanZ'] = None if sector in NO_ALTMAN or customers else altman(a0, mcap)
+        rec['altmanZ'] = None if sector in NO_ALTMAN or customers else altman(bal, flows, ebit, mcap)
+        yearly = altman(a0, a0, operating_profit(a0)[0], mcap) if num(rec['altmanZ']) else None
+        if num(yearly) and zone(yearly) != zone(rec['altmanZ']):
+            rec['altmanYear'] = yearly   # said on the page: another zone with the last fiscal year's figures
         if num(p.get('y1')) and num(p.get('m1')):
             rec['mom12_1'] = r((1 + p['y1']) / (1 + p['m1']) - 1)
         tgt, close = info.get('targetMeanPrice'), p.get('close')
@@ -325,7 +337,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@17', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@18', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')
