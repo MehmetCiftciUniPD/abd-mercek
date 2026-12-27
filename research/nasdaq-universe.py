@@ -29,10 +29,11 @@ EXCLUDE = ('warrant', ' unit', 'units', ' right', 'rights', 'preferred', ' notes
 
 
 def other_security(name):
-    """Not a company's common share or ADR: a warrant, note, preferred share (also as plain 'Depositary Shares': WAFDP) or fund."""
+    """Not a company's common share or ADR: a warrant, note, preferred share (also as plain 'Depositary Shares': WAFDP) or fund.
+    A fund is one by its own name: lenders such as ARCC and GBDC carry the type 'Closed End Fund' too and stay."""
     name = name.lower()
     return (any(x in name for x in EXCLUDE) or ('depositary shares' in name and 'american depositary' not in name)
-            or ' fund ' in name + ' ')
+            or name.split(' - ')[0].endswith(' fund'))
 
 
 def get(url):

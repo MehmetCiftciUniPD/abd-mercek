@@ -21,5 +21,6 @@ def test_swing_needs_four_full_years():
 
 def test_only_common_shares_and_adrs_enter_the_nasdaq_list():
     other = importlib.import_module('nasdaq-universe').other_security
-    assert other('WaFd Inc. - Depositary Shares') and other('Nuveen NASDAQ 100 Dynamic Overwrite Fund - Shares of Beneficial Interest')
+    assert other('WaFd Inc. - Depositary Shares') and other('Nuveen NASDAQ 100 Dynamic Overwrite Fund - Closed End Fund')
     assert not other('Arm Holdings plc - American Depositary Shares') and not other('WaFd, Inc. - Common Stock')
+    assert not other('Ares Capital Corporation - Closed End Fund')
