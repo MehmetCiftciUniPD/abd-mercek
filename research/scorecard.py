@@ -12,7 +12,8 @@ Rules, as in the BIST project:
 - Factor scores are percentile ranks (0-100) inside the S&P 500:
   value (earnings yield, FCF yield, book/price), quality (ROIC or ROE,
   gross margin, F-Score, low accruals), momentum (12-1 month return),
-  low volatility. The composite is their average when all four exist.
+  low volatility. The composite is their average when all four exist. Each ratio is ranked among
+  the same ratio only (pct_first).
 """
 import client_money
 import common_profit
@@ -105,6 +106,13 @@ def pct_ranks(values, higher_better=True):
     return {k: round(100 * i / (n - 1)) if n > 1 else 50 for i, (k, _) in enumerate(items)}
 
 
+def pct_first(first, second):
+    """Percentiles of the first measure; a company without it takes its percentile in the second one, among everybody who has
+    the second. Until scorecard@19 both stood in one list: a bank's profit over market value against others' operating profit
+    over enterprise value, and its ROE against their ROIC."""
+    return {**pct_ranks(second), **pct_ranks(first)}
+
+
 def r(v, d=4):
     return round(v, d) if num(v) else None
 
@@ -146,7 +154,7 @@ def main():
     uni = {m['symbol']: m for m in load('universe.json')['members']}
     fund = load('fundamentals.json')['companies']
     prices = load('prices.json')['companies']
-    out = {}
+    out, profit_yield = {}, {}   # profit_yield: also of a loss, which has no P/E
     for sym, m in uni.items():
         f, p = fund.get(sym), prices.get(sym, {})
         if not f or not f.get('annual'):
@@ -277,6 +285,7 @@ def main():
             rec['opEbitda'] = ebitda     # said on the page: the table shows Yahoo's row
         if prior:
             rec['priorMcap'] = r(mcap, 0)   # null: no multiples
+        profit_yield[sym] = ratio(stays, own) if not part or part['eps'] else None
         if part:
             rec['listedMcap'] = r(own, 0)
         if a1:
@@ -319,9 +328,8 @@ def main():
         vals = [v for v in vals if v is not None]
         return round(sum(vals) / len(vals)) if vals else None
     bp = {s: (1 / x['pb'] if num(x.get('pb')) and x['pb'] > 0 else None) for s, x in out.items()}
-    ey_all = {s: (x.get('earningsYield') if num(x.get('earningsYield')) else (1 / x['pe'] if num(x.get('pe')) else None)) for s, x in out.items()}
-    ranks = {'ey': pct_ranks(ey_all), 'fcf': pct_ranks({s: x.get('fcfYield') for s, x in out.items()}), 'bp': pct_ranks(bp),
-             'roic': pct_ranks({s: x.get('roic') if num(x.get('roic')) else x.get('roe') for s, x in out.items()}),
+    ranks = {'ey': pct_first({s: x.get('earningsYield') for s, x in out.items()}, profit_yield), 'fcf': pct_ranks({s: x.get('fcfYield') for s, x in out.items()}), 'bp': pct_ranks(bp),
+             'roic': pct_first({s: x.get('roic') for s, x in out.items()}, {s: x.get('roe') for s, x in out.items()}),
              'gm': pct_ranks({s: x.get('grossMargin') for s, x in out.items()}),
              'f': pct_ranks({s: x.get('fScore') for s, x in out.items()}),
              'acc': pct_ranks({s: x.get('accruals') for s, x in out.items()}, higher_better=False),
@@ -337,7 +345,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@18', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@19', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')
