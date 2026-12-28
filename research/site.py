@@ -11,6 +11,7 @@ import share_basis
 import shutil
 
 from common import DATA, ROOT, load
+from industries_tr import turkish
 from scorecard import older_basis
 
 OUT = ROOT / 'site' / 'dist'
@@ -44,6 +45,9 @@ def build(u, extras, ai, opts, ins=None, inst=None):
     earn = (L('earnings.json') or {}).get('companies', {})
     conf = (L('confidence.json') or {}).get('companies', {})
     rows = []
+    new = sorted({m['industry'] for m in uni['members'] if m.get('industry') and not turkish(m['industry'])})
+    if new:
+        print('alt sektör çevirisi yok (industries_tr.py):', ', '.join(new))
     for m in uni['members']:
         s = m['symbol']
         if s not in prices['companies']:
@@ -72,7 +76,7 @@ def build(u, extras, ai, opts, ins=None, inst=None):
         if u != 'sp500':
             row['u'] = u
         rows.append({k: v for k, v in row.items() if v is not None})
-        detail = {'s': s, 'u': u, 'm': m, 'summary': f.get('summary'), 'currency': f.get('currency'), 'info': info,
+        detail = {'s': s, 'u': u, 'm': {**m, 'industryTr': turkish(m.get('industry'))}, 'summary': f.get('summary'), 'currency': f.get('currency'), 'info': info,
                   'annual': f.get('annual'), 'quarterly': f.get('quarterly'), 'ttm': f.get('ttm'), 'held': f.get('held'), 'basis': f.get('basis'),
                   'sharesNow': share_basis.aligned(f) or None, 'epsTwice': share_basis.eps_twice(f) or None,
                   'epsAgainst': common_profit.eps_against(f) or None, 'commonFixed': f.get('commonFixed'), 'equityFixed': f.get('equityFixed'), 'sheetFixed': f.get('sheetFixed'), 'derivedQuarter': f.get('derivedQuarter'),
@@ -125,9 +129,12 @@ def main():
         write(OUT / 'sector-macro.json', load('sector-macro.json'))
     if fx.get('factors'):
         write(OUT / 'factors.json', {k: fx[k] for k in ('source', 'retrieved', 'window', 'names', 'factors', 'dates')})
-    for name in ('returns.json', 'backtest.json', 'regime.json', 'pairs.json'):
+    for name in ('returns.json', 'backtest.json', 'regime.json'):
         if load(name):
             write(OUT / 'lab' / name, load(name))
+    if load('pairs.json'):
+        pairs = load('pairs.json')
+        write(OUT / 'lab' / 'pairs.json', {**pairs, 'pairs': [{**p, 'industryTr': turkish(p.get('industry'))} for p in pairs['pairs']]})
     if ins:
         write(OUT / 'lab' / 'insiders.json', {k: ins[k] for k in ('generated', 'source', 'keepDays', 'tx', 'companies')})
     if inst:

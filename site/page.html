@@ -481,6 +481,8 @@ h1, h2, h3, h4 { text-wrap: balance; }
 <script src="snapshot.js"></script>
 <script src="provenance.js"></script>
 <script src="palette.js"></script>
+<script src="lazylist.js"></script>
+<script src="urlstate.js"></script>
 <script>
 (() => {
 'use strict';
@@ -766,7 +768,9 @@ const CHIPS = [
   ['ai', 'Yapay zekâ analizi var', r => r.ai],
 ];
 
+let regLazy = null;
 function renderRegister() {
+  regLazy?.stop(); regLazy = null;
   const q = $('#q').value.trim().toLocaleLowerCase('tr'), secv = $('#sector').value, view = VIEWS[$('#view').value];
   const test = CHIPS.find(c => c[0] === chip)[2];
   let list = rows.filter(r => (!secv || r.sec === secv) && test(r) && (!q || r.s.toLowerCase().includes(q) || r.n.toLocaleLowerCase('tr').includes(q)));
@@ -784,20 +788,25 @@ function renderRegister() {
     onkeydown: e => { if (e.key === 'Enter') e.target.click(); },
   }, COLS[k].t))));
   const tbody = h('tbody');
-  for (const r of list) {
+  // Rows are built as the reader reaches them (lazylist.js).
+  const add = (from, to) => { for (const r of list.slice(from, to)) {
     const tr = h('tr', { class: r.s === openSym ? 'sel' : '', tabindex: 0, onclick: () => openFile(r.s), onkeydown: e => { if (e.key === 'Enter') openFile(r.s); } },
       view.map(k => { const c = COLS[k]; const v = c.f(r); return h('td', { class: [c.l ? 'l' : 'num', c.c ? cls(r[k]) : '', c.hide ? 'hide-s' : ''].join(' ') }, v); }));
     tr.dataset.s = r.s;
     tbody.append(tr);
-  }
-  const box = $('#register');
-  put(box, list.length ? h('table', null, thead, tbody) : h('div', { class: 'empty', text: 'Bu süzgece uyan şirket yok.' }));
+  } };
+  const box = $('#register'), table = h('table', null, thead, tbody);
+  put(box, list.length ? table : h('div', { class: 'empty', text: 'Bu süzgece uyan şirket yok.' }));
+  if (list.length) { regLazy = LazyList.mount({ box, table, count: list.length, add }); regLazy.fill(); }
+  syncUrl();
 }
 
 /* ---------- company dossier (slide-over) ---------- */
 const cache = {};
 let lastFocus = null;
-async function openFile(sym, push = true) {
+let openTab = '';   // the open company's tab, kept in the address (#NVDA/skor)
+async function openFile(sym, push = true, tab = '') {
+  openTab = tab;
   openSym = sym;
   const box = $('#file'), scrim = $('#scrim');
   if (box.hidden) {
@@ -807,7 +816,7 @@ async function openFile(sym, push = true) {
     document.body.style.overflow = 'hidden';
   }
   put(box, h('div', { class: 'empty', text: 'Yükleniyor…' }));
-  if (push) history.replaceState(null, '', '#' + encodeURIComponent(sym));
+  if (push) history.replaceState(null, '', location.pathname + location.search + UrlState.hash(sym, ''));
   try {
     const d = cache[sym] || (cache[sym] = await (await fetch('co/' + encodeURIComponent(sym) + '.json')).json());
     if (d.u === 'nasdaq') await loadNQ();
@@ -823,7 +832,7 @@ function closeFile() {
   box.classList.remove('on'); scrim.classList.remove('on');
   setTimeout(() => { if (!openSym) { box.hidden = true; scrim.hidden = true; put(box); } }, 260);
   document.body.style.overflow = '';
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', location.pathname + location.search);
   if (lastFocus && lastFocus.focus) lastFocus.focus();
 }
 $('#scrim').addEventListener('click', closeFile);
@@ -864,7 +873,7 @@ function renderFile(d) {
       h('button', { class: 'iconbtn close', type: 'button', onclick: closeFile, 'aria-label': 'Kapat' }, '✕'),
       h('div', { class: 'tk', text: d.s }),
       h('h2', { text: info.longName || d.m.name }),
-      h('div', { class: 'sub', text: `${sec(d.m.sector)} · ${d.m.industry} · ${d.m.hq}` }),
+      h('div', { class: 'sub', title: d.m.industryTr ? d.m.industry : null, text: [sec(d.m.sector), d.m.industryTr || d.m.industry, d.m.hq].filter(Boolean).join(' · ') }),
       h('div', { class: 'px' }, h('b', { text: fnum(p.close, 2) + ' $' }), h('span', { class: 'num ' + cls(p.d1), text: fsign(p.d1, 2) }),
         h('span', { class: 'mut', text: `${fdate(p.date)} kapanışı` }), h('a', { href: `https://finance.yahoo.com/quote/${d.m.yahoo}`, target: '_blank', rel: 'noopener' }, 'Yahoo ↗'),
         h('button', { class: 'chip', type: 'button', 'aria-pressed': watch.includes(d.s), onclick: e => { toggleWatch(d.s); e.currentTarget.setAttribute('aria-pressed', watch.includes(d.s)); e.currentTarget.textContent = watch.includes(d.s) ? '★ İzleniyor' : '☆ İzle'; } }, watch.includes(d.s) ? '★ İzleniyor' : '☆ İzle'),
@@ -878,10 +887,14 @@ function renderFile(d) {
     ...(d.earnings && d.earnings.length ? [['bilanco', 'Bilançolar']] : []), ...(d.options ? [['opsiyon', 'Opsiyon']] : []), ['analist', 'Analistler'],
     ...(d.insiders || d.funds ? [['iceriden', 'İçeriden']] : []), ['ai', 'Yapay zekâ'], ...(d.news && d.news.length ? [['haber', 'Haberler']] : [])];
   const st = box.querySelector('.subtabs');
-  const show = k => { st.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === k)); PANELS[k](d, $('#fpanel')); };
+  const show = k => {
+    st.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === k)); PANELS[k](d, $('#fpanel'));
+    openTab = k === 'ozet' ? '' : k;
+    const at = UrlState.hash(d.s, openTab); if (location.hash !== at) history.replaceState(null, '', location.pathname + location.search + at);
+  };
   tabs.forEach(([k, t]) => st.append(h('button', { role: 'tab', 'data-k': k, onclick: () => show(k) }, t)));
   $('#fpanel').onclick = e => { const b = e.target.closest('[data-snap-tab]'); if (b) { e.preventDefault(); show(b.dataset.snapTab); } };
-  show('ozet');
+  show(tabs.some(t => t[0] === openTab) ? openTab : 'ozet');
   box.scrollTop = 0;
   box.querySelector('.close').focus({ preventScroll: true });
 }
@@ -2216,7 +2229,7 @@ async function renderPairs(el) {
     h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, `${list.length} çift listede: ${fnum(P.passing ?? 0, 0)} sınanmış, ${list.length - (P.passing ?? 0)} keşif (${fnum(P.tested, 0)} eşbütünleşme testi)`),
       sortTable(list, [
         { k: 'a', t: 'Çift', l: 1, f: p => h('span', null, h('b', { class: 'sym', text: `${p.a} / ${p.b}` })), sv: p => p.a },
-        { k: 'industry', t: 'Alt sektör', l: 1, f: p => h('span', { class: 'secn', style: 'max-width:220px', text: p.industry }) },
+        { k: 'industry', t: 'Alt sektör', l: 1, f: p => h('span', { class: 'secn', style: 'max-width:220px', title: p.industryTr ? p.industry : null, text: p.industryTr || p.industry }), sv: p => p.industryTr || p.industry },
         { k: 'az', t: '|z| bugün', f: p => h('span', { class: Math.abs(p.z) >= 2 ? (p.z > 0 ? 'neg' : 'pos') : '', text: (p.z > 0 ? '+' : '') + fnum(p.z, 2) }) },
         { k: 'halfLife', t: 'Yarı ömür (gün)', f: p => fnum(p.halfLife, 0) }, { k: 'corr', t: 'Korelasyon', f: p => fnum(p.corr, 2) },
         { k: 'beta', t: 'Hedge oranı β', f: p => fnum(p.beta, 2) }, { k: 'adf', t: 'ADF t', f: p => fnum(p.adf, 2), sv: p => -p.adf },
@@ -2537,6 +2550,30 @@ function selectTab(k) {
   $('#hero').hidden = k !== 'map';
   if (!done[k]) { done[k] = 1; RENDER[k](); } else rerender.forEach(f => f());
   try { localStorage.setItem('abd-tab', k); } catch (e) {}
+  syncUrl();
+}
+// The open page and the list's filters in the address (urlstate.js): a view can be sent as a link.
+const TAB_SLUG = { map: 'harita', watch: 'izleme', nasdaq: 'nasdaq', explore: 'kesif', lab: 'lab', smart: 'akilli-para', list: 'liste', cmp: 'karsilastir', macro: 'makro', factors: 'faktorler', health: 'veri' };
+let urlReady = false, urlTimer = 0;
+function syncUrl() {
+  if (!urlReady) return;
+  clearTimeout(urlTimer);
+  urlTimer = setTimeout(() => {
+    const on = curTab === 'list', v = $('#view').value;
+    const q = UrlState.query({ sekme: TAB_SLUG[curTab], filtre: on && chip !== 'all' ? chip : '', sektor: on ? $('#sector').value : '', gorunum: on && v !== 'genel' ? v : '',
+      sira: on && !(sortKey === 'mcap' && sortDir < 0) ? UrlState.sortText(sortKey, sortDir) : '', ara: on ? $('#q').value.trim() : '' }, location.search);
+    if (q !== location.search) history.replaceState(null, '', location.pathname + q + location.hash);
+  }, 300);
+}
+function readUrl() {   // returns the link's page, if any
+  const s = location.search, has = (id, v) => [...$(id).options].some(o => o.value === v);
+  const c = UrlState.read(s, 'filtre'), se = UrlState.read(s, 'sektor'), v = UrlState.read(s, 'gorunum'), o = UrlState.readSort(UrlState.read(s, 'sira'));
+  if (CHIPS.some(x => x[0] === c)) chip = c;
+  if (se && has('#sector', se)) $('#sector').value = se;
+  if (v && has('#view', v)) $('#view').value = v;
+  if (o && Object.hasOwn(COLS, o.key)) { sortKey = o.key; sortDir = o.dir; }
+  $('#q').value = UrlState.read(s, 'ara');
+  return Object.keys(TAB_SLUG).find(k => TAB_SLUG[k] === UrlState.read(s, 'sekme'));
 }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) selectTab(b.dataset.tab); });
 
@@ -2603,20 +2640,22 @@ function setupPalette() {
     $('#' + id).addEventListener('input', e => { if (id === 'xk') xk = e.target.value; else yk = e.target.value; drawScatter(); });
   }
   $('#xsec').addEventListener('input', drawScatter);
+  const linked = readUrl();
   CHIPS.forEach(([k, t]) => $('#chips').append(h('button', { class: 'chip', type: 'button', 'aria-pressed': k === chip, onclick: e => { chip = k; document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === e.currentTarget)); renderRegister(); } }, t)));
   ['q', 'sector', 'view'].forEach(id => $('#' + id).addEventListener('input', renderRegister));
   $('#stamp').textContent = `Son güncelleme: ${fdate(DATA.meta.pricesRetrieved)}.`;
   let start = 'map';
   try { const t = localStorage.getItem('abd-tab'); if (t && RENDER[t]) start = t; } catch (e) {}
-  selectTab(start);
-  const hash = decodeURIComponent(location.hash.slice(1));
-  if (hash && rows.some(r => r.s === hash)) openFile(hash, false);
-  else if (hash) loadNQ().then(() => { if (!openSym && nqRows.some(r => r.s === hash)) openFile(hash, false); });   // a Nasdaq company: its list loads later
+  selectTab(linked || start);
+  urlReady = true;   // the first page writes no address; the reader's first choice does
+  const at = UrlState.readHash(location.hash), hash = at?.code.toUpperCase();
+  if (hash && rows.some(r => r.s === hash)) openFile(hash, false, at.tab);
+  else if (hash) loadNQ().then(() => { if (!openSym && nqRows.some(r => r.s === hash)) openFile(hash, false, at.tab); });   // a Nasdaq company: its list loads later
   // A link to #SYMBOL on the open page (no reload) opens that file; an empty hash closes it.
   addEventListener('hashchange', () => {
-    const s = decodeURIComponent(location.hash.slice(1));
+    const a = UrlState.readHash(location.hash), s = a?.code.toUpperCase();
     if (!s) closeFile();
-    else if (s !== openSym && rows.concat(nqRows).some(r => r.s === s)) openFile(s, false);
+    else if ((s !== openSym || a.tab !== openTab) && rows.concat(nqRows).some(r => r.s === s)) openFile(s, false, a.tab);
   });
 })();
 })();

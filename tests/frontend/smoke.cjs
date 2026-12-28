@@ -80,6 +80,10 @@ const RAW = /(^|\s)(null|undefined|NaN|\[object)(\s|$)/m;   // values that never
     if (await p.locator('#file').isVisible() || !(await p.locator('#t-macro').isVisible())) fail(`${name}: palette did not open Makro over a company file`);
     // List tab has the full S&P 500 register.
     await p.click('#tabs button[data-tab="list"]');
+    const built = await p.locator('#t-list tbody tr').count();   // rows are built as the reader reaches them (lazylist.js)
+    if (built > 250) fail(`${name}: ${built} rows built at once`);
+    await p.evaluate(() => { const r = document.getElementById('register'); r.scrollTo(0, 1e6); document.scrollingElement.scrollTo({ top: 1e6, behavior: 'instant' }); });
+    await p.waitForTimeout(500);
     const rows = await p.locator('#t-list tbody tr').count();
     if (rows < 400) fail(`${name}: only ${rows} rows in the list`);
     // Company file from co/<SYMBOL>.json.
@@ -110,6 +114,23 @@ const RAW = /(^|\s)(null|undefined|NaN|\[object)(\s|$)/m;   // values that never
       if (w > vp.width) fail(`${name}: TradingView chart scrolls sideways (${w}px)`);
     } catch (e) { fail(`${name}: TradingView chart did not open (${e.message.split('\n')[0]})`); }
     await ctx.close();
+  }
+  // Links (urlstate.js): page, filter, view, sort and search in the query, company and tab in the hash.
+  {
+    const p = await b.newPage({ serviceWorkers: 'block' });
+    p.on('pageerror', e => fail(`link: page error ${e.message}`));
+    await p.goto(BASE + '/?sekme=liste&filtre=vq&gorunum=deger&sira=pe#NVDA/skor');
+    await p.waitForSelector('#fpanel table', { timeout: 15000 }).catch(() => fail('link: NVDA/skor did not open the score card'));
+    const got = await p.evaluate(() => [document.querySelector('#tabs [aria-selected=true]').dataset.tab, document.querySelector('#chips [aria-pressed=true]').textContent, document.getElementById('view').value,
+      document.querySelector('#register th[aria-sort]')?.getAttribute('aria-sort'), document.querySelector('#file .subtabs [aria-selected=true]')?.dataset.k, /Yarı iletkenler/.test(document.getElementById('file').innerText)].join('|'));
+    if (got !== 'list|Ucuz ve kaliteli|deger|ascending|skor|true') fail(`link: opened as ${got}`);
+    await p.click('#file [role=tab][data-k="risk"]');
+    if (!p.url().endsWith('#NVDA/risk')) fail(`link: a company tab is not in the address (${p.url()})`);
+    await p.click('#file .close'); await p.waitForSelector('#file', { state: 'hidden' });
+    await p.fill('#q', 'a'); await p.waitForTimeout(500);
+    const u = new URL(p.url());
+    if (u.hash || u.searchParams.get('sekme') !== 'liste' || u.searchParams.get('filtre') !== 'vq' || u.searchParams.get('ara') !== 'a') fail(`link: address after closing is ${p.url()}`);
+    await p.close();
   }
   // A direct link to a Nasdaq company opens its file (its list loads after the page).
   {

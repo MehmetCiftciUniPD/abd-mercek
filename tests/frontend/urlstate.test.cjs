@@ -1,0 +1,20 @@
+// urlstate.js: list state and open company in the address.
+const assert = require('node:assert');
+require('../../site/static/urlstate.js');
+const U = globalThis.UrlState;
+const q = U.query({ filtre: ['bb', 'ins'], sektor: 'Kağıt & Ürünleri', ara: '', sira: '-pe' }, '');
+assert.strictEqual(U.read(q, 'sektor'), 'Kağıt & Ürünleri');
+assert.deepStrictEqual(U.list(q, 'filtre'), ['bb', 'ins']);
+assert.ok(q.includes('filtre=bb,ins') && !q.includes('ara='), q);
+assert.strictEqual(U.query({ ara: '', filtre: [] }, '?ara=x'), '', 'defaults leave a clean address');
+assert.strictEqual(U.query({ ara: 'a' }, '?utm=1&ara=b'), '?utm=1&ara=a', 'parameters of others stay');
+assert.deepStrictEqual(U.readSort('-pe'), { key: 'pe', dir: -1 });
+assert.deepStrictEqual(U.readSort('pe'), { key: 'pe', dir: 1 });
+assert.strictEqual(U.readSort(''), null);
+assert.strictEqual(U.hash('THYAO', 'skor'), '#THYAO/skor');
+assert.strictEqual(U.hash('BRK-B', ''), '#BRK-B');
+assert.deepStrictEqual(U.readHash('#THYAO/skor'), { code: 'THYAO', tab: 'skor' });
+assert.deepStrictEqual(U.readHash('#THYAO'), { code: 'THYAO', tab: '' });
+assert.strictEqual(U.readHash('#/akis'), null);
+assert.strictEqual(U.readHash('#%E0%A4%A'), null, 'a broken address is ignored');
+console.log('urlstate: ok');
