@@ -334,9 +334,9 @@ def main():
     eligible = {s: x for s, x in out.items() if uni[s]['sector'] not in FIN and num(x.get('earningsYield')) and num(x.get('roic'))
                 and x['earningsYield'] > 0}
     # Not rounded: in whole points 359 of 409 companies shared their sum with another. The cheaper one goes first on a tie.
-    ey = pct_ranks({s: x['earningsYield'] for s, x in eligible.items()}, digits=6)
-    rc = pct_ranks({s: x['roic'] for s, x in eligible.items()}, digits=6)
-    order = sorted(eligible, key=lambda s: (-round(ey[s] + rc[s], 5), -eligible[s]['earningsYield'], s))
+    ey = pct_ranks({s: x['earningsYield'] for s, x in eligible.items()}, digits=12)
+    rc = pct_ranks({s: x['roic'] for s, x in eligible.items()}, digits=12)
+    order = sorted(eligible, key=lambda s: (-round(ey[s] + rc[s], 6), -eligible[s]['earningsYield'], s))
     for i, s in enumerate(order, 1):
         out[s]['greenblatt'] = i
     # Factor percentiles.
