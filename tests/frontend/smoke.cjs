@@ -58,6 +58,8 @@ const RAW = /(^|\s)(null|undefined|NaN|\[object)(\s|$)/m;   // values that never
     await p.click('#file .close');
     await p.waitForSelector('#file', { state: 'hidden' });
     await p.click('#tabs button[data-tab="cmp"]');
+    // The address differs from the one before (?sekme=), so the link above loaded the page anew: wait for the table.
+    await p.waitForFunction(() => document.querySelectorAll('#t-cmp thead th button').length === 2, null, { timeout: 10000 }).catch(() => {});
     if ((await shown()).join() !== 'AAPL,MSFT') fail(`${name}: comparison shows ${(await shown()).join() || 'nothing'}`);
     const red = await p.evaluate(() => [...document.querySelectorAll('#t-cmp tbody tr')].filter(tr => tr.querySelector('.neg, .pos')).map(tr => tr.cells[0].firstChild.textContent.trim()).filter(t => /borç|Altman|F\/K|ROE|marj/.test(t)));
     if (red.length) fail(`${name}: comparison colours levels: ${red.join(', ')}`);
