@@ -249,6 +249,7 @@ details.prov summary:focus-visible { outline: 2px solid var(--focus); outline-of
 .rings { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 16px; }
 .ring { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11.5px; color: var(--muted); width: 74px; }
 .ring svg { width: 60px; height: 60px; }
+.ring .info { display: grid; margin: 2px auto 0; }
 .ring text { font: 600 17px var(--display); fill: var(--ink); }
 .dbody { padding: 16px 24px 40px; }
 .kf { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; margin: 4px 0 14px; }
@@ -299,6 +300,7 @@ td.num.dim { color: var(--ink2); }
 .bar-in { display: inline-block; height: 8px; border-radius: 0; vertical-align: middle; }
 .info { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--muted); background: none;
   color: var(--muted); font: 600 10px/1 var(--body); font-style: italic; cursor: help; padding: 0; vertical-align: 1px; text-transform: none; letter-spacing: 0; }
+.info { position: relative; } .info::after { content: ''; position: absolute; inset: -6px; }
 .info:hover, .info:focus-visible { border-color: var(--brand); color: var(--brand-t); }
 .pop { position: fixed; z-index: 60; max-width: 320px; background: var(--surface); border: 1px solid var(--brand); border-radius: 0; padding: 10px 12px;
   box-shadow: 0 14px 34px rgb(0 0 0 / 0.35); font-size: 13px; line-height: 1.45; }
@@ -351,10 +353,19 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
 .mkt a { padding: 3px 8px; color: inherit; opacity: .75; text-decoration: none; }
 .mkt a[aria-current] { background: var(--brand-soft); color: var(--ink); opacity: 1; font-weight: 600; box-shadow: inset 0 -2px 0 var(--brand); }
 .mkt a:not([aria-current]):hover { opacity: 1; }
+/* Vercel Web Interface Guidelines: no double-tap zoom delay, even heading lines, a skip link, and 16px inputs on touch
+   screens (iOS zooms the whole page into a smaller one and leaves it zoomed). */
+html { touch-action: manipulation; }
+h1, h2, h3, h4 { text-wrap: balance; }
+.skip { position: fixed; left: 8px; top: -60px; z-index: 100; background: var(--surface); color: var(--ink); border: 2px solid var(--brand); padding: 8px 14px; }
+.skip:focus { top: 8px; }
+@media (pointer: coarse) { input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; } }
+#main:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 #tvbox{margin:6px 0 10px}#tvbox .tvh{font:600 16px var(--display)}.tvchart{height:560px;margin-top:6px}.tvchart .tradingview-widget-container{height:100%;display:flex;flex-direction:column}.tvchart .tradingview-widget-container__widget{flex:1;min-height:0}.tvchart .tradingview-widget-copyright{font-size:12px;padding-top:4px}@media(max-width:640px){.tvchart{height:480px}}
 </style>
 
+<a class="skip" href="#main" onclick="event.preventDefault(); document.getElementById('main').focus()">İçeriğe geç</a>
 <header class="bar">
   <div class="in">
     <div class="logo">
@@ -382,7 +393,7 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
 </header>
 <div class="tape" id="tape" role="region" aria-label="Büyük şirketlerin günlük değişimi"></div>
 
-<main class="wrap" id="main">
+<main class="wrap" id="main" tabindex="-1">
   <h1 class="sr-only">ABD Mercek: S&amp;P 500 ve Nasdaq araştırma</h1>
   <section class="hero" id="hero"></section>
 
@@ -404,7 +415,7 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
       <div class="ctl"><span class="seg" id="nqMetric"></span></div>
     </div>
     <div class="ctl" style="margin-bottom:10px">
-      <input type="search" id="nqQ" placeholder="Sembol veya şirket" aria-label="Nasdaq listesinde ara">
+      <input type="search" id="nqQ" placeholder="Sembol veya şirket" aria-label="Nasdaq listesinde ara" autocomplete="off" spellcheck="false">
       <select id="nqSec" aria-label="Sektör"><option value="">Tüm sektörler</option></select>
       <span class="count" id="nqCount"></span>
     </div>
@@ -432,7 +443,7 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
     <div class="sect">
       <div><h2>Tüm şirketler</h2><p>Sütun başlığına tıklayarak sıralayın.</p></div>
       <div class="ctl">
-        <input type="search" id="q" placeholder="Sembol veya şirket" aria-label="Listede ara">
+        <input type="search" id="q" placeholder="Sembol veya şirket" aria-label="Listede ara" autocomplete="off" spellcheck="false">
         <select id="sector" aria-label="Sektör"><option value="">Tüm sektörler</option></select>
         <select id="view" aria-label="Görünüm">
           <option value="genel">Genel</option><option value="deger">Değerleme</option>
@@ -498,7 +509,7 @@ new MutationObserver(muts => {          // only the added nodes are searched; na
 const NF = d => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const nf = [NF(0), NF(1), NF(2), NF(3)];
 const isNum = v => typeof v === 'number' && isFinite(v);
-const fnum = (v, d = 1) => isNum(v) ? nf[d].format(v) : '—';
+const fnum = (v, d = 1) => isNum(v) ? nf[d].format(v).replace(/^-(?=[0,.]*$)/, '').replace('-', '−') : '—';   // one minus sign on the page (U+2212); a rounded zero has none
 const fpct = (v, d = 1) => isNum(v) ? (v < 0 && Math.abs(v * 100) >= 0.5 * Math.pow(10, -d) ? '−' : '') + '%' + nf[d].format(Math.abs(v * 100)) : '—';
 const fsign = (v, d = 1) => isNum(v) ? (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + nf[d].format(Math.abs(v * 100)) : '—';
 const fmoney = v => { // input in millions
@@ -526,6 +537,8 @@ function h(tag, attrs, ...kids) {
   for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
   return el;
 }
+// Replaces the children of an element. The browser's own replaceChildren writes a skipped part (null) as the word "null".
+function put(el, ...kids) { el.replaceChildren(...kids.flat().filter(k => k != null && k !== false)); }
 const SVGNS = 'http://www.w3.org/2000/svg';
 function s(tag, attrs) { const el = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v); return el; }
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -533,11 +546,15 @@ const css = name => getComputedStyle(document.documentElement).getPropertyValue(
 /* ---------- theme ---------- */
 const root = document.documentElement;
 root.dataset.theme = 'dark'; // dark-first; the toggle remembers a choice
-try { const t = localStorage.getItem('abd-theme'); if (t) root.dataset.theme = t; } catch (e) {}
+// One choice for BIST, ABD, Kripto and Eğitim (same origin); 'abd-theme' is this page's older key.
+try { const t = JSON.parse(localStorage.getItem('mercek.theme') || 'null') || localStorage.getItem('abd-theme'); if (t === 'light' || t === 'dark') root.dataset.theme = t; } catch (e) {}
+const themeBar = () => document.querySelector('meta[name=theme-color]')?.setAttribute('content', css('--bg') || '#0e131b');
+themeBar();
 $('#theme').addEventListener('click', () => {
   const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   root.dataset.theme = dark ? 'light' : 'dark';
-  try { localStorage.setItem('abd-theme', root.dataset.theme); } catch (e) {}
+  try { localStorage.setItem('abd-theme', root.dataset.theme); localStorage.setItem('mercek.theme', JSON.stringify(root.dataset.theme)); } catch (e) {}
+  themeBar();
   rerender.forEach(f => f());
   if (tvOff && tvD && openSym === tvD.s) tvChart(tvD);   // the TradingView frame takes its theme only when it is built
 });
@@ -551,7 +568,7 @@ function lineChart(box, series, opt = {}) {
   const draw = () => {
     if (!box.isConnected) { rerender.delete(draw); return; }
     if (!box.clientWidth) return; // hidden tab: draw when shown
-    box.replaceChildren();
+    put(box);
     box.classList.add('chart');
     const W = Math.max(box.clientWidth, 260), H = opt.height || 220, m = { t: 8, r: 10, b: 22, l: opt.left || 46 };
     const all = series.flatMap(x => x.pts);
@@ -596,7 +613,7 @@ function lineChart(box, series, opt = {}) {
       const p = nearest(base.pts, t); if (!p) return;
       const xx = X(+p[0]);
       hair.setAttribute('x1', xx); hair.setAttribute('x2', xx); hair.setAttribute('visibility', 'visible');
-      tip.replaceChildren(h('div', { class: 'd', text: fdate(p[0].toISOString().slice(0, 10)) }));
+      put(tip, h('div', { class: 'd', text: fdate(p[0].toISOString().slice(0, 10)) }));
       series.forEach((se, i) => {
         const q = nearest(se.pts, +p[0]);
         if (!q || Math.abs(q[0] - p[0]) > 9e8) { dots[i].setAttribute('visibility', 'hidden'); return; }
@@ -638,7 +655,7 @@ function barChart(box, cats, series, opt = {}) {
   const draw = () => {
     if (!box.isConnected) { rerender.delete(draw); return; }
     if (!box.clientWidth) return;
-    box.replaceChildren(); box.classList.add('chart');
+    put(box); box.classList.add('chart');
     const W = Math.max(box.clientWidth, 260), H = opt.height || 200, m = { t: 8, r: 6, b: 22, l: 52 };
     const vals = series.flatMap(se => se.v.filter(isNum));
     if (!vals.length) { box.append(h('div', { class: 'note', text: 'Grafik için veri yok.' })); return; }
@@ -667,7 +684,7 @@ function barChart(box, cats, series, opt = {}) {
       const p = s('path', { d, fill: css(se.color), tabindex: 0 });
       const show = () => {
         p.setAttribute('opacity', '0.8');
-        tip.replaceChildren(h('div', { class: 'd', text: c }), h('div', { class: 'r' }, h('span', null, h('i', { class: 'key', style: `background:${css(se.color)}` }), ' ' + se.name), h('b', { text: (opt.ft || fnum)(v) })));
+        put(tip, h('div', { class: 'd', text: c }), h('div', { class: 'r' }, h('span', null, h('i', { class: 'key', style: `background:${css(se.color)}` }), ' ' + se.name), h('b', { text: (opt.ft || fnum)(v) })));
         tip.hidden = false;
         const rr = svg.getBoundingClientRect();
         tip.style.left = Math.min(x / W * rr.width, rr.width - tip.offsetWidth - 4) + 'px'; tip.style.top = Math.max(top / H * rr.height - 50, 0) + 'px';
@@ -700,7 +717,7 @@ const toPts = (dates, vals) => dates.map((d, i) => [new Date(d + 'T12:00:00'), v
 let DATA, MACRO, FACTORS, rows = [], sortKey = 'mcap', sortDir = -1, chip = 'all', openSym = null;
 const SECTOR_TR = { 'Information Technology': 'Bilgi teknolojisi', 'Financials': 'Finans', 'Health Care': 'Sağlık', 'Consumer Discretionary': 'Tüketici (döngüsel)',
   'Consumer Staples': 'Tüketici (temel)', 'Energy': 'Enerji', 'Industrials': 'Sanayi', 'Materials': 'Hammadde', 'Utilities': 'Kamu hizmetleri',
-  'Real Estate': 'Gayrimenkul', 'Communication Services': 'İletişim hizmetleri' };
+  'Real Estate': 'Gayrimenkul', 'Communication Services': 'İletişim hizmetleri', 'Other': 'Diğer' };
 const sec = x => SECTOR_TR[x] || x;
 const REC_TR = { strong_buy: 'Güçlü al', buy: 'Al', hold: 'Tut', underperform: 'Endeks altı', sell: 'Sat', none: '—' };
 const meter = v => isNum(v) ? h('span', { class: 'meter' }, h('i', null, h('b', { style: `width:${v}%` })), h('span', { class: 'num', text: String(v) })) : h('span', { class: 'mut', text: '—' });
@@ -774,7 +791,7 @@ function renderRegister() {
     tbody.append(tr);
   }
   const box = $('#register');
-  box.replaceChildren(list.length ? h('table', null, thead, tbody) : h('div', { class: 'empty', text: 'Bu süzgece uyan şirket yok.' }));
+  put(box, list.length ? h('table', null, thead, tbody) : h('div', { class: 'empty', text: 'Bu süzgece uyan şirket yok.' }));
 }
 
 /* ---------- company dossier (slide-over) ---------- */
@@ -789,13 +806,13 @@ async function openFile(sym, push = true) {
     requestAnimationFrame(() => { box.classList.add('on'); scrim.classList.add('on'); });
     document.body.style.overflow = 'hidden';
   }
-  box.replaceChildren(h('div', { class: 'empty', text: 'Yükleniyor…' }));
+  put(box, h('div', { class: 'empty', text: 'Yükleniyor…' }));
   if (push) history.replaceState(null, '', '#' + encodeURIComponent(sym));
   try {
     const d = cache[sym] || (cache[sym] = await (await fetch('co/' + encodeURIComponent(sym) + '.json')).json());
     if (d.u === 'nasdaq') await loadNQ();
     if (openSym === sym) renderFile(d);
-  } catch (e) { if (tvOff) { tvOff(); tvOff = null; } box.replaceChildren(h('div', { class: 'empty', text: 'Şirket dosyası yüklenemedi.' })); }
+  } catch (e) { if (tvOff) { tvOff(); tvOff = null; } put(box, h('div', { class: 'empty', text: 'Şirket dosyası yüklenemedi.' })); }
 }
 function closeFile() {
   if (!openSym) return;
@@ -804,7 +821,7 @@ function closeFile() {
   if (tvSeen) { tvSeen.disconnect(); tvSeen = null; }
   const box = $('#file'), scrim = $('#scrim');
   box.classList.remove('on'); scrim.classList.remove('on');
-  setTimeout(() => { if (!openSym) { box.hidden = true; scrim.hidden = true; box.replaceChildren(); } }, 260);
+  setTimeout(() => { if (!openSym) { box.hidden = true; scrim.hidden = true; put(box); } }, 260);
   document.body.style.overflow = '';
   history.replaceState(null, '', location.pathname);
   if (lastFocus && lastFocus.focus) lastFocus.focus();
@@ -842,7 +859,7 @@ function renderFile(d) {
     h('div', { id: 'tvbox' }),
     h('div', { class: 'subtabs', role: 'tablist' }),
     h('div', { id: 'fpanel' }));
-  box.replaceChildren(
+  put(box, 
     h('div', { class: 'dhead' },
       h('button', { class: 'iconbtn close', type: 'button', onclick: closeFile, 'aria-label': 'Kapat' }, '✕'),
       h('div', { class: 'tk', text: d.s }),
@@ -852,7 +869,7 @@ function renderFile(d) {
         h('span', { class: 'mut', text: `${fdate(p.date)} kapanışı` }), h('a', { href: `https://finance.yahoo.com/quote/${d.m.yahoo}`, target: '_blank', rel: 'noopener' }, 'Yahoo ↗'),
         h('button', { class: 'chip', type: 'button', 'aria-pressed': watch.includes(d.s), onclick: e => { toggleWatch(d.s); e.currentTarget.setAttribute('aria-pressed', watch.includes(d.s)); e.currentTarget.textContent = watch.includes(d.s) ? '★ İzleniyor' : '☆ İzle'; } }, watch.includes(d.s) ? '★ İzleniyor' : '☆ İzle'),
         h('button', { class: 'chip', type: 'button', 'aria-pressed': cmpList.includes(d.s), onclick: e => { toggleCmp(d.s); e.currentTarget.setAttribute('aria-pressed', cmpList.includes(d.s)); e.currentTarget.textContent = cmpList.includes(d.s) ? '✓ Karşılaştırmada' : '⇄ Karşılaştır'; } }, cmpList.includes(d.s) ? '✓ Karşılaştırmada' : '⇄ Karşılaştır'),
-        h('button', { class: 'chip', type: 'button', 'aria-pressed': basket.includes(d.s), onclick: e => { toggleBasket(d.s); e.currentTarget.setAttribute('aria-pressed', basket.includes(d.s)); e.currentTarget.textContent = basket.includes(d.s) ? '✓ Portföyde' : '＋ Portföye ekle'; } }, basket.includes(d.s) ? '✓ Portföyde' : '＋ Portföye ekle')),
+        h('button', { class: 'chip', type: 'button', 'aria-pressed': basket.includes(d.s), onclick: e => { toggleBasket(d.s); e.currentTarget.setAttribute('aria-pressed', basket.includes(d.s)); e.currentTarget.textContent = basket.includes(d.s) ? '✓ Lab sepetinde' : '＋ Lab sepetine ekle'; } }, basket.includes(d.s) ? '✓ Lab sepetinde' : '＋ Lab sepetine ekle')),
       h('div', { class: 'rings' }, ring('Değer', sc.value), ring('Kalite', sc.quality), ring('Momentum', sc.momentum), ring('Düşük oyn.', sc.lowVol), ring('Bileşik', sc.composite))),
     body);
   priceChart(d);
@@ -881,15 +898,15 @@ function tvChart(d) {
   const open = () => {
     if (!box.isConnected) return;
     const light = root.dataset.theme === 'light', chart = h('div', { class: 'tvchart' });
-    box.replaceChildren(h('h3', { class: 'tvh', text: 'Teknik grafik' }),
-      h('p', { class: 'note', text: `TradingView (${sym}, gecikmeli veri): çizim araçları solda, göstergeler üstteki “Göstergeler” menüsünde; günlük mumlar beş yılla açılır. Grafik TradingView’dan yüklenir; tarayıcınız bu bölüme gelince TradingView’a bağlanır. Bu site çizimleri saklamaz.` }), chart);
+    put(box, h('h3', { class: 'tvh', text: 'Teknik grafik' }),
+      h('p', { class: 'note', text: `TradingView (${sym}, gecikmeli veri): çizim araçları solda, göstergeler üstteki “Göstergeler” menüsünde; günlük mumlar son bir yılla açılır, daha eskisi için grafiği sağa sürükleyin. Grafik TradingView’dan yüklenir; tarayıcınız bu bölüme gelince TradingView’a bağlanır. Bu site çizimleri saklamaz.` }), chart);
     tvOff = T.mount(chart, T.config(sym, { light, background: css('--surface') }), () => {
       tvOff = null;
-      box.replaceChildren(h('p', { class: 'note' }, 'TradingView grafiği yüklenemedi (reklam engelleyici ya da bağlantı sorunu olabilir). ',
+      put(box, h('p', { class: 'note' }, 'TradingView grafiği yüklenemedi (reklam engelleyici ya da bağlantı sorunu olabilir). ',
         h('a', { href: T.chartUrl(sym), target: '_blank', rel: 'noopener noreferrer nofollow' }, 'TradingView’da aç ↗')));
     });
   };
-  box.replaceChildren(h('p', { class: 'note', text: 'Teknik grafik TradingView’dan yükleniyor; tarayıcınız bu bölüme gelince TradingView’a bağlanır.' }));
+  put(box, h('p', { class: 'note', text: 'Teknik grafik TradingView’dan yükleniyor; tarayıcınız bu bölüme gelince TradingView’a bağlanır.' }));
   if (typeof IntersectionObserver === 'undefined') { open(); return; }
   // The box sits inside the file's own scroll container, so it loads when it is actually visible there.
   tvSeen = new IntersectionObserver((es, ob) => { if (es.some(e => e.isIntersecting)) { ob.disconnect(); if (tvSeen === ob) tvSeen = null; open(); } });
@@ -911,7 +928,7 @@ function priceChart(d) {
       h('span', { class: 'note', text: 'Haftalık, temettü dahil; başlangıç = 100' }),
       h('span', { class: 'seg' }, [1, 3, 5].map(y => h('button', { type: 'button', 'aria-pressed': y === range, onclick: () => { range = y; draw(); } }, y + ' yıl'))));
     const c = h('div');
-    wrap.replaceChildren(head, c);
+    put(wrap, head, c);
     lineChart(c, [{ name: d.s, color: dirColor(own100.length ? own100[own100.length - 1][1] - own100[0][1] : 0), pts: own100, width: 2.2 }, ...(sp100.length ? [{ name: 'S&P 500 (SPY)', color: '--bench', pts: sp100, dash: '4 3', width: 1.5 }] : [])],
       { height: 210, label: `${d.s} ve S&P 500, ${range} yıl`, fy: v => fnum(v, 0), ft: v => fnum(v, 1) });
   };
@@ -943,7 +960,7 @@ const PANELS = {
   ozet(d, el) {
     const sc = d.score || {};
     const snap = typeof Snapshot !== 'undefined' ? html_of_snapshot(d) : '';
-    el.replaceChildren(
+    put(el, 
       ...(snap ? [snap] : []),
       d.summary ? h('p', { text: d.summary }) : h('p', { class: 'mut', text: 'Şirket tanıtımı yok.' }),
       h('h3', null, d.u === 'nasdaq' ? 'Nasdaq listesi içinde yüzdelik sıra' : 'S&P 500 içinde yüzdelik sıra'),
@@ -994,7 +1011,7 @@ const PANELS = {
       const isDerived = p => mode === 'quarterly' && has({ quarterly: Object.keys(d.derivedQuarter || {}) }, p) && p !== 'TTM', anyDerived = has({ quarterly: Object.keys(d.derivedQuarter || {}) }, 'TTM');
       const chartBox = h('div');
       const ordered = cols.slice().reverse().filter(c => c[0] !== 'TTM');
-      el.replaceChildren(
+      put(el, 
         h('div', { class: 'row' }, h('span', { class: 'note', text: `Milyon ${d.currency || 'USD'}; HBK birim başına. MY = mali yıl sonu.` }),
           h('span', { class: 'seg' }, [['annual', 'Yıllık'], ['quarterly', 'Çeyreklik']].map(([k, t]) => h('button', { type: 'button', 'aria-pressed': k === mode, onclick: () => { mode = k; draw(); } }, t)))),
         chartBox,
@@ -1031,7 +1048,7 @@ const PANELS = {
     const line = (t, v, m, f) => h('tr', null, h('td', { class: 'l' }, t), h('td', { class: 'num', text: f(v) }), h('td', { class: 'num mut', text: m === undefined ? '' : f(m) }));
     const SIG = { roa: 'Aktif kârlılığı > 0', ocf: 'İşletme nakit akışı > 0', droa: 'Aktif kârlılığı arttı', accrual: 'Nakit akışı > net kâr',
       dlev: 'Uzun vadeli borç oranı artmadı', dcr: 'Cari oran arttı', nodil: 'Hisse sayısı artmadı', dgm: 'Brüt marj arttı', dat: 'Aktif devir hızı arttı' };
-    el.replaceChildren(
+    put(el, 
       h('p', { class: 'note', text: `Dayanak: ${sc.basis || '—'}${sc.balance && !String(sc.basis).endsWith(sc.balance) ? ', bilanço ' + sc.balance : ''}. Sağ sütun sektör medyanı (${sec(d.m.sector)}).` }),
       isNum(sc.listedMcap) ? h('p', { class: 'note', text: `Halka açık hisseler bu işin yalnızca bir kısmına sahip; kalanı dış ortakların. Net kâr ve özkaynak hissedarların payı olduğundan F/K ve PD/DD, halka açık hisselerin değeriyle (${fmoney(sc.listedMcap)} $) hesaplanır; piyasa değeri (${fmoney(sc.mcap)} $) işin tamamıdır. Bu payı güvenle ayıramadığımız oran boş kalır.` }) : null,
       isNum(sc.opEbitda) ? h('p', { class: 'note', text: `Yahoo'nun FAVÖK satırı yatırım kazancı, varlık satışı ve değer düşüklüğü gibi asıl iş dışındaki kalemleri de sayar. Bu yüzden FAVÖK'lü oranlar, ROIC, kazanç getirisi ve faiz karşılama, hesaplanabildiği yerde faaliyet kârına dayanır. Faaliyet kârı + amortisman: ${sc.opEbitda < 0 ? '−' : ''}${fmoney(Math.abs(sc.opEbitda))} ${(sc.currency || 'USD') === 'USD' ? '$' : sc.currency}.` }) : null,
@@ -1070,7 +1087,7 @@ const PANELS = {
   faktor(d, el) {
     const x = d.factors || {};
     if (!FACTORS && isNum(x.alpha)) { fetch('factors.json').then(r => r.json()).then(f => { FACTORS = f; if (el.isConnected) PANELS.faktor(d, el); }).catch(() => {}); }
-    if (!isNum(x.alpha)) { el.replaceChildren(h('p', { class: 'mut', text: 'Faktör regresyonu için yeterli geçmiş yok.' })); return; }
+    if (!isNum(x.alpha)) { put(el, h('p', { class: 'mut', text: 'Faktör regresyonu için yeterli geçmiş yok.' })); return; }
     const names = FACTORS ? FACTORS.names : { 'Mkt-RF': 'Piyasa', SMB: 'Küçük ölçek', HML: 'Değer', RMW: 'Kârlılık', CMA: 'Muhafazakâr yatırım', Mom: 'Momentum' };
     const keys = Object.keys(names), maxAbs = Math.max(1.5, ...keys.map(k => Math.abs(x[k] || 0)));
     const FTXT = { 'Mkt-RF': ['piyasadan daha sert hareket ediyor', 'piyasadan daha sakin hareket ediyor'], SMB: ['küçük şirket hisseleri gibi davranıyor', 'büyük şirket hisseleri gibi davranıyor'],
@@ -1078,9 +1095,9 @@ const PANELS = {
       CMA: ['az yatırım yapan, temkinli şirketler gibi davranıyor', 'hızla yatırım yapan şirketler gibi davranıyor'], Mom: ['son dönemin kazananlarıyla birlikte hareket ediyor', 'son dönemin kaybedenleriyle birlikte hareket ediyor'] };
     const fl = keys.filter(k => Math.abs(x[k + 'T'] || 0) >= 2 && (k !== 'Mkt-RF' || Math.abs(x[k] - 1) > 0.15))
       .map(k => ['info', k === 'Mkt-RF' && x[k] < 0 ? 'Bu hisse piyasanın tersine hareket etme eğiliminde.' : 'Bu hisse ' + FTXT[k][k === 'Mkt-RF' ? (x[k] > 1 ? 0 : 1) : (x[k] > 0 ? 0 : 1)] + '.']);
-    el.replaceChildren(
+    put(el, 
       plainBox('Bu hisse neye benziyor?', [
-        ['info', `Hareketlerinin %${fnum((x.r2 || 0) * 100, 0)}'i piyasa ve bilinen yatırım tarzlarıyla açıklanıyor; kalanı şirkete özgü.`], ...fl,
+        ['info', `Hareketlerinin %${fnum((x.r2 || 0) * 100, 0)} kadarı piyasa ve bilinen yatırım tarzlarıyla açıklanıyor; kalanı şirkete özgü.`], ...fl,
         Math.abs(x.alphaT || 0) >= 2 ? [x.alpha > 0 ? 'good' : 'bad', `Bu etkenlerin ötesinde yıllık ${signTxt(x.alpha)} ekstra getiri sağlamış ve bu istatistiksel olarak anlamlı.`] : ['info', `Bu etkenlerin ötesindeki ekstra getirisi (alfa ${signTxt(x.alpha)}) şanstan ayırt edilemiyor.`]]),
       h('p', { class: 'note', text: `Fama-French 5 faktör + momentum, ${x.n} işlem günü (pencere ${FACTORS ? fdate(FACTORS.window.start) + ' – ' + fdate(FACTORS.window.end) : ''}). |t| < 2 olan katsayılar istatistiksel olarak anlamlı değildir.` }),
       h('div', { class: 'kf' }, h('div', null, h('span', { text: 'Yıllık alfa' }), h('b', { class: cls(x.alpha), text: fsign(x.alpha) + ' (t=' + fnum(x.alphaT, 1) + ')' })),
@@ -1096,7 +1113,7 @@ const PANELS = {
   },
   analist(d, el) {
     const info = d.info || {}, r = d.ratings || [];
-    el.replaceChildren(
+    put(el, 
       h('div', { class: 'kf' }, [['Öneri', REC_TR[info.recommendationKey] || '—'], ['Öneri ortalaması (1 güçlü al – 5 sat)', fnum(info.recommendationMean, 1)],
         ['Analist sayısı', fnum(info.numberOfAnalystOpinions, 0)], ['Ortalama hedef', fnum(info.targetMeanPrice, 2)], ['En düşük – en yüksek', `${fnum(info.targetLowPrice, 0)} – ${fnum(info.targetHighPrice, 0)}`],
         ['Bilanço HBK beklentisi', fnum(d.epsEstimate, 2)]].map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
@@ -1114,7 +1131,7 @@ const PANELS = {
   },
   ai(d, el) {
     const a = d.analysis;
-    if (!a) { el.replaceChildren(h('p', { class: 'mut', text: 'Bu şirket için henüz analiz üretilmedi. Analizler her gece en büyük şirketlerden başlayarak ücretsiz kotayla üretilir.' })); return; }
+    if (!a) { put(el, h('p', { class: 'mut', text: 'Bu şirket için henüz analiz üretilmedi. Analizler her gece en büyük şirketlerden başlayarak ücretsiz kotayla üretilir.' })); return; }
     const out = h('div', { class: 'ai' }); let ul = null;
     for (const raw of a.text.split('\n')) {
       const line = raw.trim(); if (!line) continue;
@@ -1122,10 +1139,10 @@ const PANELS = {
       else if (/^[-*•]\s/.test(line)) { if (!ul) out.append(ul = h('ul')); ul.append(h('li', { text: line.replace(/^[-*•]\s*/, '').replace(/\*\*/g, '') })); }
       else { ul = null; out.append(h('p', { text: line.replace(/\*\*/g, '') })); }
     }
-    el.replaceChildren(a.olderBasis ? h('p', { class: 'note', text: 'Bu metin yazıldıktan sonra şirketin F/K, PD/DD, ROE ya da Altman Z hesabı düzeltildi. Metindeki oranlar Skor kartı sekmesindekilerden farklıysa Skor kartı geçerlidir; metin sırası gelince yenilenecek.' }) : '', out, h('p', { class: 'note', text: `Model: ${a.model} · ${fdate(a.generatedAt)}. Yalnızca bu sayfadaki verilerle üretildi; hata içerebilir, yatırım tavsiyesi değildir.` }));
+    put(el, a.olderBasis ? h('p', { class: 'note', text: 'Bu metin yazıldıktan sonra şirketin F/K, PD/DD, ROE ya da Altman Z hesabı düzeltildi. Metindeki oranlar Skor kartı sekmesindekilerden farklıysa Skor kartı geçerlidir; metin sırası gelince yenilenecek.' }) : '', out, h('p', { class: 'note', text: `Model: ${a.model} · ${fdate(a.generatedAt)}. Yalnızca bu sayfadaki verilerle üretildi; hata içerebilir, yatırım tavsiyesi değildir.` }));
   },
   haber(d, el) {
-    el.replaceChildren(h('ul', { class: 'news' }, (d.news || []).map(n => h('li', null, h('a', { href: n.u, target: '_blank', rel: 'noopener noreferrer' }, n.t), h('br'), h('small', { text: `${n.src} · ${fdate(n.d)}` })))),
+    put(el, h('ul', { class: 'news' }, (d.news || []).map(n => h('li', null, h('a', { href: n.u, target: '_blank', rel: 'noopener noreferrer' }, n.t), h('br'), h('small', { text: `${n.src} · ${fdate(n.d)}` })))),
       h('p', { class: 'note', text: 'Kaynak: Finnhub şirket haberleri (son 7 gün).' }));
   },
 };
@@ -1133,7 +1150,7 @@ const PANELS = {
 /* ---------- other tabs ---------- */
 async function renderMacro() {
   const el = $('#t-macro');
-  if (!MACRO) { el.replaceChildren(h('div', { class: 'empty', text: 'Yükleniyor…' })); try { MACRO = await loadMacro(); if (!MACRO) throw 0; } catch (e) { el.replaceChildren(h('div', { class: 'empty', text: 'Makro veri yüklenemedi.' })); return; } }
+  if (!MACRO) { put(el, h('div', { class: 'empty', text: 'Yükleniyor…' })); try { MACRO = await loadMacro(); if (!MACRO) throw 0; } catch (e) { put(el, h('div', { class: 'empty', text: 'Makro veri yüklenemedi.' })); return; } }
   const S = MACRO.series;
   let sel = 'DGS10', range = 5;
   const rates = h('div'), detail = h('div'), title = h('h3'), segs = h('span', { class: 'seg' });
@@ -1141,7 +1158,7 @@ async function renderMacro() {
     const x = S[sel]; if (!x) return;
     title.textContent = `${x.label} (${x.unit})`;
     const cut = new Date(); cut.setFullYear(cut.getFullYear() - range);
-    segs.replaceChildren(...[2, 5, 10].map(y => h('button', { type: 'button', 'aria-pressed': y === range, onclick: () => { range = y; drawDetail(); drawRates(); } }, y + ' yıl')));
+    put(segs, ...[2, 5, 10].map(y => h('button', { type: 'button', 'aria-pressed': y === range, onclick: () => { range = y; drawDetail(); drawRates(); } }, y + ' yıl')));
     lineChart(detail, [{ name: x.label, color: '--s1', pts: toPts(x.h.d, x.h.v).filter(p => p[0] >= cut) }], { height: 230, label: x.label, zero: x.transform != null, fy: v => fnum(v, Math.abs(v) >= 100 ? 0 : 1), ft: v => fnum(v, 2) });
     el.querySelectorAll('.mcard').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === sel));
   };
@@ -1153,7 +1170,7 @@ async function renderMacro() {
   const groups = {};
   Object.entries(S).forEach(([id, x]) => (groups[x.group] = groups[x.group] || []).push([id, x]));
   const delta = (x, base) => isNum(base) ? (x.value - base > 0 ? '+' : x.value - base < 0 ? '−' : '') + fnum(Math.abs(x.value - base), 2) : '—';
-  el.replaceChildren(
+  put(el, 
     h('h2', { class: 'sr-only', text: 'Makro göstergeler' }),
     h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', null, 'Faizler (%)'), segs), rates),
@@ -1199,13 +1216,13 @@ async function sectorMacroCard(el) {
 
 async function renderFactors() {
   const el = $('#t-factors');
-  if (!FACTORS) { try { FACTORS = await (await fetch('factors.json')).json(); } catch (e) { el.replaceChildren(h('div', { class: 'empty', text: 'Faktör verisi yüklenemedi.' })); return; } }
+  if (!FACTORS) { try { FACTORS = await (await fetch('factors.json')).json(); } catch (e) { put(el, h('div', { class: 'empty', text: 'Faktör verisi yüklenemedi.' })); return; } }
   const F = FACTORS, keys = Object.keys(F.names), colors = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s7'];
   const chart = h('div');
   const top = rows.filter(r => isNum(r.alpha)).sort((a, b) => b.alpha - a.alpha);
   const list = (title, arr) => h('div', { class: 'card' }, h('h3', null, title), h('div', { class: 'ftable' }, h('table', null, h('tbody', null, arr.map(r =>
     h('tr', { style: 'cursor:pointer', onclick: () => openFile(r.s) }, h('td', { class: 'l sym', text: r.s }), h('td', { class: 'l' }, h('span', { class: 'cname', text: r.n })), h('td', { class: 'num ' + cls(r.alpha), text: fsign(r.alpha) })))))));
-  el.replaceChildren(
+  put(el, 
     h('h2', { class: 'sr-only', text: 'Faktörler' }),
     h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', null, 'Faktör getirileri, kümülatif (5 yıl, başlangıç = 1)'), chart,
       h('p', { class: 'note', text: `Kaynak: Kenneth R. French Data Library, günlük faktörler (pandas-datareader). Kütüphane 1-2 ay gecikmeli yayınlanır; son veri ${fdate(F.window.end)}.` })),
@@ -1225,7 +1242,7 @@ function renderHealth() {
   const el = $('#t-health'), H = DATA.health, M = DATA.meta;
   const icon = st => st === 'ok' ? h('span', { class: 'tag good', text: 'tamam' }) : st === 'uyarı' ? h('span', { class: 'tag warn', text: 'uyarı' })
     : st === 'doğrulanmadı' || st === 'yapılandırma gerekli' ? h('span', { class: 'tag', text: st }) : h('span', { class: 'tag bad', text: 'hata' });
-  el.replaceChildren(h('h2', { class: 'sr-only', text: 'Veri sağlığı' }), h('div', { class: 'grid2' },
+  put(el, h('h2', { class: 'sr-only', text: 'Veri sağlığı' }), h('div', { class: 'grid2' },
     h('div', { class: 'card' }, h('h3', null, 'Kontroller'), H ? h('ul', { class: 'checks' }, H.checks.map(c => h('li', null, icon(c.status), ' ', h('b', { text: c.name }), ': ', c.detail))) : h('p', { class: 'mut', text: 'Sağlık raporu yok.' }),
       H ? h('p', { class: 'note', text: 'Denetim: ' + fdate(H.generated) }) : null),
     h('div', { class: 'card' }, h('h3', null, 'Veri tarihleri'), h('div', { class: 'ftable' }, h('table', null, h('tbody', null,
@@ -1241,7 +1258,7 @@ function renderHealth() {
 const TIP = h('div', { class: 'tip', hidden: true });
 document.body.append(TIP);
 function tipAt(ev, kids) {
-  TIP.replaceChildren(...kids); TIP.hidden = false;
+  put(TIP, ...kids); TIP.hidden = false;
   const pad = 14, w = TIP.offsetWidth, hh = TIP.offsetHeight;
   let x = ev.clientX + pad, y = ev.clientY + pad;
   if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
@@ -1311,7 +1328,7 @@ function renderHero() {
     tile('Nasdaq 100 (QQQ)', fsign((B.QQQ || {}).d1, 2), `yılbaşı ${fsign((B.QQQ || {}).ytd)}`),
     tile('Russell 2000 (IWM)', fsign((B.IWM || {}).d1, 2), `yılbaşı ${fsign((B.IWM || {}).ytd)}`),
     tile('7 gün içinde bilanço', String(rows.filter(r => soon(r, 7)).length), 'şirket açıklayacak'));
-  $('#hero').replaceChildren(idx, tiles);
+  put($('#hero'), idx, tiles);
   if (hist) {
     const cut = new Date(); cut.setFullYear(cut.getFullYear() - 1);
     const spyPts = toPts(hist.d, hist.c).filter(p => p[0] >= cut);
@@ -1344,7 +1361,7 @@ function loadMacro() { return macroP || (macroP = fetch('macro.json').then(r => 
 function renderTape() {
   const top = rows.filter(r => isNum(r.mcap) && isNum(r.d1)).sort((a, b) => b.mcap - a.mcap).slice(0, 40);
   const item = r => h('button', { type: 'button', onclick: () => openFile(r.s), tabindex: -1 }, h('b', { text: r.s }), fnum(r.close, 2) + ' ', h('span', { class: cls(r.d1), text: fsign(r.d1, 2) }));
-  $('#tape').replaceChildren(h('div', { class: 'track' }, top.map(item), top.map(item)));
+  put($('#tape'), h('div', { class: 'track' }, top.map(item), top.map(item)));
 }
 
 /* ---------- market map (squarified treemap) ---------- */
@@ -1411,11 +1428,11 @@ function drawTreemap(box, scaleBox, list, metric, uniName) {
       frag.append(t);
     }
   }
-  box.replaceChildren(frag);
+  put(box, frag);
   if (!scaleBox) return true;
   // legend for the colour scale
   const stops = m[2] ? [-1, -0.66, -0.33, 0, 0.33, 0.66, 1].map(f => tint(f * m[2], m[2]).bg) : [0, 25, 50, 75, 100].map(v => seqTint(v).bg);
-  scaleBox.replaceChildren(h('span', { text: m[2] ? fsign(-m[2], 0) : '0' }), h('span', { class: 'ramp' }, stops.map(c => h('i', { style: `background:${c}` }))),
+  put(scaleBox, h('span', { text: m[2] ? fsign(-m[2], 0) : '0' }), h('span', { class: 'ramp' }, stops.map(c => h('i', { style: `background:${c}` }))),
     h('span', { text: m[2] ? fsign(m[2], 0) : '100' }), h('span', { text: `· renk: ${m[1].toLowerCase()}${m[2] ? ' (uçlar kesilir)' : ` (${uniName} içinde yüzdelik)`} · gri: veri yok` }));
   return true;
 }
@@ -1423,7 +1440,7 @@ function renderSectorBars() {
   const B = DATA.benchmarks || {}, etf = DATA.sectorEtf || {}, k = MAP_METRICS.find(x => x[0] === mapMetric)[2] ? mapMetric : 'd1';
   const list = Object.keys(etf).map(s => ({ s, v: (B[etf[s]] || {})[k] })).filter(x => isNum(x.v)).sort((a, b) => b.v - a.v);
   const mx = Math.max(...list.map(x => Math.abs(x.v)), 1e-4);
-  $('#sbars').replaceChildren(...list.map(x => h('button', { class: 'sbar', type: 'button', title: `${sec(x.s)} (${etf[x.s]}) listesini aç`,
+  put($('#sbars'), ...list.map(x => h('button', { class: 'sbar', type: 'button', title: `${sec(x.s)} (${etf[x.s]}) listesini aç`,
     onclick: () => { $('#sector').value = x.s; selectTab('list'); renderRegister(); } },
     h('span', { class: 'n', text: `${sec(x.s)}` }),
     h('span', { class: 'track' }, h('i', { style: `${x.v >= 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(x.v) / mx * 50}%;background:var(${x.v >= 0 ? '--up' : '--down'})` })),
@@ -1447,7 +1464,7 @@ const SCREENS = [
   ['earn', 'Bilançosu 14 gün içinde', 'Yaklaşan açıklamalar', r => soon(r, 14), 'ne', 1],
 ];
 function renderScreens() {
-  $('#screens').replaceChildren(...SCREENS.map(([k, t, d, f, sk, asc]) => {
+  put($('#screens'), ...SCREENS.map(([k, t, d, f, sk, asc]) => {
     const list = rows.filter(f).sort((a, b) => { const x = a[sk], y = b[sk]; return x == null ? 1 : y == null ? -1 : (x < y ? -1 : x > y ? 1 : 0) * (asc ? 1 : -1); });
     return h('button', { class: 'screen', type: 'button', 'aria-pressed': screen === k, onclick: () => { screen = screen === k ? null : k; renderScreens(); drawScatter(); } },
       h('div', { class: 't' }, t, h('span', { text: `${list.length} şirket` })), h('p', { text: d }),
@@ -1511,7 +1528,7 @@ function drawScatter() {
   svg.addEventListener('pointerleave', () => { ring.setAttribute('visibility', 'hidden'); tipOff(); });
   svg.addEventListener('click', ev => { const g = pick(ev); if (g) { tipOff(); openFile(g[3].s); } });
   const n = geo.length;
-  box.replaceChildren(svg, h('p', { class: 'note', text: `${n} şirket vurgulu${pct(xk) && pct(yk) ? '' : '; eksenler %2-%98 aralığına kırpıldı'}. Kesikli çizgiler medyan.` }));
+  put(box, svg, h('p', { class: 'note', text: `${n} şirket vurgulu${pct(xk) && pct(yk) ? '' : '; eksenler %2-%98 aralığına kırpıldı'}. Kesikli çizgiler medyan.` }));
 }
 
 /* ---------- finder ---------- */
@@ -1523,7 +1540,7 @@ function setupFinder() {
     found = rows.concat(nqRows).filter(r => r.s.toLowerCase().startsWith(q) || r.n.toLocaleLowerCase('tr').includes(q))
       .sort((a, b) => (b.s.toLowerCase() === q) - (a.s.toLowerCase() === q) || (b.mcap || 0) - (a.mcap || 0)).slice(0, 8);
     sel = Math.min(sel, Math.max(found.length - 1, 0));
-    box.replaceChildren(...(found.length ? found.map((r, i) => h('button', { type: 'button', class: i === sel ? 'on' : '', onmousedown: e => { e.preventDefault(); go(r); } },
+    put(box, ...(found.length ? found.map((r, i) => h('button', { type: 'button', class: i === sel ? 'on' : '', onmousedown: e => { e.preventDefault(); go(r); } },
       h('b', { text: r.s }), h('span', { class: 'cname', text: r.n }))) : [h('div', { class: 'empty', style: 'padding:10px', text: 'Eşleşme yok' })]));
     box.hidden = false;
   };
@@ -1642,7 +1659,7 @@ document.body.append(POP);
 let popFor = null;
 function showPop(btn, key, pin) {
   const g = GLOSS[key]; if (!g) return;
-  POP.replaceChildren(h('b', { text: g[0] }), h('p', { text: g[1] }), g[2] ? h('p', { class: 'how', text: g[2] }) : null);
+  put(POP, h('b', { text: g[0] }), h('p', { text: g[1] }), g[2] ? h('p', { class: 'how', text: g[2] }) : null);
   POP.hidden = false; popFor = pin ? btn : null;
   const r = btn.getBoundingClientRect(), w = POP.offsetWidth, hh = POP.offsetHeight;
   let x = Math.min(Math.max(8, r.left - w / 2 + r.width / 2), innerWidth - w - 8), y = r.bottom + 8;
@@ -1707,7 +1724,8 @@ function plainCompany(d) {
   if (isNum(q)) out.push(q >= 0.15 ? ['good', `Çok kârlı bir iş: ${base} yılda ~${fnum(q * 100, 0)} dolar kâr (${qn}).`]
     : q >= 0.08 ? ['info', `Kârlılığı makul: ${base} yılda ~${fnum(q * 100, 0)} dolar kâr (${qn}).`]
     : ['bad', `Kârlılığı zayıf: ${base} yılda ~${fnum(q * 100, 0)} dolar kâr (${qn}).`]);
-  if (isNum(sc.revCagr3)) out.push(sc.revCagr3 >= 0.1 ? ['good', `Satışları son 3 yılda yılda ortalama ${signTxt(sc.revCagr3)} büyüdü.`] : sc.revCagr3 < 0 ? ['bad', `Satışları son 3 yılda yılda ortalama ${signTxt(sc.revCagr3)} küçüldü.`] : ['info', `Satışları son 3 yılda yılda ortalama ${signTxt(sc.revCagr3)} büyüdü.`]);
+  if (isNum(sc.revCagr3)) { const g = sc.revCagr3, by = pctTxt(Math.abs(g));
+    out.push(g >= 0.1 ? ['good', `Satışları son 3 yılda, yıllık ortalama ${by} büyüdü.`] : g < 0 ? ['bad', `Satışları son 3 yılda, yıllık ortalama ${by} küçüldü.`] : ['info', `Satışları son 3 yılda, yıllık ortalama ${by} büyüdü.`]); }
   if (isNum(sc.altmanZ) && sc.altmanZ < 1.81) out.push(['bad', `İflas riski göstergesi (Altman Z ${fnum(sc.altmanZ, 1)}) sıkıntı bölgesinde. Bilançoya dikkat.`]);
   else if (isNum(sc.netDebtEbitda)) out.push(sc.netDebtEbitda < 0 ? ['good', 'Kasasındaki nakit borcundan fazla.'] : sc.netDebtEbitda > 4 ? ['bad', `Borç yükü yüksek: net borcunu faaliyet kârıyla ~${fnum(sc.netDebtEbitda, 1)} yılda ödeyebilir.`] : sc.netDebtEbitda < 1.5 ? ['good', 'Borcu düşük.'] : ['info', `Borcu makul (net borç faaliyet kârının ${fnum(sc.netDebtEbitda, 1)} katı).`]);
   if (isNum(p.beta)) out.push(p.beta > 1.3 ? ['mid', `Piyasadan oynak: piyasa %1 hareket edince ortalama %${fnum(p.beta, 1)} hareket ediyor.`] : p.beta < 0.7 ? ['info', `Piyasadan sakin: piyasa %1 hareket edince ortalama %${fnum(p.beta, 1)} hareket ediyor.`] : null);
@@ -1718,12 +1736,14 @@ function plainCompany(d) {
   if (isNum(o.eventMove)) out.push(['info', `Opsiyon piyasası ${fdate(o.earnDate)} bilançosu günü için yaklaşık ±${pctTxt(o.eventMove, 1)} hareket fiyatlıyor` + (r1s.length ? `; geçmiş bilanço günlerinde ortalama ±${pctTxt(r1s.reduce((a, b) => a + b, 0) / r1s.length, 1)} hareket etti.` : '.')]);
   else if (isNum(o.ivRv)) out.push(o.ivRv > 1.25 ? ['mid', 'Opsiyonlar son günlerin hareketine göre pahalı: piyasa yakında daha dalgalı bir dönem bekliyor.'] : null);
   const beats = ev.filter(e => isNum(e.surprise));
-  if (beats.length >= 4) { const b = beats.filter(e => e.surprise > 0).length; out.push([b / beats.length >= 0.75 ? 'good' : b / beats.length < 0.5 ? 'bad' : 'info', `Son ${beats.length} bilançonun ${b}'inde analist kâr beklentisini aştı.`]); }
+  if (beats.length >= 4) { const b = beats.filter(e => e.surprise > 0).length; out.push([b / beats.length >= 0.75 ? 'good' : b / beats.length < 0.5 ? 'bad' : 'info', b ? `Son ${beats.length} bilançonun ${b}'${LOC[b] || 'inde'} analist kâr beklentisini aştı.` : `Son ${beats.length} bilançonun hiçbirinde analist kâr beklentisini aşamadı.`]); }
   if (isNum(sc.composite)) out.push(['info', `Bileşik skor ${sc.composite}/100: değer ${sc.value ?? '—'}, kalite ${sc.quality ?? '—'}, momentum ${sc.momentum ?? '—'}. (100 = ${uname} en iyisi${sc.lenderQuality ? '; bileşikte değer ve kalite benzer finans şirketleri arasındaki sırayla' : ''})`]);
   return plainBox('Kısaca', out, 'Rakamlardan kurallarla üretilen otomatik özet; yatırım tavsiyesi değildir.');
 }
 
 /* ---------- Lab: "Kısaca" per section ---------- */
+// "8'inde", "6'sında": the ending of a one-digit count.
+const LOC = { 1: 'inde', 2: 'sinde', 3: 'ünde', 4: 'ünde', 5: 'inde', 6: 'sında', 7: 'sinde', 8: 'inde', 9: 'unda' };
 const PLAIN_LAB = {
   async backtest() {
     const B = await labGet('backtest.json'); if (!B) return null;
@@ -1799,11 +1819,11 @@ function openGlossary() {
   const list = h('div');
   const draw = () => {
     const t = q.value.trim().toLocaleLowerCase('tr');
-    list.replaceChildren(...Object.values(GLOSS).filter(g => !t || g.join(' ').toLocaleLowerCase('tr').includes(t)).sort((a, b) => a[0].localeCompare(b[0], 'tr'))
+    put(list, ...Object.values(GLOSS).filter(g => !t || g.join(' ').toLocaleLowerCase('tr').includes(t)).sort((a, b) => a[0].localeCompare(b[0], 'tr'))
       .map(g => h('div', { class: 'gl' }, h('b', { text: g[0] }), h('p', { text: g[1] }), g[2] ? h('p', { class: 'how', text: g[2] }) : null)));
   };
   q.addEventListener('input', draw);
-  box.replaceChildren(h('div', { class: 'dhead' }, h('button', { class: 'iconbtn close', type: 'button', onclick: closeFile, 'aria-label': 'Kapat' }, '✕'),
+  put(box, h('div', { class: 'dhead' }, h('button', { class: 'iconbtn close', type: 'button', onclick: closeFile, 'aria-label': 'Kapat' }, '✕'),
     h('div', { class: 'tk', style: 'font-size:44px', text: 'Sözlük' }), h('div', { class: 'sub', text: 'Sitedeki terimlerin sade açıklamaları. Sayfalarda ⓘ simgesine dokunarak da görebilirsiniz.' })),
     h('div', { class: 'dbody' }, q, list));
   draw();
@@ -1823,7 +1843,7 @@ function sortTable(rowsIn, cols, key, dir = -1, opt = {}) {
   const draw = () => {
     const col = cols.find(c => c.k === sk), get = col && col.sv ? col.sv : r => r[sk];
     const list = rowsIn.slice().sort((a, b) => { const x = get(a), y = get(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * sd; });
-    wrap.replaceChildren(h('table', null,
+    put(wrap, h('table', null,
       h('thead', null, h('tr', null, cols.map(c => h('th', { class: c.l ? 'l' : '', style: 'cursor:pointer', 'aria-sort': c.k === sk ? (sd < 0 ? 'descending' : 'ascending') : null,
         onclick: () => { if (sk === c.k) sd = -sd; else { sk = c.k; sd = c.l ? 1 : -1; } draw(); } }, c.t + (c.k === sk ? (sd < 0 ? ' ↓' : ' ↑') : ''))))),
       h('tbody', null, list.slice(0, opt.limit || 1e9).map(r => h('tr', { style: opt.onclick ? 'cursor:pointer' : '', onclick: opt.onclick ? () => opt.onclick(r) : null },
@@ -1840,7 +1860,7 @@ let labSec = 'portfolio';
 function renderLab() {
   const nav = h('div', { class: 'seg', style: 'margin-bottom:14px' }, LAB_SECTIONS.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': k === labSec, onclick: () => { labSec = k; try { localStorage.setItem('abd-lab', k); } catch (e) {} renderLab(); } }, t)));
   const body = h('div');
-  $('#t-lab').replaceChildren(h('div', { class: 'sect' }, h('div', null, h('h2', null, 'Quant Lab'), h('p', { text: LAB_INTRO[labSec] }))), nav, body);
+  put($('#t-lab'), h('div', { class: 'sect' }, h('div', null, h('h2', null, 'Quant Lab'), h('p', { text: LAB_INTRO[labSec] }))), nav, body);
   const sec0 = labSec;
   Promise.resolve(LAB_RENDER[labSec](body)).then(async () => {
     const f = PLAIN_LAB[sec0]; if (!f) return;
@@ -1909,10 +1929,10 @@ function optimise(mu, C, cap, rf) {
 }
 const PF_METHODS = [['equal', 'Eşit ağırlık', '--s1', 'Eşit'], ['minvar', 'En düşük varyans', '--s2', 'Min varyans'], ['maxsharpe', 'En yüksek Sharpe', '--s3', 'Maks Sharpe'], ['riskparity', 'Risk paritesi', '--s4', 'Risk paritesi']];
 async function renderPortfolio(el) {
-  el.replaceChildren(h('div', { class: 'empty', text: 'Getiriler yükleniyor…' }));
+  put(el, h('div', { class: 'empty', text: 'Getiriler yükleniyor…' }));
   const [R0, M, RN] = await Promise.all([labGet('returns.json'), loadMacro(), labGet('returns-nasdaq.json')]);
   const R = R0 && RN && RN.dates.join() === R0.dates.join() ? { ...R0, r: { ...RN.r, ...R0.r } } : R0;
-  if (!R) { el.replaceChildren(h('div', { class: 'empty', text: 'Getiri verisi yok.' })); return; }
+  if (!R) { put(el, h('div', { class: 'empty', text: 'Getiri verisi yok.' })); return; }
   basket = basket.filter(s => R.r[s]);
   const rf = M && M.series.DGS3MO ? M.series.DGS3MO.value / 100 : 0.04;
   // basket editor
@@ -1927,7 +1947,7 @@ async function renderPortfolio(el) {
       h('div', { class: 'chips' }, preset('En büyük 10', by(() => true, 'mcap').slice(0, 10)), preset('Ucuz ve kaliteli', by(r => r.value >= 70 && r.quality >= 70, 'composite')),
         preset('Düşük oynaklık 12', by(r => isNum(r.vol), 'vol', true).slice(0, 12)), preset('Temettü 12', by(r => r.divYield > 0, 'divYield').slice(0, 12)), preset('Her sektörden lider', Object.values(rows.reduce((a, r) => { if (!a[r.sec] || (r.mcap || 0) > (a[r.sec].mcap || 0)) a[r.sec] = r; return a; }, {})).map(r => r.s)))),
     h('div', { class: 'chips', style: 'margin-top:10px' }, basket.map(s => h('button', { class: 'chip', type: 'button', 'aria-pressed': 'true', title: 'Sepetten çıkar', onclick: () => toggleBasket(s) }, s + ' ×'))));
-  if (basket.length < 2) { el.replaceChildren(editor, h('div', { class: 'empty', text: 'En az iki hisse seçin.' })); return; }
+  if (basket.length < 2) { put(el, editor, h('div', { class: 'empty', text: 'En az iki hisse seçin.' })); return; }
   // common window
   const idx = R.dates.map((_, t) => t).filter(t => basket.every(s => R.r[s][t] != null));
   const Xraw = idx.map(t => basket.map(s => R.r[s][t]));
@@ -1962,7 +1982,7 @@ async function renderPortfolio(el) {
     pairsC.length ? [pairsC[0][2] > 0.7 ? 'mid' : 'info', `En çok birlikte hareket eden ikili ${pairsC[0][0]}–${pairsC[0][1]} (korelasyon ${fnum(pairsC[0][2], 2)})${pairsC[0][2] > 0.7 ? '; bunlar birbirinin riskini pek azaltmıyor' : ''}. En bağımsız ikili ${pairsC[pairsC.length - 1][0]}–${pairsC[pairsC.length - 1][1]} (${fnum(pairsC[pairsC.length - 1][2], 2)}).`] : null,
     ['mid', 'Ağırlıklar geçmiş verilerle hesaplandı; gelecekte aynı sonucu vermeyebilir. Yöntem adlarının yanındaki ⓘ simgesine dokunarak ne yaptıklarını görebilirsiniz.'],
   ]);
-  el.replaceChildren(pbox, editor,
+  put(el, pbox, editor,
     h('div', { class: 'grid2', style: 'margin-top:0' },
       h('div', { class: 'card' }, h('h3', null, 'Ağırlıklar'), h('p', { class: 'note', text: 'Sütun başlığına tıklayarak yöntemi seçin; grafikler seçili yönteme göre çizilir.' }), wt),
       h('div', { class: 'card' }, h('h3', null, 'Etkin sınır'), fbox)),
@@ -1991,7 +2011,7 @@ async function renderPortfolio(el) {
     svg.append(s('path', { d: opt.frontier.map((p, i) => (i ? 'L' : 'M') + X(p.vol).toFixed(1) + ' ' + Y(p.r).toFixed(1)).join(''), fill: 'none', stroke: css('--brand'), 'stroke-width': 2 }));
     assets.forEach(a => { svg.append(s('circle', { cx: X(a.vol), cy: Y(a.r), r: 3, fill: css('--ink2') })); const t = s('text', { x: X(a.vol) + 5, y: Y(a.r) + 4, fill: css('--ink2'), 'font-size': 10.5, 'font-family': css('--mono') }); t.textContent = a.s; svg.append(t); });
     PF_METHODS.forEach(([k, t, c]) => { const p = methStats[k]; svg.append(s('circle', { cx: X(p.vol), cy: Y(p.r), r: k === pfMethod ? 7 : 5.5, fill: css(c), stroke: css('--surface'), 'stroke-width': 2 })); });
-    fbox.replaceChildren(svg, h('div', { class: 'legend' }, PF_METHODS.map(([k, t, c]) => h('span', null, h('i', { class: 'key', style: `background:var(${c});height:8px;width:8px;border-radius:50%` }), t)),
+    put(fbox, svg, h('div', { class: 'legend' }, PF_METHODS.map(([k, t, c]) => h('span', null, h('i', { class: 'key', style: `background:var(${c});height:8px;width:8px;border-radius:50%` }), t)),
       h('span', null, h('i', { class: 'key', style: 'background:var(--brand)' }), 'Etkin sınır'), h('span', null, h('i', { class: 'key', style: 'background:var(--muted);height:6px;width:6px;border-radius:50%' }), 'Rastgele portföyler')));
   };
   rerender.add(drawF); drawF();
@@ -2009,7 +2029,7 @@ async function renderPortfolio(el) {
   const grid = h('div', { style: `display:grid;grid-template-columns:52px repeat(${N}, ${cell}px);gap:2px;font:500 10.5px var(--mono);overflow-x:auto` },
     h('span'), ...basket.map(s => h('span', { style: `writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;color:var(--muted);height:44px`, text: s })),
     ...basket.flatMap((s, i) => [h('span', { style: 'color:var(--muted);align-self:center', text: s }), ...basket.map((t, j) => { const c = tint(corr[i][j], 1); return h('span', { title: `${s} – ${t}: ${fnum(corr[i][j], 2)}`, style: `height:${cell}px;background:${c.bg};color:${c.fg};display:grid;place-items:center;border-radius:0`, text: cell >= 30 ? fnum(corr[i][j], 1) : '' }); })]));
-  cbox.replaceChildren(grid, h('p', { class: 'note', text: 'Haftalık getiri korelasyonu (daraltılmış kovaryanstan). Yeşil pozitif, kırmızı negatif.' }));
+  put(cbox, grid, h('p', { class: 'note', text: 'Haftalık getiri korelasyonu (daraltılmış kovaryanstan). Yeşil pozitif, kırmızı negatif.' }));
 }
 
 /* ---------- backtest ---------- */
@@ -2051,7 +2071,7 @@ function btCosts(B, f) {
 let btShow = ['spy', 'ew', 'mom', 'lowvol'], btFocus = 'mom';
 async function renderBacktest(el) {
   const B = await labGet('backtest.json');
-  if (!B) { el.replaceChildren(h('div', { class: 'empty', text: 'Backtest verisi yok.' })); return; }
+  if (!B) { put(el, h('div', { class: 'empty', text: 'Backtest verisi yok.' })); return; }
   const colors = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s7', '--s8'];
   const col = k => colors[B.strategies.findIndex(x => x.key === k)];
   const dates = B.dates.map(d => new Date(d + 'T12:00:00'));
@@ -2068,7 +2088,7 @@ async function renderBacktest(el) {
       h('td', { class: 'num ' + cls(x.vsSpy?.excess), text: x.vsSpy ? `${fsign(x.vsSpy.excess, 2)} (t ${fnum(x.vsSpy.t, 1)}, q ${fnum(x.vsSpy.q, 2)})` : '—' }),
       h('td', { class: 'l' }, x.vsSpy?.class ? h('span', { class: ['Robustness tested', 'Out-of-sample tested'].includes(x.vsSpy.class) ? 'tag good' : 'tag', text: PAIR_LABEL[x.vsSpy.class] || x.vsSpy.class }) : null))))));
   const f = st.find(x => x.key === btFocus) || st[0];
-  el.replaceChildren(
+  put(el, 
     h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', null, `Büyüme: 100 dolar (${fdate(B.start)} – ${fdate(B.dates[B.dates.length - 1])}, aylık)`)), eq),
     h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Stratejiler'), h('p', { class: 'note', text: 'Kutucukla grafiğe ekleyin, satıra tıklayarak ayrıntısını görün.' }), table,
       h('p', { class: 'note', text: '*SPY\'dan iyi ay: SPY\'dan farklı getiri verdiği aylar içinde SPY\'ı geçtiği ayların oranı (trend stratejisinin SPY\'da olduğu aylar sayılmaz).' }),
@@ -2090,11 +2110,11 @@ async function renderBacktest(el) {
 /* ---------- options ---------- */
 async function renderOptions(el) {
   const list = rows.filter(r => isNum(r.iv30));
-  if (!list.length) { el.replaceChildren(h('div', { class: 'empty', text: 'Opsiyon verisi yok.' })); return; }
+  if (!list.length) { put(el, h('div', { class: 'empty', text: 'Opsiyon verisi yok.' })); return; }
   const med = k => { const v = list.map(r => r[k]).filter(isNum).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
   const card = (t, arr, f) => h('div', { class: 'card' }, h('h3', null, t), h('div', { class: 'ftable' }, h('table', null, h('tbody', null, arr.map(r => h('tr', { style: 'cursor:pointer', onclick: () => openFile(r.s) }, h('td', { class: 'l' }, symCell(r)), h('td', { class: 'num', text: f(r) })))))));
   const up = list.filter(r => isNum(r.expMove)).sort((a, b) => b.expMove - a.expMove);
-  el.replaceChildren(
+  put(el, 
     h('div', { class: 'tiles', style: 'grid-template-columns:repeat(auto-fill,minmax(170px,1fr))' },
       [['Medyan beklenen dalgalanma', fpct(med('iv30'))], ['Medyan opsiyon pahalılığı', fnum(med('ivRv'), 2)], ['Medyan düşüş korkusu', fnum(med('skew') * 100, 1) + ' puan'], ['Medyan put/call', fnum(med('pcVol'), 2)], ['Bilanço hareketi fiyatlanan', String(up.length) + ' şirket']]
         .map(([k, v]) => h('div', { class: 'tile' }, h('div', { class: 'k', text: k }), h('div', { class: 'v', text: v })))),
@@ -2131,7 +2151,7 @@ async function renderEarnings(el) {
   const today = new Date(); const lim = new Date(); lim.setDate(lim.getDate() + 21);
   const upcoming = rows.filter(r => r.ne && new Date(r.ne) >= new Date(today.toDateString()) && new Date(r.ne) <= lim).sort((a, b) => a.ne.localeCompare(b.ne));
   const steady = rows.filter(r => r.beatRate >= 0.875).sort((a, b) => (b.mcap || 0) - (a.mcap || 0)).slice(0, 12);
-  el.replaceChildren(
+  put(el, 
     P ? h('div', { class: 'tiles', style: 'grid-template-columns:repeat(auto-fill,minmax(180px,1fr))' },
       [['İncelenen bilanço', fnum(P.n, 0)], ['Beklentiyi aşan', fpct(P.beat, 0)], ['Aşınca ertesi gün (SPY\'a göre)', fsign(P.ab1Beat)], ['Kaçırınca ertesi gün (SPY\'a göre)', fsign(P.ab1Miss)]]
         .map(([k, v]) => h('div', { class: 'tile' }, h('div', { class: 'k', text: k }), h('div', { class: 'v', text: v })))) : null,
@@ -2152,11 +2172,11 @@ async function renderEarnings(el) {
 /* ---------- regime & risk ---------- */
 async function renderRegime(el) {
   const G = await labGet('regime.json');
-  if (!G) { el.replaceChildren(h('div', { class: 'empty', text: 'Rejim verisi yok.' })); return; }
+  if (!G) { put(el, h('div', { class: 'empty', text: 'Rejim verisi yok.' })); return; }
   const sig = x => x.signal > 0 ? h('span', { class: 'tag good', text: '▲ olumlu' }) : x.signal < 0 ? h('span', { class: 'tag bad', text: '▼ olumsuz' }) : h('span', { class: 'tag warn', text: '● nötr' });
   const rc = h('div'), br = h('div');
   const tone = G.score >= 3 ? 'good' : G.score <= -2 ? 'bad' : 'warn';
-  el.replaceChildren(
+  put(el, 
     h('div', { class: 'grid2', style: 'margin-top:0' },
       h('div', { class: 'card' },
         h('div', { class: 'k mut', style: 'font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase', text: 'Piyasa rejimi' }),
@@ -2181,16 +2201,16 @@ let pairSel = 0;
 const PAIR_LABEL = { 'Exploratory': 'keşif', 'In-sample tested': 'örneklem içi sınandı', 'Out-of-sample tested': 'örneklem dışı sınandı', 'Robustness tested': 'sağlamlık sınandı', 'Insufficient data': 'veri yetersiz', 'Methodologically invalid': 'yöntemsel olarak geçersiz' };
 async function renderPairs(el) {
   const P = await labGet('pairs.json');
-  if (!P || !P.pairs.length) { el.replaceChildren(h('div', { class: 'empty', text: 'Çift bulunamadı.' })); return; }
+  if (!P || !P.pairs.length) { put(el, h('div', { class: 'empty', text: 'Çift bulunamadı.' })); return; }
   const list = P.pairs.map((p, i) => ({ ...p, i, az: Math.abs(p.z), tnet: p.trade?.net, drift: p.hedge?.drift }));
   const R = P.rules, O = P.outOfSample || {};
   const chart = h('div'), title = h('h3');
   const show = p => {
     pairSel = p.i; title.textContent = `${p.a} / ${p.b}: makasın z-skoru (son 1 yıl, haftalık)`;
-    if (!p.zh) { chart.replaceChildren(h('p', { class: 'mut', text: 'Bu çift için geçmiş saklanmadı (yalnızca |z| en büyük 80 çift).' })); return; }
+    if (!p.zh) { put(chart, h('p', { class: 'mut', text: 'Bu çift için geçmiş saklanmadı (yalnızca |z| en büyük 80 çift).' })); return; }
     lineChart(chart, [{ name: 'z-skoru', color: '--brand', pts: toPts(p.zh.d, p.zh.v) }], { height: 220, fy: v => fnum(v, 1), ft: v => fnum(v, 2), refs: [{ v: 2 }, { v: -2 }], zero: true });
   };
-  el.replaceChildren(
+  put(el, 
     h('div', { class: 'card' }, title, chart,
       h('p', { class: 'note', text: 'z > +2: A, B\'ye göre tarihsel olarak pahalı; z < −2: ucuz. Makas = log(A) − β × log(B). Bir satıra tıklayınca grafik değişir.' })),
     h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, `${list.length} çift listede: ${fnum(P.passing ?? 0, 0)} sınanmış, ${list.length - (P.passing ?? 0)} keşif (${fnum(P.tested, 0)} eşbütünleşme testi)`),
@@ -2217,9 +2237,9 @@ const LAB_RENDER = { portfolio: renderPortfolio, backtest: renderBacktest, optio
 Object.assign(PANELS, {
   risk(d, el) {
     const k = d.risk;
-    if (!k) { el.replaceChildren(h('p', { class: 'mut', text: 'Risk verisi yok.' })); return; }
+    if (!k) { put(el, h('p', { class: 'mut', text: 'Risk verisi yok.' })); return; }
     const ddBox = h('div'), bBox = h('div');
-    el.replaceChildren(
+    put(el, 
       plainBox('Ne kadar riskli?', [
         isNum(k.var95) ? ['info', `1.000 dolarlık pozisyonda, ayda yaklaşık bir gün ${fnum(k.var95 * 1000, 0)} doların üstünde kayıp olağan; o kötü günlerde ortalama kayıp ${fnum((k.cvar95 || 0) * 1000, 0)} dolar.`] : null,
         isNum(k.mdd3) ? [k.mdd3 < -0.4 ? 'bad' : k.mdd3 < -0.25 ? 'mid' : 'good', `Son 3 yılda zirveden dibe en fazla ${pctTxt(-k.mdd3)} değer kaybetti.`] : null,
@@ -2233,7 +2253,7 @@ Object.assign(PANELS, {
   },
   opsiyon(d, el) {
     const o = d.options;
-    el.replaceChildren(
+    put(el, 
       plainBox('Opsiyon piyasası ne diyor?', [
         isNum(o.iv30) ? ['info', `Önümüzdeki ay için tipik hareket beklentisi ±${pctTxt(o.iv30 / Math.sqrt(12))} (yıllık beklenen dalgalanma ${pctTxt(o.iv30)}).`] : null,
         isNum(o.ivRv) ? (o.ivRv > 1.25 ? ['mid', `Opsiyonlar son bir ayın hareketine göre pahalı (${fnum(o.ivRv, 2)} kat): piyasa yakında daha dalgalı bir dönem bekliyor.`] : o.ivRv < 0.85 ? ['info', `Opsiyonlar son bir ayın hareketine göre ucuz (${fnum(o.ivRv, 2)} kat): piyasa sakinleşme bekliyor.`] : ['info', 'Opsiyon fiyatları son bir ayın hareketiyle uyumlu.']) : null,
@@ -2248,7 +2268,7 @@ Object.assign(PANELS, {
   bilanco(d, el) {
     const ev = d.earnings || [];
     const c = h('div');
-    el.replaceChildren(c, h('div', { class: 'ftable' }, h('table', null,
+    put(el, c, h('div', { class: 'ftable' }, h('table', null,
       h('thead', null, h('tr', null, ['Tarih', 'Zaman', 'Beklenti', 'Gerçekleşen', 'Sürpriz', 'Tepki', 'SPY\'a göre', '20 gün kayma'].map((t, i) => h('th', { class: i < 2 ? 'l' : '' }, t)))),
       h('tbody', null, ev.map(e => h('tr', null, h('td', { class: 'l num', text: e.d }), h('td', { class: 'l mut', text: e.time }), h('td', { class: 'num', text: fnum(e.est, 2) }), h('td', { class: 'num', text: fnum(e.eps, 2) }),
         h('td', { class: 'num ' + cls(e.surprise), text: fsign(e.surprise) }), h('td', { class: 'num ' + cls(e.r1), text: fsign(e.r1) }), h('td', { class: 'num ' + cls(e.ab1), text: fsign(e.ab1) }), h('td', { class: 'num ' + cls(e.drift20), text: fsign(e.drift20) })))))),
@@ -2265,9 +2285,9 @@ function loadNQ() {
 }
 async function renderNasdaq() {
   const d = await loadNQ();
-  if (!d) { $('#nqmap').replaceChildren(h('div', { class: 'empty', text: 'Nasdaq verisi yok.' })); return; }
+  if (!d) { put($('#nqmap'), h('div', { class: 'empty', text: 'Nasdaq verisi yok.' })); return; }
   if (!$('#nqMetric').children.length) {
-    $('#nqMetric').replaceChildren(...MAP_METRICS.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': k === nqMetric, onclick: e => {
+    put($('#nqMetric'), ...MAP_METRICS.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': k === nqMetric, onclick: e => {
       nqMetric = k; $('#nqMetric').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); drawNasdaq(); } }, t)));
     [...new Set(nqRows.map(r => r.sec))].sort((a, b) => sec(a).localeCompare(sec(b), 'tr')).forEach(x => $('#nqSec').append(h('option', { value: x }, sec(x))));
     $('#nqSec').addEventListener('input', drawNasdaq); $('#nqQ').addEventListener('input', drawNasdaqTable);
@@ -2286,7 +2306,7 @@ function drawNasdaqTable() {
   const q = $('#nqQ').value.trim().toLocaleLowerCase('tr');
   const list = nqFiltered().filter(r => !q || r.s.toLowerCase().includes(q) || r.n.toLocaleLowerCase('tr').includes(q));
   $('#nqCount').textContent = `${list.length} / ${nqRows.length} şirket`;
-  $('#nqtable').replaceChildren(sortTable(list, [
+  put($('#nqtable'), sortTable(list, [
     { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s },
     { k: 'sec', t: 'Sektör', l: 1, f: r => h('span', { class: 'secn', text: sec(r.sec) }) },
     { k: 'close', t: 'Fiyat $', f: r => fnum(r.close, 2) }, { k: 'd1', t: 'Gün', c: 1, f: r => fsign(r.d1) },
@@ -2299,7 +2319,7 @@ function drawNasdaqTable() {
 }
 
 /* ---------- smart money: insiders (Form 4) and funds (13F) ---------- */
-const NO_SEC = 'SEC verisi henüz yok. GitHub\'da depo değişkeni SEC_USER_AGENT eklendikten sonraki ilk günlük çalışmada gelir (ayrıntı: README).';
+const NO_SEC = 'Bu bölümde henüz veri yok: SEC bildirimleri toplanmaya başlamadı. Başladığında yönetici alım satımları ve büyük fonların pozisyonları burada listelenir.';
 let smartSec = 'insiders', insFilter = 'buy';
 const fmoneyUsd = v => isNum(v) ? (v >= 1e9 ? fnum(v / 1e9, 2) + ' Mr $' : v >= 1e6 ? fnum(v / 1e6, 1) + ' Mn $' : fnum(v / 1e3, 0) + ' bin $') : '—';
 const nameOf = s => (rows.find(r => r.s === s) || nqRows.find(r => r.s === s) || {}).n || '';
@@ -2308,7 +2328,7 @@ async function renderSmart() {
   const nav = h('div', { class: 'seg', style: 'margin-bottom:14px' }, [['insiders', 'İçeriden alımlar'], ['funds', 'Büyük fonlar (13F)']].map(([k, t]) =>
     h('button', { type: 'button', 'aria-pressed': k === smartSec, onclick: () => { smartSec = k; renderSmart(); } }, t)));
   const body = h('div', { class: 'empty', text: 'Yükleniyor…' });
-  el.replaceChildren(h('div', { class: 'sect' }, h('div', null, h('h2', null, 'Akıllı para'),
+  put(el, h('div', { class: 'sect' }, h('div', null, h('h2', null, 'Akıllı para'),
     h('p', { text: 'Şirketi en iyi tanıyanların (yöneticiler) ve en çok izlenen yatırımcıların (büyük fonlar) ne yaptığı. Kaynak: ABD Sermaye Piyasası Kurulu (SEC) bildirimleri.' }))), nav, body);
   await loadNQ();
   const out = smartSec === 'insiders' ? await smartInsiders() : await smartFunds();
@@ -2329,7 +2349,7 @@ async function smartInsiders() {
   ], 'Yalnızca açık piyasa işlemleri gösterilir: hisse ödülleri, opsiyon kullanımı ve hediyeler hariç. Önceden planlanmış (10b5-1) satışlar ayrıca işaretlenir.');
   const list = () => (insFilter === 'buy' ? buys : insFilter === 'sell' ? sells : tx.filter(t => C[t.s] && C[t.s].cluster && t.code === 'P'));
   const tbl = h('div');
-  const draw = () => tbl.replaceChildren(sortTable(list(), [
+  const draw = () => put(tbl, sortTable(list(), [
     { k: 'd', t: 'Tarih', l: 1, f: t => fdate(t.d), sv: t => t.d },
     { k: 's', t: 'Şirket', l: 1, f: t => h('span', null, h('b', { class: 'sym', text: t.s + ' ' }), h('span', { class: 'cname mut', text: nameOf(t.s) })) },
     { k: 'who', t: 'Kim', l: 1, f: t => h('span', { class: 'cname', style: 'max-width:200px', title: t.role, text: t.who }) },
@@ -2380,7 +2400,7 @@ async function smartFunds() {
 }
 PANELS.iceriden = (d, el) => {
   const tx = d.insiders || [], sm = d.insiderSum, fl = d.funds;
-  el.replaceChildren(
+  put(el, 
     plainBox('Kısaca', [
       sm && sm.buy90 ? ['good', `Son 90 günde ${sm.buyers90} kişi kendi parasıyla toplam ${fmoneyUsd(sm.buy90)} hisse aldı${sm.cluster ? ' (son 30 günde birden fazla yönetici: toplu alım)' : ''}.`] : ['info', 'Son 90 günde içeriden açık piyasa alımı yok.'],
       sm && sm.sell90 ? ['mid', `Aynı dönemde planlanmamış satış: ${fmoneyUsd(sm.sell90)}.`] : null,
@@ -2455,14 +2475,14 @@ async function renderWatch() {
     h('p', { text: 'Şirket dosyasındaki ☆ İzle düğmesiyle eklediğiniz şirketler ve onlar için otomatik uyarılar. Liste yalnızca bu tarayıcıda saklanır, kimseyle paylaşılmaz.' })));
   if (!list.length) {
     const sug = rows.filter(r => isNum(r.mcap)).sort((a, b) => b.mcap - a.mcap).slice(0, 8);
-    el.replaceChildren(head, h('div', { class: 'card' }, h('p', null, 'Henüz izlediğiniz şirket yok. Bir şirket dosyası açıp ', h('b', { text: '☆ İzle' }), ' düğmesine basın, ya da birkaç büyük şirketle başlayın:'),
+    put(el, head, h('div', { class: 'card' }, h('p', null, 'Henüz izlediğiniz şirket yok. Bir şirket dosyası açıp ', h('b', { text: '☆ İzle' }), ' düğmesine basın, ya da birkaç büyük şirketle başlayın:'),
       h('div', { class: 'chips' }, sug.map(r => h('button', { class: 'chip', type: 'button', onclick: () => toggleWatch(r.s) }, '＋ ' + r.s)))));
     return;
   }
   const feed = list.flatMap(r => alertsFor(r).map(([tone, text]) => ({ r, tone, text })));
   const order = { bad: 0, mid: 1, good: 2, info: 3 };
   feed.sort((a, b) => order[a.tone] - order[b.tone]);
-  el.replaceChildren(head,
+  put(el, head,
     feed.length ? plainBox(`Uyarılar (${feed.length})`, feed.map(x => [x.tone, `${x.r.s}: ${x.text}`]), 'Uyarılar her günlük güncellemede yeniden hesaplanır. "Son ziyaretinizden beri" uyarıları bu sayfayı en son açtığınız güne göredir.')
       : plainBox('Uyarılar', [['info', 'İzlediğiniz şirketlerde bugün dikkat çeken bir durum yok.']]),
     h('div', { class: 'card' }, h('h3', null, `${list.length} şirket`), sortTable(list.map(r => ({ ...r, al: alertsFor(r).length })), [
@@ -2482,7 +2502,7 @@ async function renderCompare() {
     h('p', { text: 'Şirket dosyasındaki ⇄ Karşılaştır düğmesiyle eklediğiniz şirketler (en çok 5; altıncı eklenince ilk eklenen çıkar). Liste yalnızca bu tarayıcıda saklanır.' })));
   const list = cmpList.map(rowAny).filter(Boolean);
   if (!list.length) {
-    el.replaceChildren(head, h('div', { class: 'card' }, h('p', null, 'Henüz karşılaştırma listeniz boş. Bir şirket dosyası açıp ', h('b', { text: '⇄ Karşılaştır' }), ' düğmesine basın.'),
+    put(el, head, h('div', { class: 'card' }, h('p', null, 'Henüz karşılaştırma listeniz boş. Bir şirket dosyası açıp ', h('b', { text: '⇄ Karşılaştır' }), ' düğmesine basın.'),
       h('div', { class: 'chips' }, rows.filter(r => isNum(r.mcap)).sort((a, b) => b.mcap - a.mcap).slice(0, 8).map(r => h('button', { class: 'chip', type: 'button', onclick: () => toggleCmp(r.s) }, '＋ ' + r.s)))));
     return;
   }
@@ -2494,7 +2514,7 @@ async function renderCompare() {
     h('tbody', null, h('tr', null, h('td', { class: 'l' }, 'Sektör'), list.map(r => h('td', { text: sec(r.sec) }))),
       KEYS.map(k => h('tr', null, h('td', { class: 'l' }, COLS[k].t), list.map(r => h('td', { class: 'num ' + (COLS[k].c ? cls(r[k]) : '') }, COLS[k].f(r))))))),
     h('p', { class: 'note', text: 'Değer, Kalite, Momentum, Düşük oyn. ve Bileşik: şirketin kendi listesindeki (S&P 500 ya da Nasdaq) yüzdelik sırası, 0–100; öngörü değildir. — veri yok demektir.' }));
-  el.replaceChildren(head, h('div', { class: 'card' }, h('div', { class: 'chips', style: 'margin-bottom:10px' }, list.map(r => h('button', { class: 'chip', type: 'button', 'aria-label': r.s + ': karşılaştırmadan çıkar', title: 'Karşılaştırmadan çıkar', onclick: () => toggleCmp(r.s) }, r.s + ' ×'))), table));
+  put(el, head, h('div', { class: 'card' }, h('div', { class: 'chips', style: 'margin-bottom:10px' }, list.map(r => h('button', { class: 'chip', type: 'button', 'aria-label': r.s + ': karşılaştırmadan çıkar', title: 'Karşılaştırmadan çıkar', onclick: () => toggleCmp(r.s) }, r.s + ' ×'))), table));
 }
 
 const RENDER = {
@@ -2567,14 +2587,14 @@ function setupPalette() {
 
 /* ---------- boot ---------- */
 (async () => {
-  try { DATA = await (await fetch('data.json')).json(); } catch (e) { $('#map').replaceChildren(h('div', { class: 'empty', text: 'Veri yüklenemedi.' })); return; }
+  try { DATA = await (await fetch('data.json')).json(); } catch (e) { put($('#map'), h('div', { class: 'empty', text: 'Veri yüklenemedi.' })); return; }
   rows = DATA.rows;
   renderTape(); renderHero(); setupFinder();
   setupPalette();
   updateWatchBadge();
   setTimeout(() => loadNQ().then(updateWatchBadge), 1500);  // so search, the portfolio lab and alerts know Nasdaq names too
   $('#gloss').addEventListener('click', openGlossary);
-  $('#mapMetric').replaceChildren(...MAP_METRICS.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': k === mapMetric, onclick: e => {
+  put($('#mapMetric'), ...MAP_METRICS.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': k === mapMetric, onclick: e => {
     mapMetric = k; $('#mapMetric').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); renderMap(); } }, t)));
   const secs = [...new Set(rows.map(r => r.sec))].sort((a, b) => sec(a).localeCompare(sec(b), 'tr'));
   secs.forEach(x => { $('#sector').append(h('option', { value: x }, sec(x))); $('#xsec').append(h('option', { value: x }, sec(x))); });

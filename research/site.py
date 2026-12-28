@@ -50,9 +50,7 @@ def build(u, extras, ai, opts, ins=None, inst=None):
             continue
         p, c, f, x = prices['companies'].get(s, {}), sc['companies'].get(s, {}), fund.get(s, {}), fx['companies'].get(s, {})
         info = f.get('info', {})
-        row = {'s': s, 'n': info.get('longName') or m['name'], 'sec': m['sector'], 'ind': m['industry']}
-        if m.get('cik'):
-            row['cik'] = m['cik']   # stable SEC id; tickers change and are reused
+        row = {'s': s, 'n': info.get('longName') or m['name'], 'sec': m['sector']}   # sub-industry and SEC id are in co/<SYMBOL>.json: the list does not show them
         row.update({k: p.get(k) for k in ROW_PRICE})
         row.update({k: c.get(k) for k in ROW_SCORE})
         if row.get('mcap') is None and m.get('screenCap'):
@@ -71,8 +69,6 @@ def build(u, extras, ai, opts, ins=None, inst=None):
         fl = ((inst or {}).get('flows') or {}).get(s)
         if fl:
             row['fb'], row['fs'] = len(fl['buy']), len(fl['sell'])
-        if conf.get(s):
-            row['dc'] = conf[s]['score']
         if u != 'sp500':
             row['u'] = u
         rows.append({k: v for k, v in row.items() if v is not None})

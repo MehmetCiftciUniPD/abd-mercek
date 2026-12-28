@@ -16,7 +16,7 @@ assert.strictEqual(T.chartUrl('BRK.B'), 'https://www.tradingview.com/chart/?symb
 const c = T.config('AAPL', { light: true, background: '#ffffff' });
 assert.strictEqual(c.symbol, 'AAPL'); assert.strictEqual(c.theme, 'light'); assert.strictEqual(c.backgroundColor, '#ffffff');
 assert.strictEqual(c.hide_side_toolbar, false, 'drawing tools'); assert.strictEqual(c.allow_symbol_change, false); assert.strictEqual(c.locale, 'tr');
-assert.strictEqual(T.config('AAPL').theme, 'dark'); assert.strictEqual(T.config('AAPL').range, '60M');   // five years of daily candles
+assert.strictEqual(T.config('AAPL').theme, 'dark'); assert.strictEqual(T.config('AAPL').range, '12M');   // longer than a year and TradingView draws weekly candles
  assert.strictEqual('backgroundColor' in T.config('AAPL'), false);
 
 class Node {

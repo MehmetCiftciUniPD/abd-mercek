@@ -17,7 +17,8 @@ function chartUrl(symbol) { return 'https://www.tradingview.com/chart/?symbol=' 
 
 function config(symbol, { light = false, background } = {}) {
   return {
-    autosize: true, symbol, interval: 'D', range: '60M', timezone: 'America/New_York', locale: 'tr', theme: light ? 'light' : 'dark', style: '1',
+    // One year: with a longer range TradingView switches from daily to weekly candles by itself.
+    autosize: true, symbol, interval: 'D', range: '12M', timezone: 'America/New_York', locale: 'tr', theme: light ? 'light' : 'dark', style: '1',
     ...(background ? { backgroundColor: background } : {}),
     hide_side_toolbar: false, hide_top_toolbar: false, withdateranges: true, save_image: true, allow_symbol_change: false,
     calendar: false, details: false, hotlist: false, studies: ['STD;RSI'], support_host: 'https://www.tradingview.com',

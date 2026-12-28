@@ -129,7 +129,7 @@ def roe_swing(rec, years=4):
 
 
 def r(v, d=4):
-    return round(v, d) if num(v) else None
+    return round(v, d) + 0.0 if num(v) else None   # + 0.0: no dividend is 0, never "-0.0"
 
 
 # An enterprise value below this part of the owners' value is no denominator: the company is mostly net cash and EBIT / EV

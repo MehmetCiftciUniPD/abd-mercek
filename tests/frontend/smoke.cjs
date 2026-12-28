@@ -6,6 +6,7 @@ const TABS = ['map', 'watch', 'nasdaq', 'explore', 'lab', 'smart', 'list', 'cmp'
 const failures = [];
 const fail = msg => { failures.push(msg); console.log('FAIL', msg); };
 
+const RAW = /(^|\s)(null|undefined|NaN|\[object)(\s|$)/m;   // values that never belong on the page
 (async () => {
   const b = await chromium.launch();
   // The whole menu fits at common widths (at 1600 and 1920 px the last two sections used to be cut).
@@ -40,6 +41,7 @@ const fail = msg => { failures.push(msg); console.log('FAIL', msg); };
       const text = (await p.locator('#t-' + t).innerText()).trim();
       if (t !== 'watch' && text.length < 40) fail(`${name} ${t}: tab is empty`);
       if (/yüklenemedi/i.test(text)) fail(`${name} ${t}: data failed to load`);
+      if (RAW.test(text)) fail(`${name} ${t}: raw value in the text: ${text.match(RAW)[0].trim()}`);
       const w = await p.evaluate(() => document.documentElement.scrollWidth);
       if (w > vp.width) fail(`${name} ${t}: page scrolls sideways (${w}px)`);
     }
@@ -89,13 +91,19 @@ const fail = msg => { failures.push(msg); console.log('FAIL', msg); };
     const file = await p.locator('#file').innerText();
     if (!/AAPL|Apple/.test(file)) fail(`${name}: AAPL file did not open`);
     if (/yüklenemedi/i.test(file)) fail(`${name}: company file failed to load`);
+    for (const t of await p.locator('#file [role=tab]').all()) {   // a skipped part must not show as the word "null"
+      await t.click(); await p.waitForTimeout(150);
+      const x = (await p.locator('#fpanel').innerText()).match(RAW);
+      if (x) fail(`${name}: company tab ${await t.innerText()} shows ${x[0].trim()}`);
+    }
+    await p.locator('#file [role=tab]').first().click();
     // TradingView chart loads by itself when it scrolls into view (a stand-in for the embed script, routed before the
-    // company file opened, keeps the test offline); daily candles over five years.
+    // company file opened, keeps the test offline); daily candles over one year.
     await p.locator('#tvbox').scrollIntoViewIfNeeded();
     try {
       await p.waitForSelector('#tvbox iframe', { timeout: 10000 });
       const cfg = JSON.parse(decodeURIComponent((await p.locator('#tvbox iframe').getAttribute('src')).split('#')[1]));
-      if (cfg.symbol !== 'AAPL' || cfg.hide_side_toolbar !== false || cfg.range !== '60M') fail(`${name}: TradingView settings ${JSON.stringify(cfg).slice(0, 80)}`);
+      if (cfg.symbol !== 'AAPL' || cfg.hide_side_toolbar !== false || cfg.range !== '12M') fail(`${name}: TradingView settings ${JSON.stringify(cfg).slice(0, 80)}`);
       const tb = await p.locator('#tvbox .tvchart').boundingBox();
       if (!tb || tb.height < 300) fail(`${name}: TradingView chart too small`);
       const w = await p.evaluate(() => document.documentElement.scrollWidth);
