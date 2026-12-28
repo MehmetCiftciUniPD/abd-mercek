@@ -142,6 +142,27 @@ def prompt(sym, m, f, p, sc, fx):
     return '\n'.join(RULES + ['', '--- VERİ ---'] + lines)
 
 
+PERIOD = re.compile(r'TTM|\d{4}(?:-\d\d-\d\d)?')
+
+
+def plain_tags(answer):
+    """The prompt's bracketed column tags in reader's words: "[Mali yıl sonu 2025-12-31]" -> "(mali yıl sonu 2025-12-31)", nothing
+    where that period is the last one the line has named. A tag the model changed keeps its words. Until 2026-12-28 the tags were
+    deleted, which left figures without their period."""
+    def known(tag):
+        if re.fullmatch(r'TTM(?:, son çeyrek sonu \d{4}-\d\d-\d\d)?', tag):
+            return 'TTM'
+        return 'mali' + tag[4:] if re.fullmatch(r'Mali yıl sonu \d{4}-\d\d-\d\d', tag) else None
+
+    def short(m):
+        exact = known(m[2])
+        name, before = exact or m[2], answer[:m.start()].rsplit('\n', 1)[-1]
+        if exact and PERIOD.findall(before[-60:])[-1:] == PERIOD.findall(exact)[:1]:
+            return ''
+        return m[1] + name[0].upper() + name[1:] if re.fullmatch(r'\s*(?:[-*]\s*)?', before) else f' ({name})'
+    return re.sub(r'( ?)\[((?:TTM|Mali yıl sonu)[^\[\]\n]*)\]', short, answer)
+
+
 DATE = re.compile(r'\b\d{1,2}\.\d{1,2}\.(?:19|20)\d\d\b')
 NUMBER = re.compile(r'(?<![\d.,])(%\s?)?(\d{1,3}(?:[.,  \u202f]\d{3})+(?:[.,]\d+)?|\d+[.,]\d+|\d{4,})(?!\d)')
 
@@ -266,7 +287,7 @@ def main():
         if not usable(answer, finish, text):
             print(f'{s} · kullanılabilir yanıt yok, atlandı', flush=True)
             continue
-        answer = re.sub(r' ?\[(?:TTM|Mali yıl sonu)[^\]\n]*\]', '', answer)
+        answer = plain_tags(answer)
         done[s] = {'text': answer, 'model': used, 'generatedAt': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'periods': stamp(s)}
         save(done)
         made += 1

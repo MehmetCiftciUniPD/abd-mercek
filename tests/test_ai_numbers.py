@@ -40,3 +40,14 @@ def test_thinking_is_off_where_it_can_be(research):
     ai = research('ai-analyses')
     assert ai.thinking('nvidia/nemotron-3.5-super-vl:free') == {'enabled': False}
     assert ai.thinking('z-ai/glm-5.3:free')['effort'] == 'low'      # reasoning is mandatory there
+
+
+def test_period_tags_stay_readable(research):
+    ai = research('ai-analyses')
+    year, ttm = '[Mali yıl sonu 2025-12-31]', '[TTM, son çeyrek sonu 2026-09-30]'
+    assert ai.plain_tags(f'- {year} hasılat 5,0') == '- Mali yıl sonu 2025-12-31 hasılat 5,0'
+    assert ai.plain_tags(f'Hasılat 5,0 {year}, 6,0 {ttm}.') == 'Hasılat 5,0 (mali yıl sonu 2025-12-31), 6,0 (TTM).'
+    assert ai.plain_tags(f'TTM {ttm} hasılat 6,0 [eksik]') == 'TTM hasılat 6,0 [eksik]'
+    # another period in between: the tag stays; a tag with other words keeps them
+    assert ai.plain_tags(f'TTM %10, 2024-12-31 yılında %12 {ttm}').endswith('%12 (TTM)')
+    assert ai.plain_tags('Marj %5 [TTM, Mali yıl sonu 2025-12-31]') == 'Marj %5 (TTM, Mali yıl sonu 2025-12-31)'
