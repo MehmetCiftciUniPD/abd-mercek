@@ -121,7 +121,7 @@ def prompt(sym, m, f, p, sc, fx):
                          + (f", bununla F/K {fmt(one['pe'])} olur." if num(one.get('pe')) else ' (zarar).'))
         if one.get('tax'):
             gain, before = one['tax']
-            lines.append(f"Not: F/K'daki {fmt(one['profit'])} milyon USD kârın {fmt(gain)} milyonu vergi geliridir"
+            lines.append(f"Not: F/K'daki {fmt(one['profit'])} milyon USD kârın {'tamamı' if gain >= one['profit'] else 'bir bölümü'} vergi gelirinden gelir ({fmt(gain)} milyon USD)"
                          + (f' (vergi öncesi sonuç {fmt(before)} milyon USD)' if num(before) else '')
                          + '; her yıl tekrarlanması beklenmez, F/K olduğundan düşük görünür.')
         if one.get('equity'):

@@ -82,7 +82,7 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
 - Dış ortaklar: faaliyet kârı ve serbest nakit akışı işin tamamınındır. ROIC'teki sermayeye payın tamamı (`listed_part.outside_capital`, `outsideCapital`), FCF getirisinin
   paydasına piyasa değerinin saymadığı kısmı (`outside_claim`) eklenir.
 - Temettü getirisi adi hissenindir: son 400 günde hak düşümü yoksa ödenen nakit imtiyazlı hisseye ya da ortaklara gitmiştir (MSTR, BHF, YSWY); getiri boş kalır,
-  hissedar getirisine de girmez (`scorecard.pays_common`, `payoutOther`).
+  hissedar getirisine de girmez (`scorecard.pays_common`, `payoutOther`). İmtiyazlı temettü nakit satırına karışmışsa (OXY, ALB) Yahoo'nun adi hisse oranı kullanılır (`common_rate`, `payoutMixed`).
 - Tek seferlik kalemler: `oneoff.py` yalnızca işaretler (Yahoo'nun "Normalized Income" satırı, tek çeyreğe yığılan iştirak kazancı ve kârın dörtte birini aşan vergi geliri; GOOGL, FIS, LYFT);
   F/K bildirilen kârla kalır, sayfa farkı yazar ve o şirkete "ucuz/pahalı" demez.
 - İki evren: S&P 500 (varsayılan) ve Nasdaq (S&P 500 dışı, ≥ 1 milyar $, `nasdaq-universe.py`).

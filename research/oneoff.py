@@ -107,4 +107,5 @@ def signs(rec, stays, bal, period=None, flows=None, fresh=False):
         rest = sum(abs(v) for k, v in enumerate(equity) if k != i) / 3
         if abs(equity[i]) >= LARGE * stays and abs(equity[i]) >= SPIKE * rest:
             out['equity'] = [qs[i], equity[i]]
-    return {**out, **gain}
+    # Other items took more off the profit than the tax added (GPC: ordinary profit 246, reported 31): its P/E is not too low.
+    return out if out.get('normal', 0) > stays else {**out, **gain}

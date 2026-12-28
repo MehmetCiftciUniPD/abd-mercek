@@ -147,7 +147,7 @@ BASIS_MARKS = {**dict.fromkeys(('preferredShare', 'discontinued', 'listedMcap', 
                'opEbitda': '2026-12-25T13:30:00+00:00', 'otherClaims': '2026-12-25T14:30:00+00:00', 'outsideCapital': '2026-12-26T01:32:00+00:00',
                **dict.fromkeys(('discontinuedCash', 'fcfUnclear'), '2026-12-26T15:50:00+00:00'), 'clientMoney': '2026-12-26T18:45:00+00:00',
                **dict.fromkeys(('debtUnknown', 'equityRepaired', 'quarterDerived'), '2026-12-27T00:26:00+00:00'), 'newerQuarter': '2026-12-27T00:34:00+00:00', **dict.fromkeys(('thinCapital', 'fleetSales'), '2026-12-27T00:50:00+00:00'),
-               'altmanYear': '2026-12-27T16:00:00+00:00', 'payoutOther': '2026-12-29T00:00:00+00:00'}   # a tax gain in `oneoff` changes no ratio
+               'altmanYear': '2026-12-27T16:00:00+00:00', **dict.fromkeys(('payoutOther', 'payoutMixed'), '2026-12-29T00:00:00+00:00')}   # a tax gain in `oneoff` changes no ratio
 
 
 PAYS_WITHIN = 400   # days: a yearly payer's last ex-dividend day, with some slack
@@ -158,6 +158,15 @@ def pays_common(rec, as_of):
     partners of an operating company got: MSTR showed 4.3%, BHF 6.3%, YSWY 39% without ever paying its common holders."""
     day = rec.get('exDividendDate')
     return bool(day) and (date.fromisoformat(as_of) - date.fromisoformat(day)).days <= PAYS_WITHIN
+
+
+def common_rate(cash_yield, yahoo_percent, preferred_equity):
+    """Yahoo's yield of the common share where the cash row clearly holds preferred dividends too (OXY 3.2% against 2.1%);
+    None where the row is right. Without preferred shares a gap is a special dividend (WRB, CME) and the cash stands."""
+    if not preferred_equity or not num(cash_yield) or not num(yahoo_percent) or yahoo_percent <= 0:
+        return None
+    rate = yahoo_percent / 100
+    return rate if cash_yield > 1.25 * rate and cash_yield - rate > 0.005 else None
 
 
 def returned(flows, periods):
@@ -236,6 +245,9 @@ def main():
         other = num(flows.get('dividends')) and flows['dividends'] < 0 and not pays_common(f, now_iso()[:10])
         common = {**flows, 'dividends': 0} if other else flows      # the common holders' part: what others got is not theirs
         paid = listed_part.payout_base(part, mcap, -(flows.get('dividends') or 0), info.get('dividendYield'))
+        rate = None if other else common_rate(ratio(-(flows.get('dividends') or 0), paid), info.get('dividendYield'), preferred.of(f, period) if num(paid) and preferred.of(f, period) > 0.01 * paid else 0)   # VCTR: 0.2 million
+        if rate:
+            common = {**flows, 'dividends': -rate * paid}
         # P/E on the profit of the business that stays (discontinued.py).
         sold = discontinued.of(f, None if flows is t else ps[0])
         stays = discontinued.continuing(flows.get('netIncome'), sold, bal,
@@ -270,12 +282,14 @@ def main():
                'earningsYield': None if fin or not num(ev) or not num(mcap) or ev < MIN_EV_SHARE * (mcap + outside) or not num(ebit) else r(ebit / ev),
                # Also the whole business's cash: over everyone who owns it (CHTR 12.5% to 10.1%).
                'fcfYield': r(ratio(fcf, mcap + outside if num(mcap) else None)) if not fin else None,
-               'divYield': None if other else r(ratio(-flows['dividends'] if num(flows.get('dividends')) else None, paid)),
+               'divYield': None if other else r(ratio(-common['dividends'] if num(common.get('dividends')) else None, paid)),
                'shareholderYield': r(ratio(returned(common, [f['quarterly'][q] for q in sorted(f['quarterly'], reverse=True)[:4]] if flows is t else []), paid)),
                'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': None if share_basis.eps_twice(f).get('annual') or {ps[0], ps[min(3, len(ps) - 1)]} & set(against.get('annual', [])) else cagr(f['annual'], 'eps'),
                'mcap': r(whole, 0), 'ev': r(ev, 0)}
         if other:
             rec['payoutOther'] = True
+        if rate:
+            rec['payoutMixed'] = True
         changed = [c.get(period, []) for c in (f.get('sheetFixed') or {}).values()]   # balance_rows.py; said on the page
         if any('debt' in c for c in changed):
             rec['debtUnknown'] = True

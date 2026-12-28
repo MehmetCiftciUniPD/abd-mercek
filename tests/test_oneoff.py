@@ -56,3 +56,5 @@ def test_a_tax_gain_is_not_a_yearly_profit():
     late = o.with_quarter({'quarterly': q}, {'end': '2026-12-31', 'netIncome': 80.0})
     assert o.signs(late, 1000.0, BAL, flows=lyft, fresh=True) == {'tax': [405.0, None]}
     assert o.signs(late, 2000.0, BAL, flows=lyft, fresh=True) == {}
+    gpc = rec([61.5] * 4)
+    assert o.signs(gpc, 31.0, BAL, flows={'tax': -42.8, 'pretax': -11.9}) == {'normal': 246.0}              # P/E too high, not too low
