@@ -99,11 +99,17 @@ def operating_profit(flows, cost=0):
     return ebit, round(op + dep, 1) if num(op) and num(dep) else flows.get('ebitda')
 
 
-def pct_ranks(values, higher_better=True):
+def pct_ranks(values, higher_better=True, digits=None):
+    """Percentile 0-100; equal values share the middle of their places. Until scorecard@21 they took them in the list's
+    order (the S&P 500's is by company name): among 120 companies with an F-Score of 6 the last stood 29 points above the first."""
     items = [(k, v) for k, v in values.items() if num(v)]
     items.sort(key=lambda x: x[1], reverse=not higher_better)
     n = len(items)
-    return {k: round(100 * i / (n - 1)) if n > 1 else 50 for i, (k, _) in enumerate(items)}
+    first, last = {}, {}
+    for i, (_, v) in enumerate(items):
+        first.setdefault(v, i)
+        last[v] = i
+    return {k: round(100 * (first[v] + last[v]) / 2 / (n - 1), digits) if n > 1 else 50 for k, v in items}
 
 
 def pct_first(first, second):
@@ -327,9 +333,10 @@ def main():
     # Greenblatt magic formula among non-financials with positive EBIT.
     eligible = {s: x for s, x in out.items() if uni[s]['sector'] not in FIN and num(x.get('earningsYield')) and num(x.get('roic'))
                 and x['earningsYield'] > 0}
-    ey = pct_ranks({s: x['earningsYield'] for s, x in eligible.items()})
-    rc = pct_ranks({s: x['roic'] for s, x in eligible.items()})
-    order = sorted(eligible, key=lambda s: -(ey[s] + rc[s]))
+    # Not rounded: in whole points 359 of 409 companies shared their sum with another. The cheaper one goes first on a tie.
+    ey = pct_ranks({s: x['earningsYield'] for s, x in eligible.items()}, digits=6)
+    rc = pct_ranks({s: x['roic'] for s, x in eligible.items()}, digits=6)
+    order = sorted(eligible, key=lambda s: (-round(ey[s] + rc[s], 5), -eligible[s]['earningsYield'], s))
     for i, s in enumerate(order, 1):
         out[s]['greenblatt'] = i
     # Factor percentiles.
@@ -371,7 +378,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@20', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@21', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')
