@@ -512,8 +512,9 @@ const NF = d => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maxim
 const nf = [NF(0), NF(1), NF(2), NF(3)];
 const isNum = v => typeof v === 'number' && isFinite(v);
 const fnum = (v, d = 1) => isNum(v) ? nf[d].format(v).replace(/^-(?=[0,.]*$)/, '').replace('-', '−') : '—';   // one minus sign on the page (U+2212); a rounded zero has none
-const fpct = (v, d = 1) => isNum(v) ? (v < 0 && Math.abs(v * 100) >= 0.5 * Math.pow(10, -d) ? '−' : '') + '%' + nf[d].format(Math.abs(v * 100)) : '—';
-const fsign = (v, d = 1) => isNum(v) ? (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + nf[d].format(Math.abs(v * 100)) : '—';
+const signOf = (v, d, plus = '') => Math.abs(v * 100) < 0.5 * 10 ** -d ? '' : v < 0 ? '−' : plus;   // of a ratio shown in %; none when it rounds to zero
+const fpct = (v, d = 1) => isNum(v) ? signOf(v, d) + '%' + nf[d].format(Math.abs(v * 100)) : '—';
+const fsign = (v, d = 1) => isNum(v) ? signOf(v, d, '+') + '%' + nf[d].format(Math.abs(v * 100)) : '—';
 const fmoney = v => { // input in millions
   if (!isNum(v)) return '—';
   const a = Math.abs(v), s = v < 0 ? '−' : '';
@@ -523,6 +524,9 @@ const fmoney = v => { // input in millions
 };
 const fmoneyAxis = v => { const a = Math.abs(v), s = v < 0 ? '−' : ''; return a >= 1e6 ? s + nf[1].format(a / 1e6) + ' Tn' : a >= 1e3 ? s + nf[0].format(a / 1e3) + ' Mr' : s + nf[0].format(a) + ' Mn'; };
 const fdate = iso => iso ? new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+const fdates = s => String(s).replace(/\b20\d\d-\d\d-\d\d\b/g, fdate);   // the dates inside a text
+// The last dividend day of a company that stopped paying can be decades old (AMD: 1995): say so instead of showing a bare date.
+const exDividend = (iso, today) => !iso ? '—' : (new Date(today) - new Date(iso)) / 864e5 > 400 ? `yok (son: ${iso.slice(0, 4)})` : fdate(iso);
 const cls = v => isNum(v) ? (v > 0 ? 'pos' : v < 0 ? 'neg' : '') : 'mut';
 
 function h(tag, attrs, ...kids) {
@@ -981,8 +985,8 @@ const PANELS = {
         .map(([l, v]) => h('div', null, h('span', { text: l }), meter(v)))),
       h('p', { class: 'note', text: 'Değer: kazanç, FCF ve defter getirisi. ' + (sc.lenderQuality ? 'Kalite (banka, sigorta ve benzerleri): ROE, bu şirketler arasında ROA ve son 4 mali yılda ROE\'nin istikrarı; brüt marj ve F-Skor bu işlerde yoktur. Bileşikte değer ve kalite bu şirketlerin kendi arasındaki sırasıyla sayılır, yukarıdaki puanların ortalamasını vermez.' : 'Kalite: ROIC (yoksa ROE), brüt marj, F-Skor, düşük tahakkuk.') + ' Momentum: 12-1 ay getirisi. 0 en zayıf, 100 en güçlü.' }),
       h('div', { class: 'kf' }, [['Çalışan', fnum(d.info.fullTimeEmployees, 0)], ['Kurumsal sahiplik', fpct(d.info.heldPercentInstitutions)],
-        ['Açığa satış / halka açık', fpct(d.info.shortPercentOfFloat)], ['Ödeme oranı', fpct(d.info.payoutRatio, 0)], ['Temettü tarihi', fdate(d.exDividendDate)],
-        ['S&P 500\'e eklenme', d.m.added || '—']].map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
+        ['Açığa satış / halka açık', fpct(d.info.shortPercentOfFloat)], ['Ödeme oranı', fpct(d.info.payoutRatio, 0)], ['Temettü hak düşümü', exDividend(d.exDividendDate, DATA.meta.asOf || Date.now())],
+        ['S&P 500\'e eklenme', fdate(d.m.added)]].map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
       d.info.website ? h('p', null, h('a', { href: d.info.website, target: '_blank', rel: 'noopener' }, d.info.website.replace(/^https?:\/\//, ''))) : null,
       (() => { const w = h('div'); w.innerHTML = provHtml(d); return w.firstChild || h('span', { hidden: true }); })());
   },
@@ -1062,7 +1066,7 @@ const PANELS = {
     const SIG = { roa: 'Aktif kârlılığı > 0', ocf: 'İşletme nakit akışı > 0', droa: 'Aktif kârlılığı arttı', accrual: 'Nakit akışı > net kâr',
       dlev: 'Uzun vadeli borç oranı artmadı', dcr: 'Cari oran arttı', nodil: 'Hisse sayısı artmadı', dgm: 'Brüt marj arttı', dat: 'Aktif devir hızı arttı' };
     put(el, 
-      h('p', { class: 'note', text: `Dayanak: ${sc.basis || '—'}${sc.balance && !String(sc.basis).endsWith(sc.balance) ? ', bilanço ' + sc.balance : ''}. Sağ sütun sektör medyanı (${sec(d.m.sector)}).` }),
+      h('p', { class: 'note', text: `Dayanak: ${fdates(sc.basis || '—').replace(/^TTM/, 'son 12 ay,').replace(/^FY/, 'mali yıl,')}${sc.balance && !String(sc.basis).endsWith(sc.balance) ? '; bilanço ' + fdate(sc.balance) : ''}. ${sc.payoutOther ? 'Temettü getirisi boş: son bir yılda ödenen tutar adi hisseye değil (imtiyazlı hisse ya da ortaklık payı). ' : ''}Sağ sütun sektör medyanı (${sec(d.m.sector)}).` }),
       isNum(sc.listedMcap) ? h('p', { class: 'note', text: `Halka açık hisseler bu işin yalnızca bir kısmına sahip; kalanı dış ortakların. Net kâr ve özkaynak hissedarların payı olduğundan F/K ve PD/DD, halka açık hisselerin değeriyle (${fmoney(sc.listedMcap)} $) hesaplanır; piyasa değeri (${fmoney(sc.mcap)} $) işin tamamıdır. Bu payı güvenle ayıramadığımız oran boş kalır.` }) : null,
       isNum(sc.opEbitda) ? h('p', { class: 'note', text: `Yahoo'nun FAVÖK satırı yatırım kazancı, varlık satışı ve değer düşüklüğü gibi asıl iş dışındaki kalemleri de sayar. Bu yüzden FAVÖK'lü oranlar, ROIC, kazanç getirisi ve faiz karşılama, hesaplanabildiği yerde faaliyet kârına dayanır. Faaliyet kârı + amortisman: ${sc.opEbitda < 0 ? '−' : ''}${fmoney(Math.abs(sc.opEbitda))} ${(sc.currency || 'USD') === 'USD' ? '$' : sc.currency}.` }) : null,
       isNum(sc.otherClaims) ? h('p', { class: 'note', text: `Firma değerine (FD) piyasa değeri ve net borcun yanında ${fmoney(sc.otherClaims)} $ daha eklendi: imtiyazlı hisseler ve bağlı şirketlerdeki dış ortakların payı (bilanço değeriyle). FAVÖK işin tamamını kapsadığı için FD de tamamını kapsamalıdır.` }) : null,
@@ -1074,6 +1078,7 @@ const PANELS = {
         ? `Şirket ${fdate(sc.newerQuarter.end)} ile biten çeyreği açıkladı: ${isNum(sc.newerQuarter.revenue) ? `hasılat ${fmoney(sc.newerQuarter.revenue)} $, ` : ''}net ${sc.newerQuarter.netIncome < 0 ? 'zarar' : 'kâr'} ${fmoney(Math.abs(sc.newerQuarter.netIncome))} $. Yahoo'nun mali tablolarında bu çeyrek henüz yok. F/K bu çeyreği de içeren son 12 ayın ${sc.newerQuarter.ttmNetIncome < 0 ? 'zararına' : 'kârına'} (${fmoney(Math.abs(sc.newerQuarter.ttmNetIncome))} $) göredir; diğer oranlar bir önceki çeyrekte kalır.`
         : `Şirket ${fdate(sc.newerQuarter.end)} ile biten çeyreği açıkladı ama rakamları Yahoo'nun mali tablolarında henüz yok. ${isNum(sc.pe) ? 'F/K dahil bütün oranlar' : 'Oranlar'} bir önceki çeyreğe göredir.` }) : null,
       sc.oneoff && isNum(sc.oneoff.normal) ? h('p', { class: 'note', text: `F/K'daki kâr ${fmoney(sc.oneoff.profit)} $. Yahoo'nun olağan dışı saydığı kalemler (varlık satışı, değer düşüklüğü, yatırımların değer değişimi, satılan işler gibi) çıkarılınca ${sc.oneoff.normal <= 0 ? fmoney(-sc.oneoff.normal) + ' $ zarar' : fmoney(sc.oneoff.normal) + ' $ kâr'} kalıyor${isNum(sc.oneoff.pe) ? `; bununla F/K ${fnum(sc.oneoff.pe)} olur` : ''}. ${sc.newerQuarter && isNum(sc.newerQuarter.ttmNetIncome) ? 'Yeni açıklanan çeyrekte böyle bir kalem olup olmadığı henüz bilinmiyor. ' : ''}Neyin olağan dışı olduğu yoruma bağlı olduğundan tablodaki F/K değiştirilmedi.` }) : null,
+      sc.oneoff && sc.oneoff.tax ? h('p', { class: 'note', text: `F/K'daki ${fmoney(sc.oneoff.profit)} $ kârın ${fmoney(sc.oneoff.tax[0])} $ kadarı vergi geliri: şirket vergi ödemek yerine çoğunlukla geçmiş zararlarının vergi avantajını kâr yazdı. ${isNum(sc.oneoff.tax[1]) ? `Vergi öncesi sonuç ${fmoney(Math.abs(sc.oneoff.tax[1]))} $ ${sc.oneoff.tax[1] < 0 ? 'zarar' : 'kâr'}. ` : ''}Her yıl tekrarlanması beklenmez; F/K olduğundan düşük, ROE olduğundan yüksek görünür.` }) : null,
       sc.oneoff && sc.oneoff.equity ? h('p', { class: 'note', text: `F/K'daki ${fmoney(sc.oneoff.profit)} $ kârın içinde, ${fdate(sc.oneoff.equity[0])} ile biten çeyrekte iştiraklerden gelen ${fmoney(Math.abs(sc.oneoff.equity[1]))} $ ${sc.oneoff.equity[1] < 0 ? 'zarar' : 'kazanç'} var. Diğer çeyreklerde böyle bir tutar olmadığı için tekrarlanmayabilir.` }) : null,
       isNum(sc.discontinued) ? h('p', { class: 'note', text: `Net sonucun içinde satılan ya da satılmakta olan işlerden gelen ${fmoney(Math.abs(sc.discontinued))} $ ${sc.discontinued < 0 ? 'zarar' : 'kâr'} var (durdurulan faaliyetler). ${isNum(sc.pe) ? 'F/K bunu saymaz, kalan işin kârıyla hesaplanır.' : 'F/K kalan işin kârıyla hesaplanır; bu kâr bulunamadığı ya da eksiye düştüğü için boş.'}${isNum(sc.roe) ? ` ROE (${fpct(sc.roe)}) ve net marj bu tutarı da içerir${isNum(sc.roeContinuing) && fpct(sc.roeContinuing) !== fpct(sc.roe) ? `; yalnızca kalan işle ROE ${fpct(sc.roeContinuing)} olurdu` : ''}.${Math.abs(sc.roeContinuing) > 1 ? ' Özkaynak çok küçük olduğu için bu oran aşırı çıkıyor.' : ''}` : ''}` }) : null,
       isNum(sc.discontinuedCash) ? h('p', { class: 'note', text: `FCF getirisi yalnızca kalan işin serbest nakit akışıyla hesaplanır. Yahoo'nun rakamı, satılan ya da satılmakta olan işlerin ${sc.discontinuedCash < 0 ? 'harcadığı' : 'ürettiği'} ${fmoney(Math.abs(sc.discontinuedCash))} $ nakdi de içeriyor; Mali tablolar sekmesinde bu rakam olduğu gibi durur.` }) : null,
@@ -1132,22 +1137,22 @@ const PANELS = {
         ['Bilanço HBK beklentisi', fnum(d.epsEstimate, 2)]].map(([l, v]) => h('div', null, h('span', { text: l }), h('b', { text: v })))),
       d.trends ? h('div', null, h('h3', null, 'Öneri dağılımı (Finnhub)'), h('div', { class: 'ftable' }, h('table', null,
         h('thead', null, h('tr', null, ['Dönem', 'Güçlü al', 'Al', 'Tut', 'Sat', 'Güçlü sat'].map((t, i) => h('th', { class: i ? '' : 'l' }, t)))),
-        h('tbody', null, d.trends.map(t => h('tr', null, h('td', { class: 'l' }, t.period), ['strongBuy', 'buy', 'hold', 'sell', 'strongSell'].map(k => h('td', { class: 'num', text: String(t[k] ?? '—') })))))))) : null,
+        h('tbody', null, d.trends.map(t => h('tr', null, h('td', { class: 'l' }, fdate(t.period)), ['strongBuy', 'buy', 'hold', 'sell', 'strongSell'].map(k => h('td', { class: 'num', text: String(t[k] ?? '—') })))))))) : null,
       h('h3', null, 'Son not değişiklikleri'),
       r.length ? h('div', { class: 'ftable' }, h('table', null,
         h('thead', null, h('tr', null, ['Tarih', 'Kurum', 'Not', 'Hedef $'].map((t, i) => h('th', { class: i < 3 ? 'l' : '' }, t)))),
-        h('tbody', null, r.map(x => h('tr', null, h('td', { class: 'l num', text: x.d }), h('td', { class: 'l', text: x.firm || '' }),
+        h('tbody', null, r.map(x => h('tr', null, h('td', { class: 'l num', text: fdate(x.d) }), h('td', { class: 'l', text: x.firm || '' }),
           h('td', { class: 'l', text: (x.from && x.from !== x.to ? x.from + ' → ' : '') + (x.to || '') }),
           h('td', { class: 'num', text: (isNum(x.ptPrev) && x.ptPrev !== x.pt ? fnum(x.ptPrev, 0) + ' → ' : '') + fnum(x.pt, 0) }))))))
         : h('p', { class: 'mut', text: 'Kayıt yok.' }),
-      h('p', { class: 'note', text: 'Kaynak: Yahoo Finance (upgrades_downgrades, calendar). Analist görüşleri tek tek atfedilmiştir; ortalama bir konsensüs değildir.' }));
+      h('p', { class: 'note', text: 'Kaynak: Yahoo Finance; not değişiklikleri ve bilanço takvimi. Her satır tek bir kurumun görüşüdür, ortalama beklenti değildir.' }));
   },
   ai(d, el) {
     const a = d.analysis;
     if (!a) { put(el, h('p', { class: 'mut', text: 'Bu şirket için henüz analiz üretilmedi. Analizler her gece en büyük şirketlerden başlayarak ücretsiz kotayla üretilir.' })); return; }
     const out = h('div', { class: 'ai' }); let ul = null;
     for (const raw of a.text.split('\n')) {
-      const line = raw.trim(); if (!line) continue;
+      const line = fdates(raw.trim()); if (!line) continue;
       if (/^#{1,4}\s/.test(line)) { ul = null; out.append(h('h4', { text: line.replace(/^#+\s*/, '') })); }
       else if (/^[-*•]\s/.test(line)) { if (!ul) out.append(ul = h('ul')); ul.append(h('li', { text: line.replace(/^[-*•]\s*/, '').replace(/\*\*/g, '') })); }
       else { ul = null; out.append(h('p', { text: line.replace(/\*\*/g, '') })); }
@@ -1707,8 +1712,8 @@ function plainBox(title, items, note) {
     h('ul', null, items.filter(Boolean).map(([tone, text]) => h('li', null, h('span', { class: 'tag ' + TONE[tone][0], text: TONE[tone][1] }), ' ', text))),
     note ? h('p', { class: 'note', text: note }) : null);
 }
-const pctTxt = (v, d = 0) => (v < 0 ? '−' : '') + '%' + nf[d].format(Math.abs(v * 100));
-const signTxt = (v, d = 0) => (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + nf[d].format(Math.abs(v * 100));
+const pctTxt = (v, d = 0) => signOf(v, d) + '%' + nf[d].format(Math.abs(v * 100));
+const signTxt = (v, d = 0) => signOf(v, d, '+') + '%' + nf[d].format(Math.abs(v * 100));
 function badge(text, tone) { return h('span', { class: 'tag ' + (TONE[tone] || TONE.info)[0], text }); }
 
 /* ---------- company: "Kısaca" ---------- */
@@ -1722,6 +1727,7 @@ function plainCompany(d) {
   if (isNum(sc.pe) && one) {
     out.push(['mid', `F/K ${fnum(sc.pe, 0)}${isNum(med.pe) ? ` (sektör ortası ${fnum(med.pe, 0)})` : ''}, ama buna bakıp ucuz ya da pahalı demeyin: ` + (one.equity
       ? `${one.equity[1] < 0 ? 'kârı tek çeyrekteki büyük bir iştirak zararı düşürdü' : 'kârın önemli bir bölümü tek çeyrekteki iştirak kazancından geldi'}; tekrarlanmayabilir.`
+      : one.tax ? `kârın ${one.tax[0] >= one.profit ? 'tamamı' : 'önemli bir bölümü'} vergi gelirinden geldi${isNum(one.tax[1]) ? `, vergi öncesinde ${fmoney(Math.abs(one.tax[1]))} $ ${one.tax[1] < 0 ? 'zarar' : 'kâr'} var` : ''}; tekrarlanmayabilir.`
       : isNum(one.pe) ? `Yahoo'ya göre olağan dışı kalemler kârı ${one.normal < one.profit ? 'yükseltti' : 'düşürdü'}. Bunlar hariç kârla F/K ${fnum(one.pe, 0)} olur.`
       : 'Yahoo\'ya göre olağan dışı kalemler olmasa şirket zarar ederdi.')]);
   } else if (isNum(sc.pe) && isNum(med.pe)) {
@@ -2283,7 +2289,7 @@ Object.assign(PANELS, {
     const c = h('div');
     put(el, c, h('div', { class: 'ftable' }, h('table', null,
       h('thead', null, h('tr', null, ['Tarih', 'Zaman', 'Beklenti', 'Gerçekleşen', 'Sürpriz', 'Tepki', 'SPY\'a göre', '20 gün kayma'].map((t, i) => h('th', { class: i < 2 ? 'l' : '' }, t)))),
-      h('tbody', null, ev.map(e => h('tr', null, h('td', { class: 'l num', text: e.d }), h('td', { class: 'l mut', text: e.time }), h('td', { class: 'num', text: fnum(e.est, 2) }), h('td', { class: 'num', text: fnum(e.eps, 2) }),
+      h('tbody', null, ev.map(e => h('tr', null, h('td', { class: 'l num', text: fdate(e.d) }), h('td', { class: 'l mut', text: e.time }), h('td', { class: 'num', text: fnum(e.est, 2) }), h('td', { class: 'num', text: fnum(e.eps, 2) }),
         h('td', { class: 'num ' + cls(e.surprise), text: fsign(e.surprise) }), h('td', { class: 'num ' + cls(e.r1), text: fsign(e.r1) }), h('td', { class: 'num ' + cls(e.ab1), text: fsign(e.ab1) }), h('td', { class: 'num ' + cls(e.drift20), text: fsign(e.drift20) })))))),
       h('p', { class: 'note', text: 'Tepki: açıklamanın fiyatlandığı günün getirisi (kapanış sonrası açıklamalarda ertesi gün). Kayma: tepki gününden 20 işlem günü sonrasına SPY\'a göre fark.' }));
     const evr = ev.slice().reverse();
@@ -2422,7 +2428,7 @@ PANELS.iceriden = (d, el) => {
     ]),
     tx.length ? h('div', { class: 'ftable' }, h('table', null,
       h('thead', null, h('tr', null, ['Tarih', 'Kim', 'İşlem', 'Tutar', 'Fiyat $'].map((t, i) => h('th', { class: i < 3 ? 'l' : '' }, t)))),
-      h('tbody', null, tx.map(t => h('tr', null, h('td', { class: 'l num', text: t.d }), h('td', { class: 'l', title: t.role, text: t.who }),
+      h('tbody', null, tx.map(t => h('tr', null, h('td', { class: 'l num', text: fdate(t.d) }), h('td', { class: 'l', title: t.role, text: t.who }),
         h('td', { class: 'l' }, t.code === 'P' ? badge('alım', 'good') : badge(t.plan ? 'planlı satış' : 'satış', t.plan ? 'info' : 'bad')),
         h('td', { class: 'num', text: fmoneyUsd(t.value) }), h('td', { class: 'num', text: fnum(t.price, 2) })))))) : null,
     h('p', { class: 'note', text: 'Kaynak: SEC Form 4 ve 13F bildirimleri. Yalnızca açık piyasa alım ve satışları.' }));

@@ -41,3 +41,18 @@ def test_one_quarters_equity_gain():
 def test_preferred_dividends_are_not_a_one_off():
     raw = {'quarterly': {'2026-09-30': {o.NORMAL: 80e6, o.TOTAL: 75e6, o.COMMON: 38e6}}}                       # EQPT
     assert o.periods(raw) == {'quarterly': {'2026-09-30': [43.0, None]}}
+
+
+def test_a_tax_gain_is_not_a_yearly_profit():
+    plain = {'quarterly': {q: {} for q in QS}}
+    lyft = {'tax': -2853.5, 'pretax': -43.6}
+    assert o.signs(plain, 2809.9, BAL, flows=lyft) == {'tax': [2853.5, -43.6]}
+    assert o.signs(plain, 934.0, BAL, flows={'tax': -221.0, 'pretax': 713.0}) == {}                         # LNT: under a quarter
+    assert o.signs(plain, 100.0, BAL, flows={'tax': 21.0, 'pretax': 121.0}) == {}
+    assert o.signs(plain, 100.0, BAL, flows={'tax': None, 'pretax': 121.0}) == {}
+    assert o.signs(plain, 1706.0, {**BAL, 'equity': 20.0}, flows={'tax': -2612.0, 'pretax': -260.0}) == {'tax': [2612.0, -260.0]}   # CVNA
+    # A reported quarter the tables lack: the three known quarters of that year speak, never the whole old year.
+    q = {k: {'tax': v} for k, v in zip(QS + ['2025-09-30'], [-10.0, -400.0, 5.0, -900.0, -900.0])}
+    late = o.with_quarter({'quarterly': q}, {'end': '2026-12-31', 'netIncome': 80.0})
+    assert o.signs(late, 1000.0, BAL, flows=lyft, fresh=True) == {'tax': [405.0, None]}
+    assert o.signs(late, 2000.0, BAL, flows=lyft, fresh=True) == {}
