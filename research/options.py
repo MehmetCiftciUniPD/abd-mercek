@@ -41,6 +41,7 @@ def mid(row):
     return row.get('lastPrice') or None
 
 
+METHOD = 'options@2'
 MAX_IV_ERROR = 0.05     # half the bid-ask spread, in volatility points (5 points)
 MAX_ATM_ERROR = 0.10    # for iv30, the mean of two quotes and never a difference
 MAX_PARITY_GAP = 0.10   # put minus call at the money; more means a large dividend inside the term, not fear
@@ -65,6 +66,17 @@ def near(df, k, spot, days, tol=0.04, error=MAX_IV_ERROR):
         return None
     row = df.iloc[(df['strike'] - k).abs().argsort().iloc[0]]
     return row if abs(row['strike'] / k - 1) <= tol else None
+
+
+def straddle(calls, puts, spot, days):
+    """Call and put at the same strike nearest the price, both with a usable quote, or (None, None)."""
+    both = set(calls['strike']) & set(puts['strike'])
+    ok = lambda df: {r['strike'] for r in df.to_dict('records') if r['strike'] in both and usable(r, spot, days)}
+    strikes = [k for k in ok(calls) & ok(puts) if abs(k / spot - 1) <= 0.04]
+    if not strikes:
+        return None, None
+    k = min(strikes, key=lambda x: abs(x - spot))
+    return calls[calls['strike'] == k].iloc[0], puts[puts['strike'] == k].iloc[0]
 
 
 def one(sym, yahoo, spot, earn):
@@ -102,7 +114,7 @@ def one(sym, yahoo, spot, earn):
         if after:
             ee = after[0]
             che = ch if ee == e30 else t.option_chain(ee)
-            ce, pe = near(che.calls, spot, spot, days[ee]), near(che.puts, spot, spot, days[ee])
+            ce, pe = straddle(che.calls, che.puts, spot, days[ee])
             if ce is not None and pe is not None and mid(ce) and mid(pe):
                 move = (mid(ce) + mid(pe)) / spot
                 ta = max(int(np.busday_count(today, date.fromisoformat(ee))), 1)
@@ -132,7 +144,10 @@ def main():
     uni = {m['symbol']: m['yahoo'] for m in load('universe.json')['members']}
     top = sorted((s for s in fund if s in prices), key=lambda s: -((fund[s].get('info') or {}).get('marketCap') or 0))[:args.top]
     close = pd.read_pickle(CACHE / 'close.pkl')
-    prev = (load('options.json') or {}).get('companies', {})
+    old = load('options.json') or {}
+    prev = old.get('companies', {})
+    if old.get('methodologyVersion') != METHOD:      # a skew of the earlier rule may rest on a quote nobody made
+        prev = {s: {k: v for k, v in r.items() if k != 'skew'} for s, r in prev.items()}
     out, gaps = {}, []
 
     def job(s):
@@ -163,7 +178,7 @@ def main():
                 if s in prev:
                     out[s] = prev[s]
     save('options.json', {**envelope(as_of=now_iso()[:10], sources=['Yahoo Finance opsiyon zincirleri (yfinance), gecikmeli'],
-                                     coverage={'companies': len(out), 'gaps': len(gaps)}, methodology='options@2',
+                                     coverage={'companies': len(out), 'gaps': len(gaps)}, methodology=METHOD,
                                      limitations=['Gecikmeli kotasyon; alış teklifi olmayan ya da alış-satış farkı örtük oynaklıkta 5 puandan fazla belirsizlik bırakan kontratlar kullanılmaz; o ölçü boş kalır.']),
                           'generated': now_iso(), 'source': 'Yahoo Finance opsiyon zincirleri (yfinance), gecikmeli', 'top': args.top,
                           'companies': out, 'gaps': gaps})

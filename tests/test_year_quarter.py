@@ -49,6 +49,9 @@ def test_a_sale_after_the_year_shows_in_the_discontinued_rows():
     assert year_quarter.repair(r) == {}
     r['discontinued'] = sold
     assert year_quarter.repair(r)['mixed'] and r['ttm']['revenue'] is None
+    r = rec([447, 1091, 423, 437, 431], year=2393, known=2365)
+    r['discontinued'] = {'quarterly': {Q[4]: -0.2, '2025-06-30': -6.6}}    # VFS: the quarter before the year's end is not restated
+    assert year_quarter.repair(r) == {}
     r = rec([1000, 1480, 1000, 1000, 1000], year=4480, known=4480)         # FWONA: sold within the year, a strong season
     r['discontinued'] = {'annual': {Q[1]: -41.0}, 'quarterly': {Q[0]: -50.0}}
     assert year_quarter.repair(r) == {}

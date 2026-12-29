@@ -24,6 +24,14 @@ def test_usable_quotes():
     assert not o.usable(q(345, 7.1, 7.45, 0.0), 343.76, 25)
 
 
+def test_straddle_uses_one_strike():
+    q = lambda k, b: {'strike': k, 'bid': b, 'ask': b and b + 0.1, 'impliedVolatility': 0.3}
+    calls, puts = pd.DataFrame([q(100.0, 3.0), q(101.0, 2.5)]), pd.DataFrame([q(100.0, 0.0), q(101.0, 3.6)])
+    c, p = options.straddle(calls, puts, 100, 30)
+    assert c['strike'] == p['strike'] == 101.0
+    assert options.straddle(calls, puts.iloc[[0]], 100, 30) == (None, None)
+
+
 def test_near_takes_the_next_quoted_strike():
     o = options
     df = pd.DataFrame([{'strike': 90.0, 'bid': 0.0, 'ask': 0.5, 'impliedVolatility': 0.6},

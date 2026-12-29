@@ -38,9 +38,10 @@ def yahoo_revenue(info):
 
 def sold_since(rec, qs, i):
     """A business was sold or spun off after the year ended at qs[i]: a discontinued row in a later quarter and one in the
-    restated quarters before the year's end. A sale within the year (FWONA) has no later row and is in both alike."""
+    quarter before the year's end, which is restated then. A sale within the year (FWONA) has no later row; without a row in
+    that quarter it was not restated and the jump is a season's (VFS)."""
     rows = (rec.get('discontinued') or {}).get('quarterly') or {}
-    return any(rows.get(p) for p in qs[:i]) and any(rows.get(p) for p in qs[i + 1:i + 3])
+    return any(rows.get(p) for p in qs[:i]) and bool(rows.get(qs[i + 1]))
 
 
 def margin(rows):

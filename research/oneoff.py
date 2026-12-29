@@ -99,6 +99,11 @@ def signs(rec, stays, bal, period=None, flows=None, fresh=False):
         normal = round(sum(x[0] for x in rows), 1)
         core = (flows or {}).get('operating')
         wrong = normal <= 0 and core is not None and core - ((flows or {}).get('interest') or 0) > 0
+        # The year-end quarter's normalized profit comes from the same faulty total as its operating income (ENTG: 471.3 beside
+        # a reported 49.4, while the other quarters' two figures agree).
+        odd = rec.get('yearQuarter') or {}
+        if odd.get('operating') and not odd.get('gross') and odd.get('end') in qs:
+            wrong = True
         if abs(normal - stays) >= LARGE * stays and not wrong:
             out['normal'] = normal
     if not period and len(rows) == 4:
