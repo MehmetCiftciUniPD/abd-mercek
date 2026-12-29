@@ -122,6 +122,8 @@ def main():
     # The Lab files this build writes (below), so the page does not request one that is absent (insiders.json and
     # institutions.json need SEC_USER_AGENT; a 404 is a console error on every Lab visit).
     meta['insidersFrom'] = (ins or {}).get('from')
+    # Every stored purchase had its footnotes read, so the page may say that offering purchases are marked.
+    meta['insidersNotes'] = bool(ins) and all('off' in t for t in ins.get('tx', []) if t['code'] == 'P')
     meta['lab'] = sorted([n for n in ('returns.json', 'backtest.json', 'regime.json', 'pairs.json') if load(n)]
                          + (['returns-nasdaq.json'] if nq and load('returns.json', universe='nasdaq') else [])
                          + (['insiders.json'] if ins else []) + (['institutions.json'] if inst else [])

@@ -72,7 +72,7 @@ def run(monkeypatch):
     store = {}
 
     def go(site, argv=()):
-        go.site = site
+        go.site, go.store = site, store
         monkeypatch.setattr(insiders, 'get', site.get)
         monkeypatch.setattr(insiders, 'index_files', site.index_files)
         monkeypatch.setattr(insiders, 'agent', lambda: 'test-client')
@@ -192,6 +192,52 @@ def test_a_total_in_the_price_field_is_not_a_price():
     assert insiders.drop_totals_as_price(rows, closes) == 1
     assert rows[0]['price'] is None and rows[0]['value'] is None and rows[0]['priceFiled'] == 56340.0
     assert rows[1]['value'] == 56200.0 and rows[2]['price'] == 278.0 and rows[3]['price'] == 56340.0   # a split or no price known: as filed
+
+
+def filing(note, where='transactionDate'):
+    ref = '<footnoteId id="F1"/>'
+    doc = FORM4.format(who='DOE', plan=0, day='2026-12-01').replace('</nonDerivativeTable>', f'</nonDerivativeTable><footnotes><footnote id="F1">{note}</footnote></footnotes>')
+    return insiders.parse_form4(doc.replace(f'</{where}>', ref + f'</{where}>', 1))['tx'][0]['off']
+
+
+def test_a_purchase_in_an_offering_is_told_from_one_on_the_exchange():
+    assert filing('The Reporting Person purchased the shares of Kymera, Inc. (the "Issuer") in an underwritten offering at $150.37 per share.')
+    assert filing('Acquired in the Issuer&apos;s initial public offering.', 'transactionPricePerShare')
+    assert filing('Shares were bought from the seller under a stock purchase agreement.')
+    assert not filing('Weighted average price; purchased in multiple transactions at $81.10 to $82.05.')
+    assert not filing('The fund was formed before the initial public offering. Shares were purchased by the trust.')
+    assert not filing('Purchased in the open market, not in a private transaction.')
+    for note in ('Purchased in a PIPE transaction.', 'Shares acquired in the IPO.', 'Bought the units in the Offering.', 'Purchased in the follow-on offering.',
+                 'Shares were issued to the Reporting Person in a private placement.', 'Acquired in an offering of common stock by the Issuer.'):
+        assert filing(note), note
+    for note in ('Includes 500 shares previously acquired in the initial public offering.',
+                 'Following this purchase, holdings include shares acquired in a private placement in 2021.'):
+        assert not filing(note, 'sharesOwnedFollowingTransaction'), note
+    for note in ('Purchased at prices below the initial public offering price in multiple transactions.',
+                 'Purchased in the market following the closing of the public offering.',
+                 'The purchase was made on the NYSE and is matchable with the private sale reported on June 1.',
+                 'Agreed not to sell shares purchased today under a lock-up agreement related to the underwritten offering.',
+                 'Acquired through the dividend reinvestment plan.'):
+        assert not filing(note), note
+    plain = FORM4.format(who='DOE', plan=0, day='2026-12-01')
+    assert insiders.parse_form4(plain)['tx'][0]['off'] is False
+
+
+def test_offering_purchases_stay_out_of_the_buy_totals():
+    b = insiders.summarise([trade('A', 'Yönetici', 'a', off=True), trade('B', 'Yönetici', 'b', off=True), trade('C', 'Yönetici', 'c', off=False)])['AAA']
+    assert (b['buy90'], b['offer90'], b['buyers90'], b['cluster']) == (10000, 20000, 1, False)
+
+
+def test_stored_purchases_get_their_footnotes_read_once(run):
+    site = Site()
+    first = run(site)
+    assert all(t['off'] is False for t in first['tx'])
+    for t in run.store['insiders.json']['tx'][:3]:
+        del t['off']
+    site.asked = []
+    again = run(site)
+    assert all(t['off'] is False for t in again['tx']) and len(again['tx']) == len(first['tx'])
+    assert again['companies'] == first['companies']
 
 
 def test_a_cluster_is_managers_not_large_holders():

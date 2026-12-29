@@ -70,5 +70,11 @@ Next: SEC activation once `SEC_USER_AGENT` is set; SEC Company Facts vs Yahoo va
 - One trade in separate filings of a fund, its directors or family companies counts once: ROIV sales 298 -> 108 million $, STZ 218 -> 131.
   A total written into the price field is emptied: SBLK sales 113.2 -> 0.5 million $. The other 926 companies keep their totals.
 - `sw.js` lacked a bracket and could not have been loaded; no page registers it, so nobody was affected.
-- Next: mark purchases made in an offering from the filing's footnotes (needs the stored purchase filings read again).
-  Open: FCNCA 2026-11-19 at 17.34 $ against about 2,073 and TRLN at 0.6 $ against 22 (another class, or a later reverse split).
+- Open: FCNCA 2026-11-19 at 17.34 $ against about 2,073 and TRLN at 0.6 $ against 22 (another class, or a later reverse split).
+
+## 2026-12-30 (scheduled round, 2026-12-29 21:21 UTC): purchases made in an offering
+- `insiders.in_offering`: a purchase whose footnote says it was made in an offering or a private sale is marked `off`, shown as "halka arz / özel" and left
+  out of `buy90`, `buyers90` and `cluster` (`offer90` holds its amount). SEC's full-text search finds the phrases in 7 companies' filings of the list:
+  KYMR 625, KOD 164, WWB 50, LYCA 35, IAM 11.5, ANT 5, CTY 3 million $. The next run reads the footnotes of the 428 stored filings once.
+- The rule was tightened after the audit: a note that only mentions an offering (price below it, lock-up, trade after it, shares held from it) does not count.
+- To check after the run: the marked companies against that list. www.sec.gov cannot be read from the development container.

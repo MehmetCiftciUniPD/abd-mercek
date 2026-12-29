@@ -4,7 +4,9 @@ Daily EDGAR form indexes list every Form 4 with the CIKs it is filed under;
 filings whose issuer CIK belongs to a tracked company are downloaded and the
 non-derivative table is parsed. Kept: purchases (code P) and sales (code S) for
 money; the codes cover open-market and private trades alike (SEC: "open market or private
-purchase"), so a purchase in an offering is in the list too and the page says so. Grants, option exercises, tax withholding and gifts are left
+purchase"). A purchase
+whose footnote says it was made in an offering or a private sale is marked `off` (true or false; absent until the footnotes
+have been read) and stays out of the buy totals: the price was set by the deal, not found cheap on the exchange. Grants, option exercises, tax withholding and gifts are left
 out because they say little about an insider's view. Sales flagged as made
 under a Rule 10b5-1 trading plan (pre-scheduled) are marked.
 
@@ -37,6 +39,29 @@ def txt(el, path):
     return (v.text if v is not None else x.text or '').strip() or None
 
 
+OFFERING = re.compile(r'public offering|underwritten|private placement|(securities|stock|share) purchase agreement|subscription agreement'
+                      r'|directed share program|registered direct|rights offering|follow-on|privately[- ]negotiated|private (transaction|purchase|sale)'
+                      r'|in (the|an) (\S+ ){0,3}offering|offering of|from the (issuer|company)\b|\bIPO\b|\bPIPE\b', re.I)
+BOUGHT = re.compile(r'purchas|acquir|bought|issued', re.I)
+# The offering is only mentioned: a trade on the market after it, a price compared with it, a lock-up, an earlier sale.
+MENTIONED = re.compile(r'open[- ]market|in the market|multiple transactions|(following|after|since|below|above|prior to|before) the\b[^,;]{0,60}offering'
+                       r'|lock-?up|matchable|not to sell', re.I)
+HOLDING = re.compile(r'includ|previously|following (this|the reported)', re.I)   # a note on what the owner holds, not on this trade
+SENTENCE = re.compile(r'(?<=[.;])(?<!Inc\.)(?<!Corp\.)(?<!Ltd\.)(?<!Co\.)(?<!No\.)(?<!L\.P\.)(?<!U\.S\.)\s+(?=[A-Z"])')
+
+
+def in_offering(row, notes):
+    """Whether a footnote of this row says the shares were bought in an offering or privately: the phrase and the purchase
+    stand in one sentence, and the sentence does not only mention an offering."""
+    held = {id(r) for part in ('ownershipNature', 'postTransactionAmounts') for el in row.iter(part) for r in el.iter('footnoteId')}
+    for ref in row.iter('footnoteId'):
+        for sentence in SENTENCE.split(notes.get(ref.get('id')) or ''):
+            if OFFERING.search(sentence) and BOUGHT.search(sentence) and not MENTIONED.search(sentence) \
+                    and not (id(ref) in held and HOLDING.search(sentence)):
+                return True
+    return False
+
+
 def parse_form4(doc):
     m = re.search(r'<XML>(.*?)</XML>', doc, re.S | re.I)
     if not m:
@@ -64,6 +89,7 @@ def parse_form4(doc):
     else:
         footnotes = ' '.join((f.text or '') for f in root.iter('footnote')).lower()
         plan = bool(re.search(r'pursuant to (a |the )?(rule )?10b5-1', footnotes)) and 'not pursuant' not in footnotes
+    notes = {f.get('id'): ' '.join(''.join(f.itertext()).split()) for f in root.iter('footnote')}
     out = []
     for t in root.iter('nonDerivativeTransaction'):
         code = txt(t, 'transactionCoding/transactionCode')
@@ -77,7 +103,7 @@ def parse_form4(doc):
         before = (after - sh if code == 'P' else after + sh) if after is not None else None
         out.append({'d': txt(t, 'transactionDate'), 'code': code, 'shares': sh, 'price': px,
                     'value': clean(sh * px, 0) if px else None, 'after': after,
-                    'chg': clean(sh / before, 4) if before else None})
+                    'chg': clean(sh / before, 4) if before else None, **({'off': in_offering(t, notes)} if code == 'P' else {})})
     return {'issuerCik': (txt(issuer, 'issuerCik') or '').zfill(10) if issuer is not None else None,
             'symbol': txt(issuer, 'issuerTradingSymbol') if issuer is not None else None,
             'who': '; '.join(names)[:120], 'role': ', '.join(sorted(roles))[:120], 'plan': plan, 'tx': out}
@@ -155,10 +181,12 @@ def summarise(txs):
     for t in txs:
         if (t['d'] or '') < cut90:
             continue
-        b = by.setdefault(t['s'], {'buy': 0, 'sell': 0, 'buyers': set(), 'buyers30': set(), 'n': 0, 'last': ''})
+        b = by.setdefault(t['s'], {'buy': 0, 'offer': 0, 'sell': 0, 'buyers': set(), 'buyers30': set(), 'n': 0, 'last': ''})
         b['n'] += 1
         b['last'] = max(b['last'], t['d'] or '')
-        if t['code'] == 'P':
+        if t['code'] == 'P' and t.get('off'):
+            b['offer'] += t.get('value') or 0
+        elif t['code'] == 'P':
             b['buy'] += t.get('value') or 0
             b['buyers'].add(t['who'])
             # A cluster is managers buying together; funds that only hold more than 10% are not counted as managers.
@@ -167,7 +195,7 @@ def summarise(txs):
         elif not t.get('plan'):
             b['sell'] += t.get('value') or 0
     return {s: {'buy90': round(b['buy']), 'sell90': round(b['sell']), 'buyers90': len(b['buyers']), 'cluster': len(b['buyers30']) >= 2,
-                'n90': b['n'], 'last': b['last']} for s, b in by.items()}
+                'n90': b['n'], 'last': b['last'], **({'offer90': round(b['offer'])} if b['offer'] else {})} for s, b in by.items()}
 
 
 def covered_from(done, today, window):
@@ -274,6 +302,21 @@ def main():
             known.add(d.isoformat())
         if not failed and k >= 2:   # the last two days are looked at again: their index can still grow
             done.add(d.isoformat())
+    # Purchases stored before 2026-12-30 were read without their footnotes: each filing is read once more.
+    old = {}
+    for t in txs:
+        if t['code'] == 'P' and 'off' not in t and t.get('url'):
+            old.setdefault(t['acc'], []).append(t)
+    if old and accepted:
+        failed_notes = 0
+        path = lambda t: re.search(r'edgar/data/\d+/', t['url'])[0] + t['acc'] + '.txt'
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            for (_, _, acc), f, error in pool.map(read, [(None, path(r[0]), acc) for acc, r in old.items()]):
+                failed_notes += bool(error) or not f
+                for t in old[acc] if f and not error else []:
+                    if t['i'] < len(f['tx']) and f['tx'][t['i']]['shares'] == t['shares']:
+                        t['off'] = f['tx'][t['i']].get('off', False)
+        print(f"{len(old) - failed_notes} eski alım bildiriminin dipnotu okundu, {failed_notes} okunamadı; {sum('off' not in t for r in old.values() for t in r)} satır sonraki çalışmaya kaldı.")
     if accepted:
         known |= unlisted   # the directory of a quarter that has just begun: nothing to read there yet
     cut = (today - timedelta(days=args.keep)).isoformat()
