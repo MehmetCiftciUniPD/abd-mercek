@@ -64,6 +64,10 @@ def fmt(v, d=1):
     return f'{v:,.{d}f}'.replace(',', ' ') if num(v) else 'eksik'
 
 
+def given(v):
+    return 'eksik' if v is None else v
+
+
 def pct(v):
     return f'%{v * 100:.1f}' if num(v) else 'eksik'
 
@@ -87,7 +91,7 @@ def prompt(sym, m, f, p, sc, fx):
             ('Piotroski F', sc.get('fScore') if sc.get('fScore') is not None else 'eksik'), ('Altman Z', fmt(sc.get('altmanZ'), 2)),
             ('3 yıllık hasılat büyümesi (yıllık)', pct(sc.get('revCagr3'))),
             ('Sektör medyanına göre F/K', pct(sc.get('peVsSector')))]))
-        lines.append(f"S&P 500 içinde yüzdelik sıra (0-100): değer {sc.get('value')}, kalite {sc.get('quality')}, momentum {sc.get('momentum')}, düşük oynaklık {sc.get('lowVol')}")
+        lines.append(f"S&P 500 içinde yüzdelik sıra (0-100): değer {given(sc.get('value'))}, kalite {given(sc.get('quality'))}, momentum {given(sc.get('momentum'))}, düşük oynaklık {given(sc.get('lowVol'))}")
         if num(sc.get('discontinued')):
             lines.append(f"Not: net sonucun içinde durdurulan (satılan) faaliyetlerden {fmt(abs(sc['discontinued']))} milyon USD {'zarar' if sc['discontinued'] < 0 else 'kâr'} var; "
                          + ('F/K sürdürülen faaliyetlerin kârıyla hesaplandı.' if num(sc.get('pe')) else 'sürdürülen faaliyetlerin kârından F/K hesaplanamadığı için F/K eksik.')
@@ -131,7 +135,7 @@ def prompt(sym, m, f, p, sc, fx):
                          + ('son bilançodan sonra çok hisse ihraç edildi, oranlar bilanço tarihindeki hisse sayısıyla hesaplandı.' if num(sc.get('priorMcap'))
                             else 'işin bir kısmı dış ortakların; F/K ve PD/DD yalnızca halka açık hisselerin değeriyle hesaplandı.'))
     if num(info.get('targetMeanPrice')):
-        lines.append(f"Analist ortalama hedefi {fmt(info['targetMeanPrice'], 2)} USD ({info.get('numberOfAnalystOpinions')} analist, öneri ortalaması {info.get('recommendationMean')})")
+        lines.append(f"Analist ortalama hedefi {fmt(info['targetMeanPrice'], 2)} USD ({given(info.get('numberOfAnalystOpinions'))} analist, öneri ortalaması {given(info.get('recommendationMean'))})")
     if fx:
         lines.append(f"Fama-French 5 faktör + momentum ({fx['n']} gün): yıllık alfa {pct(fx.get('alpha'))} (t={fx.get('alphaT')}), R²={fx.get('r2')}; "
                      + ', '.join(f"{k}={fx.get(k)} (t={fx.get(k + 'T')})" for k in ('Mkt-RF', 'SMB', 'HML', 'RMW', 'CMA', 'Mom')))

@@ -51,3 +51,18 @@ def test_period_tags_stay_readable(research):
     # another period in between: the tag stays; a tag with other words keeps them
     assert ai.plain_tags(f'TTM %10, 2024-12-31 yılında %12 {ttm}').endswith('%12 (TTM)')
     assert ai.plain_tags('Marj %5 [TTM, Mali yıl sonu 2025-12-31]') == 'Marj %5 (TTM, Mali yıl sonu 2025-12-31)'
+
+
+def test_a_company_without_a_score_card_still_gets_a_prompt(research):
+    ai = research('ai-analyses')
+    company, fund = {'name': 'Deneme Inc.', 'sector': 'Teknoloji', 'industry': 'Yazılım'}, {'info': {'marketCap': 12_345_000_000}, 'annual': {}, 'quarterly': {}}
+    value = lambda f, sc: next(x for x in ai.prompt('DNM', company, f, None, sc, None).split('\n') if x.startswith('Piyasa değeri'))
+    assert value(fund, None) == 'Piyasa değeri: 12 345 milyon USD'                       # raised AttributeError before
+    assert value({**fund, 'info': {}}, None) == 'Piyasa değeri: eksik milyon USD'        # never a zero
+
+
+def test_an_unknown_figure_is_written_as_missing(research):
+    ai = research('ai-analyses')
+    fund = {'info': {'targetMeanPrice': 50.0}, 'annual': {}, 'quarterly': {}}
+    text = ai.prompt('DNM', {'name': 'Deneme Inc.', 'sector': 'Teknoloji', 'industry': 'Yazılım'}, fund, None, {'basis': 'son 12 ay', 'value': 0}, None)
+    assert 'None' not in text and 'öneri ortalaması eksik' in text and 'değer 0, kalite eksik' in text      # BRK.B; a rank of 0 stays 0
