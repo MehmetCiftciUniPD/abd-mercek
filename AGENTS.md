@@ -98,9 +98,11 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   Aynı betikler `MERCEK_UNIVERSE=nasdaq` ile Nasdaq için çalışır; o zaman evrene özgü dosyalar
   `nasdaq-` önekiyle okunur ve yazılır (`common.fname`). Opsiyon, backtest, çiftler, rejim ve yapay
   zekâ analizleri yalnızca S&P 500 içindir. Dolar dışı raporlayan şirketlerde değerleme oranı yoktur.
-- SEC: `insiders.py` (Form 4 açık piyasa alım/satımları) ve `institutions.py` (13F, tanınmış fonlar)
+- SEC: `insiders.py` (Form 4 parayla alım/satımlar; SEC'in P ve S kodları özel satışı ve halka arzı borsa işleminden ayırmaz, sayfa "açık piyasa" demez) ve `institutions.py` (13F, tanınmış fonlar)
   `SEC_USER_AGENT` ortam değişkenini ister (GitHub depo secret'ı, loglarda maskelenir; ya da depo değişkeni). Bu değer iletişim e-postası
   içerir; hiçbir dosyaya, loga ya da commit'e yazma.
+  Aynı satışı ayrı bildirimlerle veren fon, yöneticisi ve aile şirketi bir kez sayılır (`same_trade_once`; ROIV, STZ); fiyat alanına toplam tutar yazılmış bildirimde
+  fiyat ve tutar boş kalır (`drop_totals_as_price`; SBLK).
   `insiders.py` okunmamış bildirim günlerini yeniden eskiye okur (95 gün; en çok 25 dakika, kalan sonraki çalışmada): `days` okunan günler, `from` bugüne kadar
   kesintisiz okunan ilk gün; 90 gün dolana kadar sayfa bu tarihi yazar. `institutions.py` pozisyonu CUSIP ile eşler (SEC'in teslim edilmeyen hisse dosyaları),
   çeyrek içindeki bölünmeyi alım saymaz, artık kendi raporunu vermeyen fonu (Scion, Pershing Square) listelemez (`notCurrent`).

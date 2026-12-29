@@ -2391,11 +2391,11 @@ async function smartInsiders() {
   const top = Object.entries(C).filter(([, c]) => c.buy90 > 0).sort((a, b) => b[1].buy90 - a[1].buy90);
   const clusters = Object.entries(C).filter(([, c]) => c.cluster);
   const box = plainBox('Kısaca', [
-    ['info', `${insSpan(D.from, D.generated)} ${top.length} şirkette yöneticiler ya da büyük ortaklar kendi hissesini piyasadan satın aldı; ${Object.values(C).filter(c => c.sell90 > 0).length} şirkette planlanmamış satış yaptı.`],
+    ['info', `${insSpan(D.from, D.generated)} ${top.length} şirkette yöneticiler ya da büyük ortaklar kendi hissesini satın aldı; ${Object.values(C).filter(c => c.sell90 > 0).length} şirkette planlanmamış satış yaptı.`],
     top[0] ? ['good', `En büyük içeriden alım: ${top[0][0]} (${nameOf(top[0][0])}), toplam ${fmoneyUsd(top[0][1].buy90)}, ${top[0][1].buyers90} kişi.`] : null,
     clusters.length ? ['good', `Son 30 günde birden fazla yöneticinin birlikte aldığı şirketler: ${clusters.slice(0, 8).map(c => c[0]).join(', ')}${clusters.length > 8 ? '…' : ''}. Araştırmalarda en güçlü sinyal bu "toplu alım"dır.`] : null,
     ['info', 'Yöneticiler hisse satmak için pek çok sebep bulur (vergi, ev, çeşitlendirme), ama almak için genelde tek sebep vardır: fiyatı ucuz bulmak. Bu yüzden alımlar satışlardan daha anlamlıdır.'],
-  ], 'Yalnızca açık piyasa işlemleri gösterilir: hisse ödülleri, opsiyon kullanımı ve hediyeler hariç. Önceden planlanmış (10b5-1) satışlar ayrıca işaretlenir.');
+  ], 'Yalnızca parayla yapılan alım ve satışlar gösterilir: hisse ödülleri, opsiyon kullanımı ve hediyeler hariç. SEC\'in alım kodu borsadan alımı, halka arzdan ya da özel satışla alımdan ayırmaz; tek fiyattan yapılan çok büyük bir alım bunlardan biri olabilir. Önceden planlanmış (10b5-1) satışlar ayrıca işaretlenir.');
   const list = () => (insFilter === 'buy' ? buys : insFilter === 'sell' ? sells : tx.filter(t => C[t.s] && C[t.s].cluster && t.code === 'P'));
   const tbl = h('div');
   const draw = () => put(tbl, sortTable(list(), [
@@ -2452,7 +2452,7 @@ PANELS.iceriden = (d, el) => {
   const tx = d.insiders || [], sm = d.insiderSum, fl = d.funds, span = insSpan(d.insidersFrom, DATA.meta.asOf);
   put(el, 
     plainBox('Kısaca', [
-      sm && sm.buy90 ? ['good', `${span} ${sm.buyers90} kişi kendi parasıyla toplam ${fmoneyUsd(sm.buy90)} hisse aldı${sm.cluster ? ' (son 30 günde birden fazla yönetici: toplu alım)' : ''}.`] : ['info', (DATA.meta.lab || []).includes('insiders.json') ? `${span} içeriden açık piyasa alımı yok.` : 'Yönetici alım satım bildirimleri henüz okunmadı.'],
+      sm && sm.buy90 ? ['good', `${span} ${sm.buyers90} kişi kendi parasıyla toplam ${fmoneyUsd(sm.buy90)} hisse aldı${sm.cluster ? ' (son 30 günde birden fazla yönetici: toplu alım)' : ''}.`] : ['info', (DATA.meta.lab || []).includes('insiders.json') ? `${span} içeriden alım yok.` : 'Yönetici alım satım bildirimleri henüz okunmadı.'],
       sm && sm.sell90 ? ['mid', `Aynı dönemde planlanmamış satış: ${fmoneyUsd(sm.sell90)}.`] : null,
       fl && fl.buy.length ? ['good', `Son 13F döneminde alan ya da artıran fonlar: ${fl.buy.join(', ')}.`] : null,
       fl && fl.sell.length ? ['mid', `Azaltan ya da satan fonlar: ${fl.sell.join(', ')}.`] : null,
@@ -2462,7 +2462,7 @@ PANELS.iceriden = (d, el) => {
       h('tbody', null, tx.map(t => h('tr', null, h('td', { class: 'l num', text: fdate(t.d) }), h('td', { class: 'l', title: t.role, text: t.who }),
         h('td', { class: 'l' }, t.code === 'P' ? badge('alım', 'good') : badge(t.plan ? 'planlı satış' : 'satış', t.plan ? 'info' : 'bad')),
         h('td', { class: 'num', text: fmoneyUsd(t.value) }), h('td', { class: 'num', text: fnum(t.price, 2) })))))) : null,
-    h('p', { class: 'note', text: 'Kaynak: SEC Form 4 ve 13F bildirimleri. Yalnızca açık piyasa alım ve satışları.' }));
+    h('p', { class: 'note', text: 'Kaynak: SEC Form 4 ve 13F bildirimleri. Yalnızca parayla yapılan alım ve satışlar; alımlar halka arzdan ya da özel satışla da yapılmış olabilir.' }));
 };
 
 /* ---------- watchlist and alerts (stored only in this browser) ---------- */

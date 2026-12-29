@@ -2,8 +2,9 @@
 
 Daily EDGAR form indexes list every Form 4 with the CIKs it is filed under;
 filings whose issuer CIK belongs to a tracked company are downloaded and the
-non-derivative table is parsed. Kept: open-market purchases (code P) and
-sales (code S). Grants, option exercises, tax withholding and gifts are left
+non-derivative table is parsed. Kept: purchases (code P) and sales (code S) for
+money; the codes cover open-market and private trades alike (SEC: "open market or private
+purchase"), so a purchase in an offering is in the list too and the page says so. Grants, option exercises, tax withholding and gifts are left
 out because they say little about an insider's view. Sales flagged as made
 under a Rule 10b5-1 trading plan (pre-scheduled) are marked.
 
@@ -109,15 +110,42 @@ def day_index(d):
 
 
 def same_trade_once(txs):
-    """A fund and the people behind it can report one trade in separate filings: same day, price, amount and holding
-    after it, all of them 10% owners. Everybody else's trades stay apart, however alike (two directors buying 1,000)."""
-    out, seen = [], {}
+    """A fund, its managers and the family companies behind a holding report one trade in separate filings: same day, price,
+    amount and holding after it. Counted once when one of them is a 10% owner or has no post in the company (QVT Financial
+    and its two directors at ROIV, 2026-12: three times 190 million $). Managers' trades stay apart, however alike."""
+    key = lambda t: (t['s'], t.get('d'), t['code'], t.get('shares'), t.get('price'), t.get('after'))
+    holders = {key(t) for t in txs if t.get('after') is not None and (not t.get('role') or '%10+' in t['role'])}
+    out, first = [], {}
     for t in txs:
-        k = (t['s'], t.get('d'), t['code'], t.get('shares'), t.get('price'), t.get('after'))
-        if '%10+' in (t.get('role') or '') and t.get('after') is not None and seen.setdefault(k, t.get('acc')) != t.get('acc'):
+        if key(t) in holders and first.setdefault(key(t), t.get('acc')) != t.get('acc'):
             continue
         out.append(t)
     return out
+
+
+def weekly_closes():
+    """{symbol: ([dates], [closes])} of both universes, from the stored weekly history."""
+    out = {}
+    for u in ('sp500', 'nasdaq'):
+        for s, h in ((load('price-history.json', universe=u) or {}).get('companies') or {}).items():
+            out[s] = (h.get('d') or [], h.get('c') or [])
+    return out
+
+
+def drop_totals_as_price(txs, closes):
+    """Some filers write the trade's total into the price-per-share field (SBLK 2026-12-21: 2,000 shares "at 56,340 $", a share
+    was 28 $; it stood as a sale of 113 million). Where the "price" is at least three times the week's close and, divided by
+    the shares, comes within 15% of it, price and amount are emptied; `priceFiled` keeps what was filed. Gives the number."""
+    n = 0
+    for t in txs:
+        days, prices = closes.get(t['s'], ([], []))
+        if not t.get('price') or not t.get('shares') or not t.get('d') or t['shares'] < 2:
+            continue
+        near = min(((abs((date.fromisoformat(d) - date.fromisoformat(t['d'])).days), c) for d, c in zip(days[-40:], prices[-40:]) if c), default=None)
+        if near and near[0] <= 14 and t['price'] >= 3 * near[1] and abs(t['price'] / t['shares'] / near[1] - 1) <= 0.15:
+            t.update(priceFiled=t['price'], price=None, value=None)
+            n += 1
+    return n
 
 
 def summarise(txs):
@@ -253,6 +281,9 @@ def main():
     txs = [t for t in uniq.values() if (t.get('d') or '') >= cut]
     txs.sort(key=lambda t: (t.get('d') or '', t['s']), reverse=True)
     txs = same_trade_once(txs)
+    odd = drop_totals_as_price(txs, weekly_closes())
+    if odd:
+        print(f'{odd} bildirimde hisse fiyatı yerine toplam tutar yazılmış; fiyat ve tutar boş bırakıldı.')
     seen = {a: d for a, d in seen.items() if d >= cut}
     done = {d for d in done if d >= cut}
     if not accepted or not seen:
@@ -262,7 +293,7 @@ def main():
                            'from': covered_from(known, today, args.window),
                            'tx': txs, 'companies': summarise(txs), 'alias': alias, 'days': sorted(done),
                            'tries': {a: n for a, n in tries.items() if a not in seen}, 'seen': seen})
-    print(f'{checked} filings checked, {new} new open-market trades, {errors} errors, {len(txs)} kept')
+    print(f'{checked} filings checked, {new} new trades, {errors} errors, {len(txs)} kept')
 
 
 if __name__ == '__main__':

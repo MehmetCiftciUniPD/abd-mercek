@@ -171,9 +171,27 @@ def trade(who, role, acc, **more):
 
 def test_one_trade_reported_by_a_fund_and_its_owner_counts_once_but_alike_directors_stay():
     funds = [trade('FUND LP', '%10+ ortak', 'a'), trade('DOE JOHN', '%10+ ortak', 'b')]
-    board = [trade('ONE', 'Yönetim kurulu üyesi', 'c'), trade('TWO', 'Yönetim kurulu üyesi', 'd')]
+    board = [trade('ONE', 'Yönetim kurulu üyesi', 'c', shares=7), trade('TWO', 'Yönetim kurulu üyesi', 'd', shares=7)]
     assert len(insiders.same_trade_once(funds + board)) == 3
     assert len(insiders.same_trade_once([{**t, 'after': 0} for t in funds])) == 1     # everything sold
+
+
+def test_a_fund_and_its_directors_or_a_family_company_count_once():
+    # ROIV: QVT Financial (no post) and two directors who run it; STZ: the Sands family's companies.
+    rows = [trade('QVT FINANCIAL LP', '', 'a'), trade('GOLD', 'Yönetim kurulu üyesi', 'b'), trade('MANCHESTER', 'Yönetim kurulu üyesi', 'c')]
+    assert len(insiders.same_trade_once(rows)) == 1
+    lots = [trade('GOLD', '', 'a'), trade('GOLD', '', 'a')]
+    assert len(insiders.same_trade_once(lots)) == 2                    # two lines of one filing are two trades
+    assert len(insiders.same_trade_once([{**rows[0], 'after': 5}, rows[1]])) == 2
+
+
+def test_a_total_in_the_price_field_is_not_a_price():
+    closes = {'AAA': (['2026-12-11', '2026-12-18'], [27.0, 27.8])}
+    row = lambda price, shares, s='AAA': {'s': s, 'd': '2026-12-21', 'code': 'S', 'shares': shares, 'price': price, 'value': price * shares}
+    rows = [row(56340.0, 2000.0), row(28.1, 2000.0), row(278.0, 2000.0), row(56340.0, 2000.0, 'BBB')]
+    assert insiders.drop_totals_as_price(rows, closes) == 1
+    assert rows[0]['price'] is None and rows[0]['value'] is None and rows[0]['priceFiled'] == 56340.0
+    assert rows[1]['value'] == 56200.0 and rows[2]['price'] == 278.0 and rows[3]['price'] == 56340.0   # a split or no price known: as filed
 
 
 def test_a_cluster_is_managers_not_large_holders():
