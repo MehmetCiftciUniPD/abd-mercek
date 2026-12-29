@@ -76,7 +76,7 @@ def prompt(sym, m, f, p, sc, fx):
         lines.append(f"Fiyat ({p['date']}): {fmt(p['close'], 2)} USD; getiri 1 ay {pct(p.get('m1'))}, yılbaşından beri {pct(p.get('ytd'))}, "
                      f"1 yıl {pct(p.get('y1'))}, S&P 500'e göre 1 yıl {pct(p.get('relSpy'))}; yıllık oynaklık {pct(p.get('vol'))}, beta {fmt(p.get('beta'), 2)}, "
                      f"52 hafta aralığı {fmt(p.get('lo52'), 2)}-{fmt(p.get('hi52'), 2)}")
-    lines.append(f"Piyasa değeri: {fmt(sc.get('mcap') or (info['marketCap'] / 1e6 if info.get('marketCap') else None), 0)} milyon USD")
+    lines.append(f"Piyasa değeri: {fmt((sc or {}).get('mcap') or (info['marketCap'] / 1e6 if info.get('marketCap') else None), 0)} milyon USD")
     if sc:
         lines.append('Oranlar (' + sc['basis'] + '): ' + ', '.join(f'{n}={v}' for n, v in [
             ('F/K', fmt(sc.get('pe'))), ('FD/FAVÖK', fmt(sc.get('evEbitda'))), ('PD/DD', fmt(sc.get('pb'), 2)),
