@@ -81,8 +81,10 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   birimler düşülür (`listed_part.outside_claim`; IBKR, BXP), çift sayılmaz. `otherClaims` eklenen tutarı bildirir.
 - Dış ortaklar: faaliyet kârı ve serbest nakit akışı işin tamamınındır. ROIC'teki sermayeye payın tamamı (`listed_part.outside_capital`, `outsideCapital`), FCF getirisinin
   paydasına piyasa değerinin saymadığı kısmı (`outside_claim`) eklenir.
-- Temettü getirisi adi hissenindir: son 400 günde hak düşümü yoksa ödenen nakit imtiyazlı hisseye ya da ortaklara gitmiştir (MSTR, BHF, YSWY); getiri boş kalır,
-  hissedar getirisine de girmez (`scorecard.pays_common`, `payoutOther`). İmtiyazlı temettü nakit satırına karışmışsa (OXY, ALB) Yahoo'nun adi hisse oranı kullanılır (`common_rate`, `payoutMixed`).
+- Temettü getirisi son 12 ayda hisse başına ödenen temettü / fiyattır (`prices.paid_per_share` → `prices.json` `dps`); nakit akışı satırı değil: o satır imtiyazlı ve ortak
+  paylarını sayar (OXY, MSTR), çeyrek atlar (GM, DIS), birleşmeden sonra eski hisse sayısına aittir (VMRK). `dps` 0 iken nakit ödenmişse getiri boştur (`payoutOther`); yıl içinde
+  özel temettü varsa ya da temettü düşürülmüşse `divRegular` Yahoo'nun bugünkü oranıdır ve sayfada yazılır. `dps` yoksa eski yol: `pays_common`, `common_rate` (`payoutMixed`).
+- 52 hafta zirve/dip işlem gören kapanışlardandır (`prices.price_range`); temettüye göre düzeltilmiş seri eski kapanışları aşağı çeker.
 - Tek seferlik kalemler: `oneoff.py` yalnızca işaretler (Yahoo'nun "Normalized Income" satırı, tek çeyreğe yığılan iştirak kazancı ve kârın dörtte birini aşan vergi geliri; GOOGL, FIS, LYFT);
   F/K bildirilen kârla kalır, sayfa farkı yazar ve o şirkete "ucuz/pahalı" demez.
 - İki evren: S&P 500 (varsayılan) ve Nasdaq (S&P 500 dışı, ≥ 1 milyar $, `nasdaq-universe.py`).

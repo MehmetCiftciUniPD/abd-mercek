@@ -30,13 +30,35 @@ SECTOR_ETF = {'Information Technology': 'XLK', 'Financials': 'XLF', 'Health Care
 
 
 def download(tickers, period):
+    """Closes adjusted for splits and dividends, volume, closes adjusted for splits only, and dividends per share."""
     frames = []
     for i in range(0, len(tickers), 100):
         chunk = tickers[i:i + 100]
-        df = yf.download(chunk, period=period, interval='1d', auto_adjust=True, progress=False, threads=True, group_by='column')
+        df = yf.download(chunk, period=period, interval='1d', auto_adjust=False, actions=True, progress=False, threads=True, group_by='column')
         frames.append(df)
     df = drop_unfinished(pd.concat(frames, axis=1))   # a run during the session gets no partial bar
-    return df['Close'], df['Volume']
+    return df['Adj Close'], df['Volume'], df['Close'], df['Dividends']
+
+
+def paid_per_share(div, last):
+    """Dividends per share of the last twelve months to `last`; 0.0 when none was paid.
+
+    A calendar year holds a payment twice, or misses it, when its day moves by a few days (FERG five quarters, MO three),
+    so the year is counted back from the newest ex-dividend day: 350 days, none of them older than 380 days today."""
+    d = div.dropna()
+    d = d[(d > 0) & (d.index <= last) & (d.index > last - pd.Timedelta(days=380))]
+    if d.empty or (last - d.index[-1]).days > 365:
+        return 0.0
+    return clean(d[d.index > d.index[-1] - pd.Timedelta(days=350)].sum(), 4)
+
+
+def price_range(raw, checked):
+    """Highest and lowest close of the last year as traded. The dividend-adjusted series lowers every earlier close, so a
+    share with a high yield seemed to stand at its top. Only days the price check kept."""
+    s = checked.dropna()
+    year = s[s.index > s.index[-1] - pd.Timedelta(days=365)]
+    traded = raw.reindex(year.index).fillna(year)      # a kept or quoted close has no traded one beside it
+    return clean(traded.max(), 2), clean(traded.min(), 2)
 
 
 def ret(s, days):
@@ -325,7 +347,7 @@ def main():
     args = ap.parse_args()
     members = load('universe.json')['members']
     syms = [m['yahoo'] for m in members]
-    close, volume = download(syms + list(BENCH), args.period)
+    close, volume, raw, dividends = download(syms + list(BENCH), args.period)
     close, quoted = price_newest_bar(close, syms)   # the newest bar without prices: Yahoo's own closing quote
     if quoted:
         print(f"{quoted['date']}: {quoted['priced']} closes from Yahoo's closing quote, {len(quoted['exDividend'])} ex-dividend and {len(quoted['missing'])} other left missing")
@@ -347,6 +369,7 @@ def main():
     # traded value per day on the kept (trimmed) closes only, for liquidity known at a past decision date
     (close * volume.reindex(index=close.index, columns=close.columns)).astype('float32').to_pickle(DOLLAR_VOLUME)
     spy = close['SPY'].dropna()
+    kept_syms = {k['ticker'] for k in kept}
     out, hist, gaps = {}, {}, []
     for m in members:
         y = m['yahoo']
@@ -357,6 +380,9 @@ def main():
         if not meas:
             gaps.append({'symbol': m['symbol'], 'reason': 'yetersiz geçmiş'})
             continue
+        meas['hi52'], meas['lo52'] = price_range(raw[y], close[y])
+        if y not in kept_syms:      # Yahoo's dividends come with its prices
+            meas['dps'] = paid_per_share(dividends[y], close[y].dropna().index[-1])
         etf = SECTOR_ETF.get(m['sector'])
         if etf and meas.get('y1') is not None:
             e = ret(close[etf], 365)

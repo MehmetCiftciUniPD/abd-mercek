@@ -147,7 +147,7 @@ BASIS_MARKS = {**dict.fromkeys(('preferredShare', 'discontinued', 'listedMcap', 
                'opEbitda': '2026-12-25T13:30:00+00:00', 'otherClaims': '2026-12-25T14:30:00+00:00', 'outsideCapital': '2026-12-26T01:32:00+00:00',
                **dict.fromkeys(('discontinuedCash', 'fcfUnclear'), '2026-12-26T15:50:00+00:00'), 'clientMoney': '2026-12-26T18:45:00+00:00',
                **dict.fromkeys(('debtUnknown', 'equityRepaired', 'quarterDerived'), '2026-12-27T00:26:00+00:00'), 'newerQuarter': '2026-12-27T00:34:00+00:00', **dict.fromkeys(('thinCapital', 'fleetSales'), '2026-12-27T00:50:00+00:00'),
-               'altmanYear': '2026-12-27T16:00:00+00:00', **dict.fromkeys(('payoutOther', 'payoutMixed'), '2026-12-29T00:00:00+00:00')}   # a tax gain in `oneoff` changes no ratio
+               'altmanYear': '2026-12-27T16:00:00+00:00', **dict.fromkeys(('payoutOther', 'payoutMixed', 'divRegular'), '2026-12-29T00:00:00+00:00')}   # a tax gain in `oneoff` changes no ratio
 
 
 PAYS_WITHIN = 400   # days: a yearly payer's last ex-dividend day, with some slack
@@ -167,6 +167,12 @@ def common_rate(cash_yield, yahoo_percent, preferred_equity):
         return None
     rate = yahoo_percent / 100
     return rate if cash_yield > 1.25 * rate and cash_yield - rate > 0.005 else None
+
+
+def special_part(rate, yahoo_percent):
+    """Yahoo's yield of the regular payments where the year's payments hold a special one (COST 30 dollars, WRB); else None."""
+    regular = (yahoo_percent or 0) / 100
+    return regular if num(rate) and rate - regular > 0.005 and rate > 1.4 * regular else None
 
 
 def returned(flows, periods):
@@ -242,12 +248,21 @@ def main():
         thin = num(invested) and 0 < invested < MIN_CAPITAL_SHARE * (invested + same['cash'])
         # P/E and P/B compare with figures of the listed shareholders only (listed_part.py).
         own = part['mcap'] if part else mcap
-        other = num(flows.get('dividends')) and flows['dividends'] < 0 and not pays_common(f, now_iso()[:10])
+        quarters = [f['quarterly'][q] for q in sorted(f['quarterly'], reverse=True)[:4]] if flows is t else []
+        # What a share paid in the last year over its price (prices.paid_per_share): the cash row also holds the preferred and
+        # outside holders' part, lacks quarters (GM, DIS), belongs to fewer shares after a merger (VMRK) and misses waived
+        # dividends (TFSL 1.5% against 8.6%).
+        per_share = ratio(p.get('dps'), p.get('close'))
+        paying = any(num(x.get('dividends')) and x['dividends'] < 0 for x in [flows, *quarters])
+        other = paying and (per_share == 0 if num(per_share) else num(flows.get('dividends')) and flows['dividends'] < 0 and not pays_common(f, now_iso()[:10]))
         common = {**flows, 'dividends': 0} if other else flows      # the common holders' part: what others got is not theirs
         paid = listed_part.payout_base(part, mcap, -(flows.get('dividends') or 0), info.get('dividendYield'))
-        rate = None if other else common_rate(ratio(-(flows.get('dividends') or 0), paid), info.get('dividendYield'), preferred.of(f, period) if num(paid) and preferred.of(f, period) > 0.01 * paid else 0)   # VCTR: 0.2 million
+        rate = None if other or num(per_share) else common_rate(ratio(-(flows.get('dividends') or 0), paid), info.get('dividendYield'), preferred.of(f, period) if num(paid) and preferred.of(f, period) > 0.01 * paid else 0)   # VCTR: 0.2 million
         if rate:
             common = {**flows, 'dividends': -rate * paid}
+        elif num(per_share) and per_share > 0 and num(paid):
+            common = {**flows, 'dividends': -per_share * paid}
+        special = special_part(per_share, info.get('dividendYield')) if num(paid) and not other else None
         # P/E on the profit of the business that stays (discontinued.py).
         sold = discontinued.of(f, None if flows is t else ps[0])
         stays = discontinued.continuing(flows.get('netIncome'), sold, bal,
@@ -283,13 +298,15 @@ def main():
                # Also the whole business's cash: over everyone who owns it (CHTR 12.5% to 10.1%).
                'fcfYield': r(ratio(fcf, mcap + outside if num(mcap) else None)) if not fin else None,
                'divYield': None if other else r(ratio(-common['dividends'] if num(common.get('dividends')) else None, paid)),
-               'shareholderYield': r(ratio(returned(common, [f['quarterly'][q] for q in sorted(f['quarterly'], reverse=True)[:4]] if flows is t else []), paid)),
+               'shareholderYield': r(ratio(returned(common, quarters), paid)),
                'revCagr3': cagr(f['annual'], 'revenue'), 'epsCagr3': None if share_basis.eps_twice(f).get('annual') or {ps[0], ps[min(3, len(ps) - 1)]} & set(against.get('annual', [])) else cagr(f['annual'], 'eps'),
                'mcap': r(whole, 0), 'ev': r(ev, 0)}
         if other:
             rec['payoutOther'] = True
         if rate:
             rec['payoutMixed'] = True
+        if special is not None:
+            rec['divRegular'] = r(special)
         changed = [c.get(period, []) for c in (f.get('sheetFixed') or {}).values()]   # balance_rows.py; said on the page
         if any('debt' in c for c in changed):
             rec['debtUnknown'] = True
@@ -408,7 +425,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@22', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@23', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')
