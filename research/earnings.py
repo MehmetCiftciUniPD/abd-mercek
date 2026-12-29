@@ -12,7 +12,6 @@ fundamentals.py (oldest records first, the committed file counts as fresh).
 """
 import argparse
 import json
-import math
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -20,11 +19,14 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 import yfinance as yf
+from scipy.stats import t as student
+from statsmodels.stats.multitest import multipletests
 
 from common import CLOSE, CACHE, clean, load, now_iso, save, envelope
 
 
 MIN_PRIOR = 200
+MIN_SIDE = 10      # events on each side of a month's comparison
 
 
 def nw_t(x, lags=1):
@@ -55,9 +57,11 @@ def causal_quintile(df):
     return pd.Series(out, index=df.index)
 
 
-def cohort_test(df, col, top, bottom, min_n=3):
+def cohort_test(df, col, top, bottom, min_n=MIN_SIDE):
     """Calendar-month cohorts: the monthly difference of the mean `col` between two groups, tested with a
-    Newey-West t over months (events in the same month are not independent)."""
+    Newey-West t over months (events in the same month are not independent), Student t with months - 1 degrees of freedom.
+    Months with fewer than `min_n` events on a side are left out: until earnings@3 three were enough, months outside the
+    reporting season with 3-7 events weighed as much as January, and a drift of 2.3 points (p 0.04) rested on them."""
     rows = []
     for m, g in df.groupby(df['d'].str[:7]):
         a, b = g.loc[top(g), col].dropna(), g.loc[bottom(g), col].dropna()
@@ -65,7 +69,7 @@ def cohort_test(df, col, top, bottom, min_n=3):
             rows.append(a.mean() - b.mean())
     t = nw_t(rows)
     return {'months': len(rows), 'diff': clean(float(np.mean(rows)), 4) if rows else None, 't': clean(t, 2),
-            'p': clean(math.erfc(abs(t) / math.sqrt(2)), 4) if t is not None else None}
+            'p': clean(2 * student.sf(abs(t), len(rows) - 1), 4) if t is not None else None}
 
 
 def age_days(iso):
@@ -109,6 +113,33 @@ def reactions(raw, px, spy):
                 rec[f'drift{n}'] = clean(rn - sn, 4)
         out.append(rec)
     return out[:8]
+
+
+def pool(out):
+    """Statistics over the events of all companies."""
+    ev = [e for r in out.values() for e in r['events'] if e.get('surprise') is not None and e.get('ab1') is not None]
+    pooled = None
+    if len(ev) >= 200:
+        df = pd.DataFrame(ev)
+        df['q'] = pd.qcut(df['surprise'].rank(method='first'), 5, labels=[1, 2, 3, 4, 5])
+        g = df.groupby('q', observed=True)
+        pooled = {'n': len(df), 'buckets': [{'q': int(q), 'surpriseMed': clean(x['surprise'].median(), 4), 'ab1': clean(x['ab1'].mean(), 4),
+                                             'drift5': clean(x['drift5'].mean(), 4) if 'drift5' in x else None,
+                                             'drift20': clean(x['drift20'].mean(), 4) if 'drift20' in x else None, 'n': len(x)} for q, x in g],
+                  'beat': clean((df['surprise'] > 0).mean(), 3),
+                  'ab1Beat': clean(df.loc[df['surprise'] > 0, 'ab1'].mean(), 4), 'ab1Miss': clean(df.loc[df['surprise'] < 0, 'ab1'].mean(), 4)}
+        # Inference. The quintiles above use full-sample breakpoints (descriptive only); the tests use
+        # quintiles from earlier events, and calendar-month cohorts with Newey-West t.
+        df['qc'] = causal_quintile(df)
+        pooled['tests'] = {
+            'drift20Q5Q1': cohort_test(df, 'drift20', lambda g: g['qc'] == 5, lambda g: g['qc'] == 1) if 'drift20' in df else None,
+            'drift20BeatMiss': cohort_test(df, 'drift20', lambda g: g['surprise'] > 0, lambda g: g['surprise'] < 0) if 'drift20' in df else None,
+            'ab1BeatMiss': cohort_test(df, 'ab1', lambda g: g['surprise'] > 0, lambda g: g['surprise'] < 0),
+            'method': f'Takvim ayı kohortları (her iki yanda en az {MIN_SIDE} bilanço olan aylar), Newey-West t (1 gecikme), Student t dağılımı; dilimler yalnızca önceki olayların kırılımlarıyla. q: iki kayma sınaması birlikte (Benjamini-Hochberg).'}
+        drift = [x for x in (pooled['tests']['drift20Q5Q1'], pooled['tests']['drift20BeatMiss']) if x and x['p'] is not None]
+        for x, q in zip(drift, multipletests([x['p'] for x in drift], method='fdr_bh')[1] if drift else []):
+            x['q'] = clean(q, 4)
+    return pooled
 
 
 def main():
@@ -166,28 +197,9 @@ def main():
         beats = [e for e in ev if e.get('surprise') is not None]
         rec['avgMove'] = clean(np.mean(moves), 4) if len(moves) >= 4 else None
         rec['beatRate'] = clean(np.mean([e['surprise'] > 0 for e in beats]), 2) if len(beats) >= 4 else None
-    # Pooled statistics across all events.
-    ev = [e for r in out.values() for e in r['events'] if e.get('surprise') is not None and e.get('ab1') is not None]
-    pooled = None
-    if len(ev) >= 200:
-        df = pd.DataFrame(ev)
-        df['q'] = pd.qcut(df['surprise'].rank(method='first'), 5, labels=[1, 2, 3, 4, 5])
-        g = df.groupby('q', observed=True)
-        pooled = {'n': len(df), 'buckets': [{'q': int(q), 'surpriseMed': clean(x['surprise'].median(), 4), 'ab1': clean(x['ab1'].mean(), 4),
-                                             'drift5': clean(x['drift5'].mean(), 4) if 'drift5' in x else None,
-                                             'drift20': clean(x['drift20'].mean(), 4) if 'drift20' in x else None, 'n': len(x)} for q, x in g],
-                  'beat': clean((df['surprise'] > 0).mean(), 3),
-                  'ab1Beat': clean(df.loc[df['surprise'] > 0, 'ab1'].mean(), 4), 'ab1Miss': clean(df.loc[df['surprise'] < 0, 'ab1'].mean(), 4)}
-        # Inference. The quintiles above use full-sample breakpoints (descriptive only); the tests use
-        # quintiles from earlier events, and calendar-month cohorts with Newey-West t.
-        df['qc'] = causal_quintile(df)
-        pooled['tests'] = {
-            'drift20Q5Q1': cohort_test(df, 'drift20', lambda g: g['qc'] == 5, lambda g: g['qc'] == 1) if 'drift20' in df else None,
-            'drift20BeatMiss': cohort_test(df, 'drift20', lambda g: g['surprise'] > 0, lambda g: g['surprise'] < 0) if 'drift20' in df else None,
-            'ab1BeatMiss': cohort_test(df, 'ab1', lambda g: g['surprise'] > 0, lambda g: g['surprise'] < 0),
-            'method': 'Takvim ayı kohortları, Newey-West t (1 gecikme); dilimler yalnızca önceki olayların kırılımlarıyla.'}
+    pooled = pool(out)
     save('earnings.json', {**envelope(as_of=now_iso()[:10], sources=['Yahoo Finance (yfinance) bilanço tarihleri, beklenti ve gerçekleşen EPS', 'Yahoo düzeltilmiş kapanışlar'],
-                                      coverage={'companies': len(out), 'gaps': len(gaps), 'events': (pooled or {}).get('n', 0)}, methodology='earnings@2',
+                                      coverage={'companies': len(out), 'gaps': len(gaps), 'events': (pooled or {}).get('n', 0)}, methodology='earnings@3',
                                       limitations=['Sürpriz Yahoo beklentisine göredir; tepki piyasaya (SPY) göre ayarlı, olay günü saat bilgisi yaklaşık.']),
                            'generated': now_iso(), 'source': 'Yahoo Finance (yfinance get_earnings_dates) ve düzeltilmiş kapanışlar',
                            'companies': dict(sorted(out.items())), 'pooled': pooled, 'gaps': gaps})

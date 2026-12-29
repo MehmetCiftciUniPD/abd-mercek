@@ -3,7 +3,8 @@
 Reads the daily closes cached by prices.py (.cache/close.pkl) and macro.json.
 Writes:
 - data/risk.json: per member one-day historical VaR and CVaR (95%, last 252
-  days), three-year maximum and current drawdown, Sortino ratio, correlation
+  days), three-year maximum and current drawdown, Sortino ratio (target 0, no
+  risk-free rate; `sortino`), correlation
   with SPY and a 63-day rolling beta sampled weekly over three years.
 - data/returns.json: three years of weekly simple returns for every member and
   SPY, for the portfolio lab (computed in the browser).
@@ -19,7 +20,7 @@ import pandas as pd
 
 from common import CLOSE, UNIVERSE, CACHE, clean, load, now_iso, save, envelope, weekly
 
-# Estrella-Mishkin / New York Fed: P(recession in 12 months) = N(a + b * spread)
+# Estrella-Mishkin / New York Fed: P(the economy is in recession twelve months ahead; neither "within" nor "starts") = N(a + b * spread)
 PROBIT_A, PROBIT_B = -0.5333, -0.6330
 
 
@@ -27,8 +28,16 @@ def ncdf(x):
     return 0.5 * (1 + math.erf(x / math.sqrt(2)))
 
 
+def sortino(r):
+    """Yearly mean return over the downside deviation: the root mean square of min(r, 0) over ALL days. Until risk@2 it was
+    taken over the falling days alone, which made every ratio about 30% smaller in size."""
+    r = r.dropna()
+    down = np.sqrt((np.minimum(r, 0) ** 2).mean() * 252)
+    return clean(r.mean() * 252 / down, 2) if (r < 0).sum() > 20 and down > 0 else None
+
+
 def tr(x, d=1):
-    return f'{x:.{d}f}'.replace('.', ',')
+    return f'{x:.{d}f}'.replace('.', ',').replace('-', '−')
 
 
 def years(series):
@@ -59,9 +68,8 @@ def main():
         q = r.quantile(0.05)
         px3 = y3[y].dropna()
         dd = px3 / px3.cummax() - 1
-        down = r[r < 0]
         rec = {'var95': clean(-q, 4), 'cvar95': clean(-r[r <= q].mean(), 4), 'mdd3': clean(dd.min(), 4), 'ddNow': clean(dd.iloc[-1], 4),
-               'sortino': clean(r.mean() * 252 / (np.sqrt((down ** 2).mean()) * np.sqrt(252)), 2) if len(down) > 20 else None,
+               'sortino': sortino(r),
                'corrSpy': clean(r.corr(spy_r.reindex(r.index)), 2)}
         both = pd.concat([daily[y], spy_r], axis=1, join='inner').dropna()
         both.columns = ['a', 'b']
@@ -70,7 +78,7 @@ def main():
         beta = weekly(beta[beta.index > last - pd.Timedelta(days=365 * 3)])[0].dropna()
         rec['betaRoll'] = {'d': [d.date().isoformat() for d in beta.index], 'v': [round(float(v), 2) for v in beta.values]}
         out[m['symbol']] = rec
-    save('risk.json', {**envelope(as_of=last.date(), sources=['Yahoo düzeltilmiş günlük kapanışlar'], coverage={'companies': len(out)}, methodology='risk@1',
+    save('risk.json', {**envelope(as_of=last.date(), sources=['Yahoo düzeltilmiş günlük kapanışlar'], coverage={'companies': len(out)}, methodology='risk@2',
                                   limitations=['Tarihsel simülasyon: geçmiş bir yıl tekrarlanır varsayımı; kuyruk olayları eksik temsil edilebilir.']),
                        'generated': now_iso(), 'asOf': last.date().isoformat(), 'method': 'Tarihsel simülasyon, son bir yılın (≈252 işlem günü) günlük getirileri; düşüş 3 yıl', 'companies': out})
 
@@ -119,7 +127,7 @@ def main():
         ('200 günlük ortalamasının üstündeki hisse oranı', now['breadth'] > 60, now['breadth'] < 40, f"%{tr(now['breadth'], 0)} (>60 olumlu, <40 olumsuz)"),
         ('VIX', now['vix'] < 20, now['vix'] > 28, f"{tr(now['vix'])}, son {years(vix)} yılın {tr(now['vixPct'], 0)}. yüzdeliği (<20 olumlu, >28 olumsuz)"),
         ('Yüksek getirili tahvil farkı', now['hyPct'] < 50, now['hyPct'] > 80, f"%{tr(now['hy'], 2)}, son {years(hy)} yılın {tr(now['hyPct'], 0)}. yüzdeliği (<50 olumlu, >80 olumsuz)"),
-        ('12 ay içinde resesyon olasılığı (getiri eğrisi)', now['recessionProb'] < 30, now['recessionProb'] > 50, f"%{tr(now['recessionProb'], 0)}; 10 yıl − 3 ay farkı {tr(now['spread'], 2)} puan (<30 olumlu, >50 olumsuz)"),
+        ('12 ay sonra resesyonda olma olasılığı (getiri eğrisi)', now['recessionProb'] < 30, now['recessionProb'] > 50, f"%{tr(now['recessionProb'], 0)}; 10 yıl − 3 ay farkı {tr(now['spread'], 2)} puan (<30 olumlu, >50 olumsuz)"),
         ('Sahm göstergesi', sahm is not None and sahm < 0.3, sahm is not None and sahm >= 0.5, f"{tr(sahm, 2)} (<0,3 olumlu, ≥0,5 resesyon sinyali)" if sahm is not None else 'veri yok'),
     ]
     signals = [{'name': n, 'signal': 1 if good else -1 if bad else 0, 'detail': d} for n, good, bad, d in rules]

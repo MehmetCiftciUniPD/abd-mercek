@@ -68,8 +68,24 @@ def test_earnings_causal_quintiles_and_cohort_test():
     df2 = df.copy(); df2.loc[n - 1, 'surprise'] = 99
     assert er.causal_quintile(df2).iloc[:n - 1].equals(q.iloc[:n - 1])
     df['qc'] = q
-    t = er.cohort_test(df, 'drift20', lambda g: g['qc'] == 5, lambda g: g['qc'] == 1)
+    t = er.cohort_test(df, 'drift20', lambda g: g['qc'] == 5, lambda g: g['qc'] == 1, min_n=3)
     assert t['diff'] > 0 and t['t'] > 3 and t['months'] >= 10
+    from scipy.stats import t as student
+    assert abs(t['p'] - 2 * student.sf(t['t'], t['months'] - 1)) < 2e-3          # not the normal curve: few months
+    assert er.cohort_test(df, 'drift20', lambda g: g['qc'] == 5, lambda g: g['qc'] == 1)['months'] == 0     # about six a side a month: left out
+
+
+def test_sortino_counts_every_day_and_macro_compares_with_the_month_before():
+    import pandas as pd
+    import risk, macro
+    r = pd.Series([0.01, -0.01] * 126)
+    assert risk.sortino(r + 0.001) == round(0.001 * 252 / (np.sqrt((0.009 ** 2) / 2) * np.sqrt(252)), 2)
+    m = pd.Series([3.7, 3.4, 3.9], index=pd.to_datetime(['2026-08-01', '2026-09-01', '2026-11-01']))      # no October
+    assert macro.before(m, m.index[-1]) == (None, 'M')
+    m = pd.Series([3.7, 3.4, 3.9], index=pd.to_datetime(['2026-01-01', '2026-02-01', '2026-03-01']))
+    assert macro.before(m, m.index[-1]) == (3.4, 'M')
+    q = pd.Series([2.0, 2.2, 4.3], index=pd.to_datetime(['2026-01-01', '2026-04-01', '2026-07-01']))
+    assert macro.before(q, q.index[-1]) == (2.2, 'Q')
 
 
 def test_check_departed_ignores_after_removal_and_cuts_spike():

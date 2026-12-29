@@ -57,6 +57,18 @@ def change(raw, months, percent):
     return out.dropna()
 
 
+def before(s, last):
+    """(previous observation period's value, its step). A monthly series compares with the calendar month before it, a
+    quarterly one with the quarter before it; empty when FRED has none (October 2026 inflation: its year-ago month was never
+    surveyed), never the one before that. Daily and weekly series compare with the last value a month earlier."""
+    gap = pd.Series(s.index).diff().dt.days.median()
+    if gap >= 27:
+        step = 3 if gap > 80 else 1
+        v = s.get(last - pd.DateOffset(months=step))
+        return clean(v, 3), 'Q' if step == 3 else 'M'
+    return at(s, last - pd.DateOffset(months=1)), None
+
+
 def main():
     start = dt.date.today() - dt.timedelta(days=365 * 11)
     out, gaps = {}, []
@@ -79,13 +91,14 @@ def main():
         h = s[s.index >= last - pd.Timedelta(days=365 * 10)]
         if span < 5:  # daily data: sample weekly for the chart
             h = weekly(h)[0].dropna()   # an unfinished week keeps its last observation's date
+        m1, step = before(s, last)
         out[sid] = {'label': label, 'unit': unit, 'group': group, 'transform': tr,
                     'date': last.date().isoformat(), 'value': clean(s.iloc[-1], 3),
-                    'm1': at(s, last - pd.Timedelta(days=30)), 'y1': at(s, last - pd.Timedelta(days=365)),
+                    'm1': m1, 'step': step, 'y1': at(s, last - pd.DateOffset(years=1)) if step is None else clean(s.get(last - pd.DateOffset(years=1)), 3),
                     'url': f'https://fred.stlouisfed.org/series/{sid}',
                     'h': {'d': [d.date().isoformat() for d in h.index], 'v': [clean(v, 3) for v in h.values]}}
     save('macro.json', {**envelope(as_of=max((v['date'] for v in out.values()), default=now_iso()[:10]), sources=['FRED (St. Louis Fed)'],
-                                   coverage={'series': len(out), 'gaps': len(gaps)}, methodology='macro@1', shared=True,
+                                   coverage={'series': len(out), 'gaps': len(gaps)}, methodology='macro@2', shared=True,
                                    limitations=['Revize edilmiş son değerler (vintage değil); seriler farklı sıklıkta ve gecikmeyle yayımlanır.']),
                         'source': 'FRED (St. Louis Fed) / pandas-datareader', 'retrieved': now_iso(), 'series': out, 'gaps': gaps})
     print(f'{len(out)} series, {len(gaps)} gaps')

@@ -359,6 +359,7 @@ html { touch-action: manipulation; }
 h1, h2, h3, h4 { text-wrap: balance; }
 .skip { position: fixed; left: 8px; top: -60px; z-index: 100; background: var(--surface); color: var(--ink); border: 2px solid var(--brand); padding: 8px 14px; }
 .skip:focus { top: 8px; }
+@media (max-width: 640px) { .mkt a { display: inline-flex; align-items: center; min-height: 40px; } .tape button { padding: 12px 16px; } }
 @media (pointer: coarse) { input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; } }
 #main:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -1133,7 +1134,7 @@ const PANELS = {
     put(el, 
       plainBox('Bu hisse neye benziyor?', [
         ['info', `Hareketlerinin %${fnum((x.r2 || 0) * 100, 0)} kadarı piyasa ve bilinen yatırım tarzlarıyla açıklanıyor; kalanı şirkete özgü.`], ...fl,
-        Math.abs(x.alphaT || 0) >= 2 ? [x.alpha > 0 ? 'good' : 'bad', `Bu etkenlerin ötesinde yıllık ${signTxt(x.alpha)} ekstra getiri sağlamış ve bu istatistiksel olarak anlamlı.`] : ['info', `Bu etkenlerin ötesindeki ekstra getirisi (alfa ${signTxt(x.alpha)}) şanstan ayırt edilemiyor.`]]),
+        Math.abs(x.alphaT || 0) >= 2 ? [x.alpha > 0 ? 'good' : 'bad', `Bu etkenlerin ötesinde yıllık ${signTxt(x.alpha)} ekstra getiri sağlamış (t ${fnum(x.alphaT, 1)}). Tek başına sınandığında anlamlı; ama yüzlerce hisse birlikte sınandığında yaklaşık 20'de biri şansla da böyle görünür, bu yüzden kanıt sayılmaz.`] : ['info', `Bu etkenlerin ötesindeki ekstra getirisi (alfa ${signTxt(x.alpha)}) şanstan ayırt edilemiyor.`]]),
       h('p', { class: 'note', text: `Fama-French 5 faktör + momentum, ${x.n} işlem günü (pencere ${FACTORS ? fdate(FACTORS.window.start) + ' – ' + fdate(FACTORS.window.end) : ''}). |t| < 2 olan katsayılar istatistiksel olarak anlamlı değildir.` }),
       h('div', { class: 'kf' }, h('div', null, h('span', { text: 'Yıllık alfa' }), h('b', { class: cls(x.alpha), text: fsign(x.alpha) + ' (t=' + fnum(x.alphaT, 1) + ')' })),
         h('div', null, h('span', { text: 'R²' }), h('b', { text: fnum(x.r2, 2) })), h('div', null, h('span', { text: 'Kalıntı oynaklık' }), h('b', { text: fpct(x.resVol, 0) }))),
@@ -1219,7 +1220,7 @@ async function renderMacro() {
       const pts = all.filter(p => p[0] >= from);   // one year: the line and its colour agree with the "1 yıl" figure
       return h('button', { class: 'mcard', type: 'button', 'data-id': id, onclick: () => { sel = id; drawDetail(); window.scrollTo({ top: el.offsetTop, behavior: 'smooth' }); } },
         h('div', { class: 'l', text: x.label }), h('div', { class: 'v', text: amount(x, x.value) }),
-        h('div', { class: 'c', text: `${fdate(x.date)} · 1 ay ${delta(x, x.m1)} · 1 yıl ${delta(x, x.y1)}` }), spark(pts));
+        h('div', { class: 'c', text: `${fdate(x.date)} · ${x.step === 'Q' ? 'önceki çeyreğe göre' : '1 ay'} ${isNum(x.m1) ? delta(x, x.m1) : `— (önceki ${x.step === 'Q' ? 'çeyreğin' : 'ayın'} verisi yok)`} · 1 yıl ${delta(x, x.y1)}` }), spark(pts));
     })))),
     h('p', { class: 'note' }, 'Kaynak: FRED, St. Louis Fed (pandas-datareader). Her kart FRED sayfasındaki seriye karşılık gelir; yıllık değişimler endeksin 12 aylık yüzde değişimidir. Alındı: ', fdate(MACRO.retrieved), '.'));
   drawRates(); drawDetail();
@@ -1636,7 +1637,7 @@ const GLOSS = {
   cvar95: ['CVaR %95', 'O en kötü %5\'lik günlerde ortalama ne kadar kaybedildiği.', 'VaR\'dan büyüktür; "kötü gün gelince ne kadar kötü?" sorusunun cevabı.'],
   mdd: ['En büyük düşüş', 'Bir zirveden sonraki en dibe kadar yaşanan en büyük kayıp.', '−%40 = bir noktada paranın %40\'ını kaybetmiş olurdunuz. Psikolojik dayanıklılığın ölçüsü.'],
   ddNow: ['Zirveden uzaklık', 'Fiyatın son 3 yılın en yüksek seviyesinin ne kadar altında olduğu.', '0 = zirvede.'],
-  sortino: ['Sortino oranı', 'Getirinin yalnızca aşağı yönlü dalgalanmaya oranı.', '1 üstü iyi; Sharpe\'tan farkı yukarı yönlü sıçramaları risk saymamasıdır.'],
+  sortino: ['Sortino oranı', 'Son bir yılın getirisinin yalnızca aşağı yönlü dalgalanmaya oranı (risksiz faiz düşülmez).', '1 üstü iyi; Sharpe\'tan farkı yukarı yönlü sıçramaları risk saymamasıdır.'],
   corr: ['Korelasyon', 'İki şeyin birlikte hareket etme derecesi, −1 ile +1 arası.', '+1 tamamen birlikte, 0 ilgisiz, −1 ters yönde. Düşük korelasyonlu hisseler portföy riskini azaltır.'],
   iv: ['Beklenen dalgalanma (örtük oynaklık, IV)', 'Opsiyon fiyatlarından çıkarılan, piyasanın önümüzdeki ay için beklediği yıllık dalgalanma.', '%30 → önümüzdeki bir ayda yaklaşık ±%9 hareket olağan sayılıyor (aylık ≈ yıllık ÷ 3,5).'],
   rv: ['Yaşanan dalgalanma', 'Son bir ayda hissenin fiilen yaşadığı dalgalanma (yıllık).', 'Beklenen dalgalanmayla karşılaştırmak için kullanılır.'],
@@ -1665,7 +1666,7 @@ const GLOSS = {
   mRp: ['Risk paritesi', 'Her hissenin portföy riskine eşit katkı yapacağı şekilde ağırlık verir.', 'Oynak hisselere az, sakin hisselere çok pay verir.'],
   frontier: ['Etkin sınır', 'Her risk seviyesinde elde edilebilecek en yüksek beklenen getiriyi gösteren eğri.', 'Eğrinin altındaki noktalar verimsizdir: aynı riskle daha fazla getiri mümkündür.'],
   expRet: ['Beklenen yıllık getiri', 'Geçmiş ortalama getirinin, sepet ortalamasına doğru yarı yarıya çekilmiş hali.', 'Gelecek tahmini değildir; yöntemleri karşılaştırmak içindir.'],
-  recession: ['Resesyon olasılığı', 'New York Fed\'in getiri eğrisi modeline göre önümüzdeki 12 ayda ABD\'de resesyon başlama olasılığı.', 'Kısa vadeli faiz uzun vadeliden yüksek olduğunda (ters eğri) olasılık yükselir. %30 üstü dikkat bölgesi.'],
+  recession: ['Resesyon olasılığı', 'New York Fed\'in getiri eğrisi modeline göre ABD ekonomisinin 12 ay sonra resesyonda olma olasılığı.', 'Kısa vadeli faiz uzun vadeliden yüksek olduğunda (ters eğri) olasılık yükselir. %30 üstü dikkat bölgesi.'],
   breadth: ['Piyasa genişliği', 'S&P 500 hisselerinin yüzde kaçının 200 günlük ortalamasının üstünde olduğu.', '%60 üstü yükseliş geniş tabana yayılmış; %40 altı zayıf piyasa.'],
   vix: ['VIX ("korku endeksi")', 'S&P 500 opsiyonlarından çıkan, önümüzdeki 30 gün için beklenen piyasa dalgalanması.', '15 altı sakin, 15-20 normal, 20-30 gergin, 30 üstü panik. Rejim panelinde 20 altı olumlu, 28 üstü olumsuz sayılır.'],
   hy: ['Yüksek getirili tahvil farkı', 'Riskli şirket tahvillerinin devlet tahvillerine göre ödediği ek faiz.', 'Açılırsa yatırımcılar iflas riskinden çekiniyor demektir.'],
@@ -1766,7 +1767,7 @@ function plainCompany(d) {
   if (isNum(sc.revCagr3)) { const g = sc.revCagr3, by = pctTxt(Math.abs(g));
     out.push(g >= 0.1 ? ['good', `Satışları son 3 yılda, yıllık ortalama ${by} büyüdü.`] : g < 0 ? ['bad', `Satışları son 3 yılda, yıllık ortalama ${by} küçüldü.`] : ['info', `Satışları son 3 yılda, yıllık ortalama ${by} büyüdü.`]); }
   if (isNum(sc.altmanZ) && sc.altmanZ < 1.81) out.push(['bad', `İflas riski göstergesi (Altman Z ${fnum(sc.altmanZ, 1)}) sıkıntı bölgesinde. Bilançoya dikkat.`]);
-  else if (isNum(sc.netDebtEbitda)) out.push(sc.netDebtEbitda < 0 ? ['good', 'Kasasındaki nakit borcundan fazla.'] : sc.netDebtEbitda > 4 ? ['bad', `Borç yükü yüksek: net borcunu faaliyet kârıyla ~${fnum(sc.netDebtEbitda, 1)} yılda ödeyebilir.`] : sc.netDebtEbitda < 1.5 ? ['good', 'Borcu düşük.'] : ['info', `Borcu makul (net borç faaliyet kârının ${fnum(sc.netDebtEbitda, 1)} katı).`]);
+  else if (isNum(sc.netDebtEbitda)) out.push(sc.netDebtEbitda < 0 ? ['good', 'Kasasındaki nakit borcundan fazla.'] : sc.netDebtEbitda > 4 ? ['bad', `Borç yükü yüksek: net borç, yıllık FAVÖK'ün ${fnum(sc.netDebtEbitda, 1)} katı.`] : sc.netDebtEbitda < 1.5 ? ['good', 'Borcu düşük.'] : ['info', `Borcu makul (net borç, yıllık FAVÖK'ün ${fnum(sc.netDebtEbitda, 1)} katı).`]);
   if (isNum(p.beta)) out.push(p.beta > 1.3 ? ['mid', `Piyasadan oynak: piyasa %1 hareket edince ortalama %${fnum(p.beta, 1)} hareket ediyor.`] : p.beta < 0.2 ? ['info', 'Piyasadan neredeyse bağımsız hareket ediyor: fiyatı S&P 500 ile birlikte inip çıkmıyor.'] : p.beta < 0.7 ? ['info', `Piyasadan sakin: piyasa %1 hareket edince ortalama %${fnum(p.beta, 1)} hareket ediyor.`] : null);
   if (isNum(k.ddNow) && k.ddNow < -0.25) out.push(['mid', `Fiyat son 3 yılın zirvesinin ${pctTxt(-k.ddNow)} altında.`]);
   if (isNum(sc.targetUpside) && info.numberOfAnalystOpinions) out.push(['info', `${info.numberOfAnalystOpinions} analistin ortalama hedefi bugünkü fiyatın ${sc.targetUpside >= 0 ? pctTxt(sc.targetUpside) + ' üstünde' : pctTxt(-sc.targetUpside) + ' altında'}.`]);
@@ -1783,6 +1784,7 @@ function plainCompany(d) {
 /* ---------- Lab: "Kısaca" per section ---------- */
 // "8'inde", "6'sında": the ending of a one-digit count.
 const LOC = { 1: 'inde', 2: 'sinde', 3: 'ünde', 4: 'ünde', 5: 'inde', 6: 'sında', 7: 'sinde', 8: 'inde', 9: 'unda' };
+const monthOf = d => new Date(d + 'T12:00:00').toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
 const PLAIN_LAB = {
   async backtest() {
     const B = await labGet('backtest.json'); if (!B) return null;
@@ -1790,7 +1792,7 @@ const PLAIN_LAB = {
     const best = st.reduce((a, b) => (end(b) > end(a) ? b : a)), calm = st.reduce((a, b) => (b.stats.mdd > a.stats.mdd ? b : a));
     const yrs = B.dates.length / 12;
     return plainBox('Kısaca', [
-      ['info', `${fdate(B.start)} tarihinde 100 dolar yatırsaydınız, endeks fonu (SPY) ile bugün ${fnum(end(spy), 0)} dolarınız olurdu (yaklaşık ${fnum(yrs, 1)} yıl).`],
+      ['info', `${monthOf(B.start)} başında 100 dolar yatırsaydınız, endeks fonu (SPY) ile ${monthOf(B.dates[B.dates.length - 1])} sonunda ${fnum(end(spy), 0)} dolarınız olurdu (yaklaşık ${fnum(yrs, 1)} yıl).`],
       [best.key === 'spy' ? 'info' : 'good', `En çok kazandıran: ${best.name}, ${fnum(end(best), 0)} dolar. Ama en kötü anında ${pctTxt(-best.stats.mdd)} değer kaybetti (SPY: ${pctTxt(-spy.stats.mdd)}).`],
       ['info', `En az düşen: ${calm.name} (en kötü an ${pctTxt(-calm.stats.mdd)}), karşılığında ${fnum(end(calm), 0)} dolara ulaştı. Daha az risk genelde daha az getiri demek.`],
       ...(() => { const t = st.filter(x => x.vsSpy); const sig = t.filter(x => isNum(x.vsSpy.q) && x.vsSpy.q <= 0.05);
@@ -1819,23 +1821,23 @@ const PLAIN_LAB = {
     const b5 = P.buckets[4], b1 = P.buckets[0];
     return plainBox('Kısaca', [
       ['info', `İncelenen ${fnum(P.n, 0)} bilançonun ${pctTxt(P.beat)}'ünde şirket analist kâr beklentisini aştı. Yani "beklentiyi aştı" haberi çoğu zaman sürpriz değildir.`],
-      ['mid', `Beklentiyi aşan hisse ertesi gün piyasaya göre ortalama ${signTxt(P.ab1Beat, 1)}, kaçıran ise ${signTxt(P.ab1Miss, 1)} hareket etti: piyasa kötü haberi iyi haberden yaklaşık ${fnum(Math.abs(P.ab1Miss / P.ab1Beat), 0)} kat sert cezalandırıyor.`],
+      ['mid', `Beklentiyi aşan hisse, bilançonun fiyatlandığı gün piyasaya göre ortalama ${signTxt(P.ab1Beat, 1)}, kaçıran ise ${signTxt(P.ab1Miss, 1)} hareket etti: piyasa kötü haberi iyi haberden yaklaşık ${fnum(Math.abs(P.ab1Miss / P.ab1Beat), 0)} kat sert cezalandırıyor.`],
       (() => { const T = P.tests?.drift20Q5Q1;
         if (!T || !isNum(T.t)) return ['info', `En iyi %20'lik sürprizlerden sonraki 20 günde hisseler, en kötü %20'ye göre piyasayı ${fnum((b5.drift20 - b1.drift20) * 100, 1)} puan daha fazla geçti (${signTxt(b5.drift20, 1)} ile ${signTxt(b1.drift20, 1)}); bu farkın anlamlılığı henüz sınanmadı.`];
-        return T.p < 0.05
+        return (T.q ?? T.p) <= 0.05 && T.diff > 0
           ? ['good', `Etki ilk günle bitmiyor: en iyi %20'lik sürprizlerden sonraki 20 günde hisseler, en kötü %20'ye göre piyasayı ortalama ${fnum(T.diff * 100, 1)} puan daha fazla geçti (aylık kohortların ortalaması, ${T.months} ay, t ${fnum(T.t, 1)}; dilimler yalnızca önceki olaylarla kuruldu). Buna "bilanço sonrası kayma" denir; örneklem kısa olduğu için temkinli okunmalı.`]
-          : ['mid', `En iyi ve en kötü %20'lik sürprizler arasındaki 20 günlük kayma farkı (${fnum(T.diff * 100, 1)} puan, ${T.months} ay, t ${fnum(T.t, 1)}) istatistiksel olarak anlamlı değil; ilk gün tepkisinden sonrası şans olabilir.`]; })(),
+          : ['mid', `En iyi ve en kötü %20'lik sürprizler arasındaki 20 günlük kayma farkı (${fnum(T.diff * 100, 1)} puan, ${T.months} ay, q ${fnum(T.q ?? T.p, 2)}) ${(T.q ?? T.p) <= 0.05 ? 'beklenenin tersi yönde: iyi sürprizler sonradan geride kalmış.' : 'istatistiksel olarak anlamlı değil; ilk gün tepkisinden sonrası şans olabilir.'} Puan, aylık farkların ortalamasıdır; grafikteki fark bütün bilançoların ortalamasından (${fnum((b5.drift20 - b1.drift20) * 100, 1)} puan) gelir.`]; })(),
     ], 'Tablo ve grafikteki "SPY\'a göre" değerler, piyasanın aynı günkü hareketini düşer; böylece yalnızca şirkete özgü tepki kalır.');
   },
   async regime() {
     const G = await labGet('regime.json'); if (!G) return null;
-    const pos = G.signals.filter(s => s.signal > 0).map(s => s.name.toLowerCase()), neg = G.signals.filter(s => s.signal < 0).map(s => s.name.toLowerCase());
+    const say = s => s.name + (/ortalamanın$/.test(s.name) ? (s.signal > 0 ? ' üstünde' : ' altında') : ''), pos = G.signals.filter(s => s.signal > 0).map(say), neg = G.signals.filter(s => s.signal < 0).map(say);
     const meaning = G.score >= 3 ? 'Göstergelerin çoğu olumlu; piyasa risk almaya istekli.' : G.score <= -2 ? 'Göstergelerin çoğu olumsuz; piyasa riskten kaçıyor.' : 'Göstergeler bölünmüş durumda; ne açık bir iyimserlik ne de panik var.';
     return plainBox('Kısaca', [
       ['info', `Bugünkü durum: "${G.label}". ${meaning}`],
       pos.length ? ['good', 'Olumlu taraf: ' + pos.join(', ') + '.'] : null,
       neg.length ? ['bad', 'Olumsuz taraf: ' + neg.join(', ') + '.'] : null,
-      ['info', `Getiri eğrisine göre önümüzdeki 12 ayda resesyon olasılığı %${fnum(G.now.recessionProb, 0)}. Bu oran %30'u geçince dikkat edilir.`],
+      ['info', `Getiri eğrisine göre ekonominin 12 ay sonra resesyonda olma olasılığı %${fnum(G.now.recessionProb, 0)}. Bu oran %30'u geçince dikkat edilir.`],
     ], 'Bu bir tahmin değil, bugünün fotoğrafıdır. Göstergeler her gün yenilenir.');
   },
   async pairs() {
@@ -1843,8 +1845,8 @@ const PLAIN_LAB = {
     const t = P.pairs[0];
     return plainBox('Kısaca', [
       ['info', 'Bu araç normalde birlikte hareket eden iki hisseyi (ör. aynı işi yapan iki sigortacı) bulur ve aralarındaki fiyat farkı olağandışı açıldığında gösterir.'],
-      ['mid', `Bugün en büyük sapma: ${t.a} / ${t.b}. ${t.a}, ${t.b}'ye göre ${t.z > 0 ? 'alışılmadık derecede pahalı' : 'alışılmadık derecede ucuz'} (z = ${t.z > 0 ? '+' : ''}${fnum(t.z, 1)}). Geçmişte böyle sapmaların yarısı ortalama ${fnum(t.halfLife, 0)} günde kapandı.`],
-      ['info', `${fnum(P.tested, 0)} eşbütünleşme testinden ${fnum(P.passing ?? 0, 0)} tanesi çoklu test düzeltmesinden (yanlış keşif oranı %5) geçti${P.passing ? '' : '; listedekiler yalnızca keşif amaçlıdır'}. Örneklem dışı son altı ayda ortalamaya dönmeye devam eden: ${fnum(P.outOfSample?.meanReverting ?? 0, 0)}. Bu liste bir fikir kaynağıdır, al-sat sinyali değildir.`],
+      ['mid', `Bugün en büyük sapma: ${t.a} / ${t.b}. ${t.a}, ${t.b} hissesine göre ${t.z > 0 ? 'alışılmadık derecede pahalı' : 'alışılmadık derecede ucuz'} (z = ${t.z > 0 ? '+' : ''}${fnum(t.z, 1)}). Geçmişte böyle sapmaların yarısı ortalama ${fnum(t.halfLife, 0)} günde kapandı.`],
+      ['info', `${fnum(P.tested, 0)} eşbütünleşme testinden ${P.passing ? fnum(P.passing, 0) + ' tanesi' : 'hiçbiri'} çoklu test düzeltmesinden (yanlış keşif oranı %5) ${P.passing ? 'geçti' : 'geçmedi; listedekiler yalnızca keşif amaçlıdır'}. Örneklem dışı son altı ayda ortalamaya dönmeye devam eden: ${fnum(P.outOfSample?.meanReverting ?? 0, 0)}. Bu liste bir fikir kaynağıdır, al-sat sinyali değildir.`],
     ]);
   },
 };
@@ -2005,7 +2007,7 @@ async function renderPortfolio(el) {
     h('thead', null, h('tr', null, h('th', { class: 'l' }, 'Hisse'), PF_METHODS.map(([k, t, c, sh]) => h('th', { style: 'cursor:pointer' + (k === pfMethod ? ';color:var(--ink)' : ''), title: t, onclick: () => { pfMethod = k; renderLab(); } }, h('i', { class: 'key', style: `background:var(${c})` }), ' ' + sh + (k === pfMethod ? ' ●' : ''))))),
     h('tbody', null,
       basket.map((s, i) => h('tr', null, h('td', { class: 'l' }, h('b', { class: 'sym', text: s })), PF_METHODS.map(([k]) => { const w = opt.methods[k][i]; return h('td', { class: 'num' }, h('span', { class: 'bar-in', style: `width:${Math.round(w * 60)}px;background:var(--brand);opacity:${k === pfMethod ? 1 : 0.35};margin-right:6px` }), fpct(w, 1)); }))),
-      [['Beklenen yıllık getiri*', k => fpct(methStats[k].r)], ['Yıllık oynaklık', k => fpct(methStats[k].vol)], ['Sharpe', k => fnum(methStats[k].sharpe, 2)], ['En büyük düşüş (geçmiş)', k => fpct(methStats[k].mdd)]]
+      [['Beklenen yıllık getiri*', k => fpct(methStats[k].r)], ['Yıllık oynaklık', k => fpct(methStats[k].vol)], ['Sharpe (beklenen getiriyle)*', k => fnum(methStats[k].sharpe, 2)], ['En büyük düşüş (geçmiş)', k => fpct(methStats[k].mdd)]]
         .map(([t, f]) => h('tr', { style: 'background:var(--raise)' }, h('td', { class: 'l' }, h('b', { text: t })), PF_METHODS.map(([k]) => h('td', { class: 'num', text: f(k) }))))))
   );
   const fbox = h('div', { class: 'chart' }), cbox = h('div'), hbox = h('div');
@@ -2028,7 +2030,7 @@ async function renderPortfolio(el) {
     h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('h3', null, `${PF_METHODS.find(m => m[0] === pfMethod)[1]}: geçmiş getiri (başlangıç = 100)`), hbox),
       h('div', { class: 'card' }, h('h3', null, 'Korelasyon'), cbox)),
-    h('p', { class: 'note', text: `${T} haftalık getiri (${fdate(R.dates[idx[0]])} – ${fdate(R.dates[idx[idx.length - 1]])}), ${N} hisse. Kovaryans Ledoit-Wolf ile %${fnum(shrink * 100, 0)} oranında daraltıldı. *Beklenen getiri, tarihsel ortalamanın yarısı ile sepet ortalamasının yarısıdır (tahmin hatasını azaltmak için); gelecek getiri tahmini değildir. Risksiz faiz %${fnum(rf * 100, 2)} (3 aylık hazine). Geçmiş getiri grafiği, ağırlıklar aynı dönemle bulunduğu için iyimserdir (örneklem içi). Yatırım tavsiyesi değildir.` }));
+    h('p', { class: 'note', text: `${T} haftalık getiri (${fdate(R.dates[idx[0]])} – ${fdate(R.dates[idx[idx.length - 1]])}), ${N} hisse. Kovaryans Ledoit-Wolf ile %${fnum(shrink * 100, 0)} oranında daraltıldı. *Beklenen getiri, tarihsel ortalamanın yarısı ile sepet ortalamasının yarısıdır (tahmin hatasını azaltmak için); gelecek getiri tahmini değildir. Risksiz faiz %${fnum(rf * 100, 2)} (3 aylık hazine). Sharpe da geçmişte gerçekleşen değil, bu beklenen getiriyle hesaplanan orandır. Geçmiş getiri ve en büyük düşüş, ağırlıkların her hafta yeniden eşitlendiğini varsayar; ağırlıklar aynı dönemle bulunduğu için iyimserdir (örneklem içi). Yatırım tavsiyesi değildir.` }));
   // frontier chart (scatter in SVG)
   const drawF = () => {
     if (!fbox.isConnected) { rerender.delete(drawF); return; }
@@ -2114,6 +2116,7 @@ async function renderBacktest(el) {
   const colors = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s7', '--s8'];
   const col = k => colors[B.strategies.findIndex(x => x.key === k)];
   const dates = B.dates.map(d => new Date(d + 'T12:00:00'));
+  const first = new Date(B.start.slice(0, 7) + '-01T12:00:00');      // the 100 dollars go in with the first month
   const eq = h('div'), dd = h('div');
   const st = B.strategies;
   const table = h('div', { class: 'ftable' }, h('table', null,
@@ -2128,7 +2131,7 @@ async function renderBacktest(el) {
       h('td', { class: 'l' }, x.vsSpy?.class ? h('span', { class: ['Robustness tested', 'Out-of-sample tested'].includes(x.vsSpy.class) ? 'tag good' : 'tag', text: PAIR_LABEL[x.vsSpy.class] || x.vsSpy.class }) : null))))));
   const f = st.find(x => x.key === btFocus) || st[0];
   put(el, 
-    h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', null, `Büyüme: 100 dolar (${fdate(B.start)} – ${fdate(B.dates[B.dates.length - 1])}, aylık)`)), eq),
+    h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', null, `Büyüme: 100 dolar (${monthOf(B.start)} – ${monthOf(B.dates[B.dates.length - 1])}, aylık)`)), eq),
     h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Stratejiler'), h('p', { class: 'note', text: 'Kutucukla grafiğe ekleyin, satıra tıklayarak ayrıntısını görün.' }), table,
       h('p', { class: 'note', text: '*SPY\'dan iyi ay: SPY\'dan farklı getiri verdiği aylar içinde SPY\'ı geçtiği ayların oranı (trend stratejisinin SPY\'da olduğu aylar sayılmaz).' }),
       h('p', { class: 'note', text: '***Maliyet sonrası aylık getirinin SPY\'dan farkının ortalaması; t Newey-West (3 gecikme), q stratejiler arasında Benjamini-Hochberg. Sınıf: kural dönemin ilk yarısında seçilir (kurallar arasında BH q ≤ 0,05) ve ikinci yarıda aynı yönde, seçilenler arasında yine q ≤ 0,05 ile doğrulanırsa örneklem dışı, yüksek maliyet senaryosunda da korunursa sağlamlık sınandı; ilk yarıda seçilmeyip yalnızca tüm dönemde anlamlıysa örneklem içi, değilse keşif.' }),
@@ -2142,7 +2145,7 @@ async function renderBacktest(el) {
         btCosts(B, f))),
     h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Bu sonuçları okurken'), h('ul', null, B.caveats.map(c => h('li', { text: c })))));
   const ser = st.filter(x => btShow.includes(x.key));
-  lineChart(eq, ser.map(x => ({ name: x.name, color: col(x.key), pts: dates.map((d, i) => [d, x.equity[i]]), width: x.key === 'spy' ? 2.5 : 2 })), { height: 300, fy: v => fnum(v, 0), ft: v => fnum(v, 1) + ' $' });
+  lineChart(eq, ser.map(x => ({ name: x.name, color: col(x.key), pts: [[first, 100], ...dates.map((d, i) => [d, x.equity[i]])], width: x.key === 'spy' ? 2.5 : 2 })), { height: 300, fy: v => fnum(v, 0), ft: v => fnum(v, 1) + ' $' });
   lineChart(dd, ser.map(x => ({ name: x.name, color: col(x.key), pts: dates.map((d, i) => [d, x.drawdown[i]]) })), { height: 200, fy: v => fpct(v, 0), ft: v => fpct(v, 1), zero: true });
 }
 
@@ -2192,7 +2195,7 @@ async function renderEarnings(el) {
   const steady = rows.filter(r => r.beatRate >= 0.875).sort((a, b) => (b.mcap || 0) - (a.mcap || 0)).slice(0, 12);
   put(el, 
     P ? h('div', { class: 'tiles', style: 'grid-template-columns:repeat(auto-fill,minmax(180px,1fr))' },
-      [['İncelenen bilanço', fnum(P.n, 0)], ['Beklentiyi aşan', fpct(P.beat, 0)], ['Aşınca ertesi gün (SPY\'a göre)', fsign(P.ab1Beat)], ['Kaçırınca ertesi gün (SPY\'a göre)', fsign(P.ab1Miss)]]
+      [['İncelenen bilanço', fnum(P.n, 0)], ['Beklentiyi aşan', fpct(P.beat, 0)], ['Aşınca tepki günü (SPY\'a göre)', fsign(P.ab1Beat)], ['Kaçırınca tepki günü (SPY\'a göre)', fsign(P.ab1Miss)]]
         .map(([k, v]) => h('div', { class: 'tile' }, h('div', { class: 'k', text: k }), h('div', { class: 'v', text: v })))) : null,
     P ? h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Sürpriz dilimine göre tepki ve kayma (SPY\'a göre)'), chart,
       h('p', { class: 'note', text: 'Tüm şirketlerin son sekiz çeyreği sürpriz büyüklüğüne göre beş eşit dilime ayrıldı (1: en kötü, 5: en iyi). Tepki: açıklamanın fiyatlandığı gün. Kayma: o günün kapanışından 20 işlem günü sonrasına kadar (PEAD). Getiriler SPY\'a göre farktır.' })) : h('div', { class: 'empty', text: 'Bilanço verisi yok.' }),
@@ -2223,7 +2226,7 @@ async function renderRegime(el) {
         h('span', { class: 'tag ' + tone, text: `Puan ${G.score > 0 ? '+' : ''}${G.score} / ±6` }),
         h('ul', { class: 'checks', style: 'margin-top:12px' }, G.signals.map(x => h('li', null, sig(x), ' ', h('b', { text: x.name }), h('div', { class: 'mut', style: 'font-size:12.5px;margin-left:4px', text: x.detail })))),
         h('p', { class: 'note', text: 'Kural tabanlı özet: her gösterge +1, 0 veya −1. +3 ve üstü risk iştahı, −2 ve altı riskten kaçış. Tahmin değil, durum tespiti.' })),
-      h('div', { class: 'card' }, h('h3', null, `12 ay içinde resesyon olasılığı: %${fnum(G.now.recessionProb, 0)}`), rc,
+      h('div', { class: 'card' }, h('h3', null, `12 ay sonra resesyonda olma olasılığı: %${fnum(G.now.recessionProb, 0)}`), rc,
         h('p', { class: 'note', text: `P = Φ(${String(G.probit.a).replace('.', ',')} ${String(G.probit.b).replace('.', ',').replace('-', '− ')} × (10 yıl − 3 ay faiz farkı)). ${G.probit.source}. Aylık ortalama fark; kesikli çizgi %30.` }))),
     h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('h3', null, `200 günlük ortalamasının üstündeki hisseler: %${fnum(G.now.breadth, 0)}`), br),
