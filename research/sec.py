@@ -2,7 +2,7 @@
 
 SEC's fair-access policy requires a User-Agent with a contact e-mail and at
 most 10 requests a second. The value is read only from the SEC_USER_AGENT
-environment variable (a GitHub repository variable in Actions) and never
+environment variable (a GitHub repository secret in Actions) and never
 written to the repository. Without it, SEC answers 403, so callers skip.
 """
 import json
@@ -23,7 +23,8 @@ def agent():
     return os.environ.get('SEC_USER_AGENT', '').strip()
 
 
-def get(url, binary=False):
+def get(url, binary=False, missing=(404,)):
+    """The text (or bytes) of a page; None for an answer in `missing`."""
     ua = agent()
     if not ua:
         raise RuntimeError('SEC_USER_AGENT tanımlı değil')
@@ -39,12 +40,16 @@ def get(url, binary=False):
                 data = r.read()
                 return data if binary else data.decode('utf-8', 'replace')
         except urllib.error.HTTPError as e:
-            if e.code == 404:
+            if e.code in missing:
                 return None
             if e.code in (403, 429, 503) and attempt < 3:
                 time.sleep(2 + 3 * attempt)
                 continue
             raise
+        except OSError:      # a dropped or timed-out connection
+            if attempt == 3:
+                raise
+            time.sleep(2 + 3 * attempt)
 
 
 def get_json(url):

@@ -165,6 +165,7 @@ jobs:
           python research/confidence.py || true
       - name: "SEC: içeriden alımlar (Form 4) ve büyük fonlar (13F)"
         continue-on-error: true
+        timeout-minutes: 45   # insiders.py stops by itself after 25; the rest is for the fund reports
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}   # a secret is masked in logs (preferred)
         run: |
@@ -172,8 +173,8 @@ jobs:
             echo "::warning::SEC_USER_AGENT tanımlı değil (depo secret ya da değişkeni); SEC verisi alınmadı."
             exit 0
           fi
-          if [ -f data/insiders.json ]; then days=5; else days=45; fi
-          python research/insiders.py --days $days
+          # Reads every filing day of the last 95 it has not read yet, newest first, for at most 25 minutes.
+          python research/insiders.py || echo "::warning::SEC Form 4 verisi alınamadı; önceki dosyayla devam."
           if [ "${{ needs.plan.outputs.saturday }}" = 'true' ] || [ ! -f data/institutions.json ]; then
             python research/institutions.py
           fi

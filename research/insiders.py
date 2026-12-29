@@ -9,16 +9,20 @@ under a Rule 10b5-1 trading plan (pre-scheduled) are marked.
 
 Writes data/insiders.json: transactions of the last --keep days and, per
 company, 90-day totals (buy and sell value, number of distinct buyers) and a
-"cluster buy" flag (at least two insiders buying in 30 days).
+"cluster buy" flag (at least two directors or officers buying in 30 days).
+`days` lists the filing days read in full and `from` the start of the unbroken stretch up to today: until 90 days are
+covered the page names that date instead of "90 days". Amended filings (4/A) are not read.
 Requires SEC_USER_AGENT (see sec.py); without it the previous file is kept.
 """
 import argparse
 import re
+import time
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
 from common import clean, load, now_iso, save
-from sec import agent, get, ticker_ciks
+from sec import agent, get, get_json, ticker_ciks
 
 ROLE = [('isDirector', 'Yönetim kurulu üyesi'), ('isOfficer', 'Yönetici'), ('isTenPercentOwner', '%10+ ortak')]
 
@@ -77,19 +81,39 @@ def parse_form4(doc):
             'who': '; '.join(names)[:120], 'role': ', '.join(sorted(roles))[:120], 'plan': plan, 'tx': out}
 
 
+INDEX = 'https://www.sec.gov/Archives/edgar/daily-index'
+LINE = re.compile(r'^4\s+\S.*?\s(\d{1,10})\s+[\d-]{8,10}\s+(edgar/\S+\.txt)\s*$')
+
+
+def index_files(d, _seen={}):
+    """Names of the daily index files of the quarter of d (index.json of the directory)."""
+    q = f'{d.year}/QTR{(d.month - 1) // 3 + 1}'
+    if q not in _seen:
+        js = get_json(f'{INDEX}/{q}/index.json')
+        _seen[q] = {x['name'] for x in ((js or {}).get('directory') or {}).get('item', [])}
+    return _seen[q]
+
+
 def day_index(d):
-    q = (d.month - 1) // 3 + 1
-    t = get(f'https://www.sec.gov/Archives/edgar/daily-index/{d.year}/QTR{q}/form.{d:%Y%m%d}.idx')
-    if not t:
-        return []
-    rows = []
-    for line in t.splitlines():
-        if not line.startswith('4 ') or line.startswith('4/A'):
+    """[(CIK, path)] of the day's Form 4 filings; None when SEC has no index for the day (a holiday, or not built yet).
+    The directory's own list decides: SEC answers a missing file with 403, the code of a refused client."""
+    name = f'form.{d:%Y%m%d}.idx'
+    if name not in index_files(d):
+        return None
+    t = get(f'{INDEX}/{d.year}/QTR{(d.month - 1) // 3 + 1}/{name}')
+    return None if t is None else [(m[1].zfill(10), m[2]) for m in map(LINE.match, t.splitlines()) if m]
+
+
+def same_trade_once(txs):
+    """A fund and the people behind it can report one trade in separate filings: same day, price, amount and holding
+    after it, all of them 10% owners. Everybody else's trades stay apart, however alike (two directors buying 1,000)."""
+    out, seen = [], {}
+    for t in txs:
+        k = (t['s'], t.get('d'), t['code'], t.get('shares'), t.get('price'), t.get('after'))
+        if '%10+' in (t.get('role') or '') and t.get('after') and seen.setdefault(k, t.get('acc')) != t.get('acc'):
             continue
-        parts = re.split(r'\s{2,}', line.strip())
-        if len(parts) >= 5 and parts[0] == '4':
-            rows.append((parts[2].zfill(10), parts[4]))
-    return rows
+        out.append(t)
+    return out
 
 
 def summarise(txs):
@@ -105,7 +129,8 @@ def summarise(txs):
         if t['code'] == 'P':
             b['buy'] += t.get('value') or 0
             b['buyers'].add(t['who'])
-            if (t['d'] or '') >= cut30:
+            # A cluster is managers buying together; funds that only hold more than 10% are not counted as managers.
+            if (t['d'] or '') >= cut30 and (t.get('role') or '') not in ('', '%10+ ortak'):
                 b['buyers30'].add(t['who'])
         elif not t.get('plan'):
             b['sell'] += t.get('value') or 0
@@ -113,60 +138,103 @@ def summarise(txs):
                 'n90': b['n'], 'last': b['last']} for s, b in by.items()}
 
 
+def covered_from(done, today, window):
+    """The first day from which every weekday up to the newest read one has been read (None before the first)."""
+    days = [d for k in range(window + 1) if (d := today - timedelta(days=k)).weekday() < 5]
+    read = [d for d in days if d.isoformat() in done]
+    if not read:
+        return None
+    start = None
+    for d in days[days.index(read[0]):]:
+        if d.isoformat() not in done:
+            break
+        start = d
+    return start.isoformat()
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--days', type=int, default=5, help='calendar days of indexes to scan')
+    ap.add_argument('--window', type=int, default=95, help='days that must be read: the 90-day totals and two days to file')
+    ap.add_argument('--minutes', type=float, default=25, help='stop after this long; the next run reads the older days')
     ap.add_argument('--keep', type=int, default=120)
     args = ap.parse_args()
-    prev = load('insiders.json') or {'tx': [], 'seen': []}
+    prev = load('insiders.json') or {}
     if not agent():
         print('SEC_USER_AGENT tanımlı değil; içeriden alımlar güncellenmedi.')
         return
-    ciks = ticker_ciks()
-    by_cik = {}
+    ciks, today, start = ticker_ciks(), date.today(), time.monotonic()
+    by_cik, alias = {}, {}
     for s, c in ciks.items():
-        by_cik.setdefault(c, s)
-    seen = prev.get('seen') or {}
-    if isinstance(seen, list):  # older format
-        seen = {a: date.today().isoformat() for a in seen}
-    txs = list(prev.get('tx', []))
-    todo, queued = [], set()
-    for k in range(args.days, -1, -1):
-        d = date.today() - timedelta(days=k)
-        if d.weekday() >= 5:
-            continue
-        for cik, path in day_index(d):
-            acc = path.rsplit('/', 1)[-1].replace('.txt', '')  # the same filing is listed under the issuer and each owner
-            if cik in by_cik and acc not in seen and acc not in queued:
-                todo.append((cik, path, acc, d.isoformat()))
-                queued.add(acc)
-    new = errors = 0
-    for cik, path, acc, day in todo:
+        if by_cik.setdefault(c, s) != s:
+            alias[s] = by_cik[c]   # another share class: one Form 4 for the company
+    seen, txs, done = dict(prev.get('seen') or {}), list(prev.get('tx', [])), set(prev.get('days', []))
+    known = set(done)   # and the newest days that are complete as far as SEC has them now
+    checked = new = errors = 0
+
+    def read(item):
+        cik, path, acc = item
         try:
             doc = get('https://www.sec.gov/Archives/' + path)
-            f = parse_form4(doc) if doc else None
-        except Exception as e:
-            errors += 1  # not marked as seen: retried on the next run
-            print('form 4', path, str(e)[:100])
+            return item, parse_form4(doc) if doc else None, None
+        except Exception as e:   # one filing that cannot be read never stops the others
+            return item, None, f'{type(e).__name__} {str(e)[:100]}'
+    # Newest day first, so an unfinished first run still covers the latest weeks without a gap.
+    for k in range(args.window + 1):
+        d = today - timedelta(days=k)
+        if d.weekday() >= 5 or d.isoformat() in done:
             continue
-        seen[acc] = day
-        if not f or f['issuerCik'] not in by_cik:
+        if time.monotonic() - start > args.minutes * 60:
+            print(f'{args.minutes:g} dakikalık süre doldu; daha eski günler sonraki çalışmada okunur.')
+            break
+        try:
+            rows = day_index(d)
+        except Exception as e:   # what has been read so far is kept
+            print('dizin okunamadı:', d, f'{type(e).__name__} {str(e)[:100]}')
+            break
+        if rows is None:
+            known.add(d.isoformat())
+            if k > 5:
+                done.add(d.isoformat())   # a holiday
             continue
-        sym = by_cik[f['issuerCik']]
-        url = f"https://www.sec.gov/Archives/edgar/data/{int(f['issuerCik'])}/{acc.replace('-', '')}/{acc}-index.htm"
-        for i, t in enumerate(f['tx']):
-            txs.append({'s': sym, 'who': f['who'], 'role': f['role'], 'plan': f['plan'], 'url': url, 'acc': acc, 'i': i, **t})
-            new += 1
-    cut = (date.today() - timedelta(days=args.keep)).isoformat()
-    uniq = {}
-    for t in txs:  # one row per (filing, transaction)
-        uniq[(t.get('acc'), t.get('i'), t['s'], t.get('d'), t.get('shares'))] = t
+        todo = {}   # the same filing is listed under the issuer and each owner
+        for cik, path in rows:
+            acc = path.rsplit('/', 1)[-1].replace('.txt', '')
+            if cik in by_cik and acc not in seen:
+                todo.setdefault(acc, (cik, path, acc))
+        failed = 0
+        with ThreadPoolExecutor(max_workers=6) as pool:   # sec.get spaces the requests of all threads
+            for (cik, path, acc), f, error in pool.map(read, todo.values()):
+                checked += 1
+                if error:
+                    failed += 1
+                    print('form 4', path, error)
+                    continue
+                seen[acc] = d.isoformat()
+                if not f or f['issuerCik'] not in by_cik:
+                    continue
+                url = f"https://www.sec.gov/Archives/edgar/data/{int(f['issuerCik'])}/{acc.replace('-', '')}/{acc}-index.htm"
+                for i, t in enumerate(f['tx']):
+                    txs.append({'s': by_cik[f['issuerCik']], 'who': f['who'], 'role': f['role'], 'plan': f['plan'], 'url': url, 'acc': acc, 'i': i, **t})
+                    new += 1
+        errors += failed
+        if not failed:
+            known.add(d.isoformat())
+        if not failed and k >= 2:   # the last two days are looked at again: their index can still grow
+            done.add(d.isoformat())
+    cut = (today - timedelta(days=args.keep)).isoformat()
+    uniq = {(t.get('acc'), t.get('i')): t for t in txs}
     txs = [t for t in uniq.values() if (t.get('d') or '') >= cut]
-    seen = {a: d for a, d in seen.items() if d >= cut}
     txs.sort(key=lambda t: (t.get('d') or '', t['s']), reverse=True)
+    txs = same_trade_once(txs)
+    seen = {a: d for a, d in seen.items() if d >= cut}
+    done = {d for d in done if d >= cut}
+    if not seen:
+        print('Hiç bildirim okunamadı; dosya yazılmadı.')
+        return
     save('insiders.json', {'generated': now_iso(), 'source': 'SEC EDGAR Form 4 (günlük dizinler)', 'keepDays': args.keep,
-                           'tx': txs, 'companies': summarise(txs), 'seen': seen})
-    print(f'{len(todo)} filings checked, {new} new open-market trades, {errors} errors, {len(txs)} kept')
+                           'from': covered_from(known, today, args.window),
+                           'tx': txs, 'companies': summarise(txs), 'alias': alias, 'days': sorted(done), 'seen': seen})
+    print(f'{checked} filings checked, {new} new open-market trades, {errors} errors, {len(txs)} kept')
 
 
 if __name__ == '__main__':

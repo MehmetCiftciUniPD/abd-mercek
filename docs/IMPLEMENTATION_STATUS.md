@@ -9,7 +9,7 @@ Master status: `bist-mercek/docs/IMPLEMENTATION_STATUS.md`.
 | Company file: TradingView's free Advanced Chart (drawing tools, indicators) (`site/static/tv.js`; since 2026-12-21 it loads when its box scrolls into view, see the Carbon row; removed on close or company change; blocked -> message and link out). Nothing from the widget enters the site's numbers | Tested (`tests/frontend/tv.test.cjs`, smoke with a stand-in embed script and a blocked case); dogrulayici passed; deployed 2026-12-20 | `site/static/tv.js` |
 | Health: not-run comparison is not ok | Tested with fixtures; verified on current data (`doğrulanmadı`) | `tests/test_health.py` |
 | Health: reporting-period freshness | Tested with fixtures; verified on current data | same |
-| SEC Form 4 / 13F | Blocked: `SEC_USER_AGENT` | health shows `yapılandırma gerekli` |
+| SEC Form 4 / 13F | Secret reported added 2026-12-29; not yet run on real data | Readers reworked and tested with fixtures only (`tests/test_sec.py`): filing days read newest first until 95 are covered (`from` names the reach), days without an index are holidays by the directory list, fund positions matched by CUSIP, splits of the quarter are not purchases, funds without a current report are left out |
 | Test CI | Implemented; runs on push | `.github/workflows/tests.yml` |
 | Pairs: MacKinnon p, BH q over 717 tests (0 pass), out-of-sample re-test, rolling z history | Deployed and verified 2026-11-30 | rollback 20261130-142716 |
 | Backtest: missing next-month return not counted as 0% (0 cases today) | Deployed | same |

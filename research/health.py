@@ -173,6 +173,14 @@ def step_freshness(docs, run_start, now, weekly=None):
     return status, '; '.join(parts) or f'{len(docs)} adım çıktısı bu çalışmada yeniden yazıldı'
 
 
+def sec_status(doc, limit):
+    """The SEC step may fail without stopping the run; a file that is no longer rewritten is a warning."""
+    if not doc:
+        return CONFIG_REQUIRED
+    age = age_days(doc.get('generated'))
+    return 'ok' if age is not None and age <= limit else 'uyarı'
+
+
 def age_days(iso):
     if not iso:
         return None
@@ -288,10 +296,10 @@ def main():
         check('Nasdaq kapsamı', len(nqp) >= 0.9 * n and len(nqf) >= 0.8 * n, f'{n} şirket; {len(nqp)} fiyatlı, {len(nqf)} mali tablolu', warn_only=True)
     ins, inst = load('insiders.json'), load('institutions.json')
     need = 'SEC_USER_AGENT depo değişkeni tanımlı değil ya da SEC yanıt vermedi; veri yok'
-    check('SEC içeriden alımlar', bool(ins), f"{len(ins['tx'])} işlem, son tarama {ins['generated'][:10]}" if ins else need,
-          warn_only=True, status=None if ins else CONFIG_REQUIRED)
+    check('SEC içeriden alımlar', bool(ins), f"{len(ins['tx'])} işlem, son tarama {ins['generated'][:10]}, {ins.get('from') or '–'} tarihinden beri kesintisiz" if ins else need,
+          warn_only=True, status=sec_status(ins, MAX_STEP_AGE))
     check('SEC 13F', bool(inst), f"{len(inst['funds'])} fon, son dönem {inst['funds'][0]['period'] if inst['funds'] else '–'}" if inst else need,
-          warn_only=True, status=None if inst else CONFIG_REQUIRED)
+          warn_only=True, status=sec_status(inst, MAX_WEEKLY_AGE))
     bt = load('backtest.json') or {}
     check('Backtest', len(bt.get('strategies', [])) >= 7, f"{len(bt.get('strategies', []))} strateji, son ay {(bt.get('dates') or ['–'])[-1]}", warn_only=True)
     rg = load('regime.json') or {}

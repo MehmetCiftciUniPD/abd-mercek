@@ -1,0 +1,232 @@
+"""SEC readers (sec.py, insiders.py, institutions.py) with made-up filings; no request is sent."""
+import io
+import json
+import urllib.error
+import zipfile
+from datetime import date, timedelta
+
+import pytest
+
+import health
+import insiders
+import institutions
+import sec
+
+FORM4 = """<SEC-DOCUMENT><XML>
+<?xml version="1.0"?>
+<ownershipDocument><issuer><issuerCik>0000000101</issuerCik><issuerTradingSymbol>AAA</issuerTradingSymbol></issuer>
+<reportingOwner><reportingOwnerId><rptOwnerName>{who}</rptOwnerName></reportingOwnerId>
+<reportingOwnerRelationship><isDirector>1</isDirector><isOfficer>0</isOfficer></reportingOwnerRelationship></reportingOwner>
+<aff10b5One>{plan}</aff10b5One><nonDerivativeTable>
+<nonDerivativeTransaction><transactionDate><value>{day}</value></transactionDate>
+<transactionCoding><transactionCode>P</transactionCode></transactionCoding>
+<transactionAmounts><transactionShares><value>100</value></transactionShares>
+<transactionPricePerShare><value>20.5</value></transactionPricePerShare></transactionAmounts>
+<postTransactionAmounts><sharesOwnedFollowingTransaction><value>500</value></sharesOwnedFollowingTransaction></postTransactionAmounts>
+</nonDerivativeTransaction>
+<nonDerivativeTransaction><transactionDate><value>{day}</value></transactionDate>
+<transactionCoding><transactionCode>A</transactionCode></transactionCoding>
+<transactionAmounts><transactionShares><value>999</value></transactionShares></transactionAmounts></nonDerivativeTransaction>
+</nonDerivativeTable></ownershipDocument>
+</XML></SEC-DOCUMENT>"""
+
+
+def row(form, name, cik, day, acc):
+    return f'{form:<17}{name:<62}{cik:<12}{day:%Y%m%d}    edgar/data/{cik}/{acc}.txt'
+
+
+class Site:
+    """SEC with one filing on every weekday; `closed` days have no index file, `down` days refuse it."""
+    def __init__(self, closed=(), down=()):
+        self.closed, self.down, self.asked = set(closed), set(down), []
+
+    def get(self, url, binary=False, missing=(404,)):
+        self.asked.append(url)
+        if url.endswith('.idx'):
+            d = date.fromisoformat(url[-12:-4])
+            if d in self.down:
+                raise urllib.error.HTTPError(url, 503, 'busy', {}, None)
+            acc = f'0000000101-26-{d:%m%d}00'
+            return '\n'.join(['Form Type   Company Name', '-' * 80, row('4', 'AAA  HOLDINGS INC', 101, d, acc), row('4', 'DOE JANE', 555, d, acc),
+                              row('4/A', 'AAA  HOLDINGS INC', 101, d, acc + '9'), row('424B2', 'BANK', 101, d, acc + '8'), row('4', 'OTHER CO', 999, d, acc + '7')])
+        return FORM4.format(who='DOE JANE', plan=0, day=self.day(url))
+
+    @staticmethod
+    def day(url):
+        mmdd = url.rsplit('-', 1)[-1][:4]
+        t = date.today()
+        d = date(t.year, int(mmdd[:2]), int(mmdd[2:]))
+        return (d if d <= t else date(t.year - 1, d.month, d.day)).isoformat()
+
+    def index_files(self, d):
+        return {f'form.{date.today() - timedelta(days=k):%Y%m%d}.idx' for k in range(130)
+                if date.today() - timedelta(days=k) not in self.closed}
+
+
+@pytest.fixture
+def run(monkeypatch):
+    store = {}
+
+    def go(site, argv=()):
+        monkeypatch.setattr(insiders, 'get', site.get)
+        monkeypatch.setattr(insiders, 'index_files', site.index_files)
+        monkeypatch.setattr(insiders, 'agent', lambda: 'test-client')
+        monkeypatch.setattr(insiders, 'ticker_ciks', lambda: {'AAA': '0000000101', 'AAA.B': '0000000101'})
+        monkeypatch.setattr(insiders, 'load', lambda name, *a, **k: json.loads(json.dumps(store[name])) if name in store else None)
+        monkeypatch.setattr(insiders, 'save', lambda name, doc: store.__setitem__(name, doc))
+        monkeypatch.setattr('sys.argv', ['insiders.py', *argv])
+        insiders.main()
+        return store.get('insiders.json')
+    return go
+
+
+def weekdays(first, last):
+    """Weekdays from `first` to `last` days ago, newest first."""
+    return [d for k in range(first, last + 1) if (d := date.today() - timedelta(days=k)).weekday() < 5]
+
+
+def test_first_run_reads_every_filing_day_once_and_the_next_only_the_new_ones(run):
+    holiday = weekdays(20, 26)[0]
+    site = Site(closed=[date.today(), holiday])
+    out = run(site)
+    days = [d for d in weekdays(0, 95) if d not in site.closed]
+    assert len(out['tx']) == len(days)          # one trade a day; the grant (A), the amendment and the other company are left out
+    assert out['from'] == weekdays(0, 95)[-1].isoformat()      # neither the holiday nor today's missing index is a gap
+    assert out['alias'] == {'AAA.B': 'AAA'}
+    t = out['tx'][0]
+    assert (t['s'], t['code'], t['value'], t['chg'], t['role']) == ('AAA', 'P', 2050, 0.25, 'Yönetim kurulu üyesi')
+    again = Site(closed=site.closed)
+    out2 = run(again)
+    assert len(out2['tx']) == len(days)
+    assert not [u for u in again.asked if not u.endswith('.idx')]      # no filing is downloaded twice
+    assert len(again.asked) <= 3
+
+
+def test_an_unfinished_run_says_how_far_back_it_reaches_and_the_next_goes_on(run):
+    bad = weekdays(30, 36)[0]
+    out = run(Site(down=[bad]))
+    assert out['from'] == min(d for d in weekdays(0, 95) if d > bad).isoformat()
+    assert run(Site())['from'] == weekdays(0, 95)[-1].isoformat()
+
+
+def test_nothing_read_writes_no_file(run):
+    assert run(Site(down=weekdays(0, 95))) is None
+
+
+def test_the_index_line_with_double_spaces_in_the_name():
+    d = date(2026, 12, 28)
+    assert insiders.LINE.match(row('4', 'AAA  HOLDINGS INC', 101, d, '0000000101-26-000001')).groups() == ('101', 'edgar/data/101/0000000101-26-000001.txt')
+    assert not insiders.LINE.match(row('4/A', 'AAA', 101, d, 'x'))
+    assert not insiders.LINE.match(row('40-F', 'AAA', 101, d, 'x'))
+
+
+def trade(who, role, acc, **more):
+    return {'s': 'AAA', 'd': date.today().isoformat(), 'code': 'P', 'shares': 1000, 'price': 10.0, 'value': 10000, 'after': 5000,
+            'who': who, 'role': role, 'acc': acc, 'plan': False, **more}
+
+
+def test_one_trade_reported_by_a_fund_and_its_owner_counts_once_but_alike_directors_stay():
+    funds = [trade('FUND LP', '%10+ ortak', 'a'), trade('DOE JOHN', '%10+ ortak', 'b')]
+    board = [trade('ONE', 'Yönetim kurulu üyesi', 'c'), trade('TWO', 'Yönetim kurulu üyesi', 'd')]
+    assert len(insiders.same_trade_once(funds + board)) == 3
+
+
+def test_a_cluster_is_managers_not_large_holders():
+    owners = [trade('FUND A', '%10+ ortak', 'a'), trade('FUND B', '%10+ ortak', 'b', shares=5)]
+    assert insiders.summarise(owners)['AAA']['cluster'] is False
+    assert insiders.summarise(owners)['AAA']['buyers90'] == 2
+    board = [trade('ONE', 'Yönetim kurulu üyesi', 'c'), trade('TWO', 'Yönetici', 'd')]
+    assert insiders.summarise(board)['AAA']['cluster'] is True
+
+
+def test_a_refused_request_is_an_error_and_a_listed_missing_code_is_not(monkeypatch):
+    def refuse(req, timeout):
+        raise urllib.error.HTTPError(req.full_url, 403, 'Forbidden', {}, None)
+    monkeypatch.setenv('SEC_USER_AGENT', 'test-client')
+    monkeypatch.setattr(sec.urllib.request, 'urlopen', refuse)
+    monkeypatch.setattr(sec.time, 'sleep', lambda s: None)
+    with pytest.raises(urllib.error.HTTPError):
+        sec.get('https://sec.test/x')
+    assert sec.get('https://sec.test/x', missing=(403, 404)) is None
+
+
+# ---------- 13F ----------
+
+MEMBERS = {'sp500': [{'symbol': 'AAPL', 'name': 'Apple Inc.'}, {'symbol': 'BRK.B', 'name': 'Berkshire Hathaway'}, {'symbol': 'TGT', 'name': 'Target Corporation'},
+                     {'symbol': 'GOOGL', 'name': 'Alphabet Inc. (Class A)'}, {'symbol': 'GOOG', 'name': 'Alphabet Inc. (Class C)'}], 'nasdaq': []}
+
+
+@pytest.fixture
+def matcher(monkeypatch):
+    monkeypatch.setattr(institutions, 'load', lambda name, universe='sp500': {'members': MEMBERS[universe]})
+    return institutions.Matcher({'037833100': 'AAPL', '084670702': 'BRKB', '02079K107': 'GOOG', '03784Y200': 'APLE'})
+
+
+def test_positions_match_by_cusip_or_a_full_name_that_only_one_company_has(matcher):
+    assert matcher.get('037833100', 'APPLE INC') == 'AAPL'
+    assert matcher.get('084670702', 'BERKSHIRE HATHAWAY INC DEL') == 'BRK.B'
+    assert matcher.get('02079K107', 'ALPHABET INC') == 'GOOG'
+    assert matcher.get('03784Y200', 'APPLE HOSPITALITY REIT INC') is None     # known, and not a tracked company
+    assert matcher.get('000000000', 'TARGET HOSPITALITY CORP') is None
+    assert matcher.get('000000000', 'TARGET CORP') == 'TGT'
+    assert matcher.get('000000000', 'ALPHABET INC') is None                   # two classes: the name does not say which
+
+
+def pos(shares, value, s='AAA'):
+    return {'name': s or 'NO TICKER', 's': s, 'shares': shares, 'value': value}
+
+
+def test_a_split_is_not_a_purchase():
+    cur, old = {'AAA': pos(200, 200)}, {'AAA': pos(100, 200)}
+    f = institutions.split_between([['2026-09-03', 2.0], ['2026-11-01', 3.0]], '2026-06-30', '2026-09-30')
+    assert f == 2.0
+    assert institutions.compare(cur, old, 200, 200, lambda k: f) == []
+    assert institutions.compare(cur, old, 200, 200)[0]['chg'] == 1.0
+    bare = ({'X': pos(200, 210, None)}, {'X': pos(100, 200, None)})           # no ticker, no split record
+    assert institutions.compare(*bare, 210, 200) == []
+    assert institutions.compare({'X': pos(200, 400, None)}, {'X': pos(100, 200, None)}, 400, 200)[0]['kind'] == 'artırdı'
+
+
+def test_the_ticker_list_comes_from_the_newest_files(monkeypatch):
+    def packed(*rows):
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, 'w') as z:
+            z.writestr('cnsfails.txt', '\n'.join(['SETTLEMENT DATE|CUSIP|SYMBOL|QUANTITY (FAILS)|DESCRIPTION|PRICE', *rows, 'Trailer record count 1']))
+        return b.getvalue()
+    pages = {institutions.FAILS[1]: '<a href="/files/cnsfails202611a.zip">x</a> <a href="/files/cnsfails202611b_0.zip">y</a>',
+             'https://www.sec.gov/files/cnsfails202611a.zip': packed('20261102|037833100|OLD|5|APPLE INC|250'),
+             'https://www.sec.gov/files/cnsfails202611b_0.zip': packed('20261117|037833100|AAPL|5|APPLE INC|250')}
+    monkeypatch.setattr(institutions, 'get', lambda url, binary=False, missing=(404,): pages.get(url))
+    assert institutions.cusip_symbols() == {'037833100': 'AAPL'}
+
+
+def test_one_report_per_quarter_and_no_fund_without_a_current_one(monkeypatch, matcher):
+    q = institutions.quarters({'form': ['13F-HR', '13F-NT', '13F-HR', '13F-HR'], 'reportDate': ['2026-09-30', '2026-09-30', '2026-06-30', '2026-06-30'],
+                               'accessionNumber': ['c', 'n', 'b', 'a'], 'filingDate': ['2026-11-16', '2026-11-16', '2026-08-14', '2026-08-01']})
+    assert [x[:2] for x in q] == [('2026-09-30', 'c'), ('2026-06-30', 'b')]
+    subs = {'1': ('NOW FUND', ['2026-09-30', '2026-06-30']), '2': ('OLD FUND', ['2026-03-31', '2025-12-31']), '3': ('GAP FUND', ['2026-09-30', '2026-03-31'])}
+
+    def submissions(url):
+        name, periods = subs[url.split('CIK')[1].split('.')[0]]
+        return {'name': name, 'filings': {'recent': {'form': ['13F-HR'] * 2, 'reportDate': periods, 'accessionNumber': periods, 'filingDate': periods}}}
+    saved = {}
+    monkeypatch.setattr(institutions, 'FUNDS', [('Now', '1', 'NOW'), ('Old', '2', 'OLD'), ('Gap', '3', 'GAP'), ('Broken', '9', 'X')])
+    monkeypatch.setattr(institutions, 'agent', lambda: 'test-client')
+    monkeypatch.setattr(institutions, 'cusip_symbols', lambda: {'037833100': 'AAPL'})
+    monkeypatch.setattr(institutions, 'get_json', submissions)
+    monkeypatch.setattr(institutions, 'holdings', lambda cik, acc: {'037833100': {'name': 'APPLE INC', 'shares': 200 if acc == '2026-09-30' else 100, 'value': 10}})
+    monkeypatch.setattr(institutions, 'load', lambda name, universe='sp500': {'members': MEMBERS[universe]} if name == 'universe.json' else None)
+    monkeypatch.setattr(institutions, 'save', lambda name, doc: saved.update(doc))
+    institutions.main()                                                         # the broken fund does not stop the others
+    now, gap = saved['funds']
+    assert now['label'] == 'Now' and now['changes'][0]['kind'] == 'artırdı'
+    assert gap['prevPeriod'] is None and gap['changes'] == []                   # a quarter is missing between its reports
+    assert saved['notCurrent'] == [{'label': 'Old', 'period': '2026-03-31'}]
+    assert saved['flows'] == {'AAPL': {'buy': ['Now'], 'sell': []}}
+
+
+def test_health_warns_when_the_sec_files_are_no_longer_rewritten():
+    from common import now_iso
+    assert health.sec_status(None, 5) == health.CONFIG_REQUIRED
+    assert health.sec_status({'generated': now_iso()}, 5) == 'ok'
+    assert health.sec_status({'generated': '2026-01-01T00:00:00+00:00'}, 5) == 'uyarı'

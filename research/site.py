@@ -71,7 +71,8 @@ def build(u, extras, ai, opts, ins=None, inst=None):
         row['rec'] = info.get('recommendationKey')
         row['ne'] = (f.get('nextEarnings') or [None])[0]
         row['ai'] = s in ai
-        isum = ((ins or {}).get('companies') or {}).get(s) or {}
+        filer = ((ins or {}).get('alias') or {}).get(s, s)   # GOOG: the company's Form 4 filings stand under one class
+        isum = ((ins or {}).get('companies') or {}).get(filer) or {}
         if isum:
             row.update({'ib90': isum.get('buy90'), 'is90': isum.get('sell90'), 'icl': isum.get('cluster') or None})
         fl = ((inst or {}).get('flows') or {}).get(s)
@@ -89,7 +90,7 @@ def build(u, extras, ai, opts, ins=None, inst=None):
                   'price': p, 'weekly': hist['companies'].get(s), 'score': {**c, 'mcap': row['mcap']} if c and c.get('mcap') is None and row.get('mcap') else c, 'factors': x,
                   'news': (extras.get('news') or {}).get(s), 'trends': (extras.get('trends') or {}).get(s),
                   'analysis': {**ai[s], 'olderBasis': True} if s in ai and older_basis(c, ai[s]['generatedAt']) else ai.get(s), 'risk': risk.get(s), 'options': opts.get(s), 'earnings': ea.get('events'),
-                  'insiders': [t for t in (ins or {}).get('tx', []) if t['s'] == s][:40] or None, 'insiderSum': isum or None,
+                  'insiders': [t for t in (ins or {}).get('tx', []) if t['s'] == filer][:40] or None, 'insiderSum': isum or None, 'insidersFrom': (ins or {}).get('from'),
                   'funds': fl, 'confidence': conf.get(s)}
         write(OUT / 'co' / f'{s}.json', detail)
     meta = {'asOf': prices.get('asOf'), 'priceSource': prices.get('source'), 'pricesRetrieved': prices.get('retrieved'),
@@ -120,6 +121,7 @@ def main():
             write(OUT / 'lab' / 'returns-nasdaq.json', r)
     # The Lab files this build writes (below), so the page does not request one that is absent (insiders.json and
     # institutions.json need SEC_USER_AGENT; a 404 is a console error on every Lab visit).
+    meta['insidersFrom'] = (ins or {}).get('from')
     meta['lab'] = sorted([n for n in ('returns.json', 'backtest.json', 'regime.json', 'pairs.json') if load(n)]
                          + (['returns-nasdaq.json'] if nq and load('returns.json', universe='nasdaq') else [])
                          + (['insiders.json'] if ins else []) + (['institutions.json'] if inst else [])
@@ -140,7 +142,7 @@ def main():
         pairs = load('pairs.json')
         write(OUT / 'lab' / 'pairs.json', {**pairs, 'pairs': [{**p, 'industryTr': turkish(p.get('industry'))} for p in pairs['pairs']]})
     if ins:
-        write(OUT / 'lab' / 'insiders.json', {k: ins[k] for k in ('generated', 'source', 'keepDays', 'tx', 'companies')})
+        write(OUT / 'lab' / 'insiders.json', {k: ins[k] for k in ('generated', 'source', 'keepDays', 'tx', 'companies')} | {'from': ins.get('from')})
     if inst:
         write(OUT / 'lab' / 'institutions.json', inst)
     e = load('earnings.json')
