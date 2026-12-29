@@ -64,6 +64,9 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   Yahoo'nun iki dolu rakamı çelişiyorsa kendi satırı kalır.
 - Atlanan çeyrek: Yahoo ~50 şirkette (AMZN, BAC, BA) aradaki bir çeyreği vermiyor. `missing_quarter.py` onu Yahoo'nun son 12 ay tablosundan diğer üç çeyreği çıkararak bulur;
   yalnızca nakit değişimi komşu çeyreklerin nakdiyle, net kâr da nakit akışının ilk satırıyla tutarsa (`derivedQuarter`, sayfada ◊; sürüm deposuna yazılmaz).
+- Yıl sonu çeyreği: `year_quarter.py` yılın tamamını gösteren çeyreği (SNA, NTRS), bölünen şirketin karışık dört çeyreğini (HON, DD, APTV) ve giderleri çeyrekte başka sınıflanan şirketi (HLIT, VCTR) bulur
+  (`yearQuarter`, sayfada ◆); etkilenen satırdan son 12 ay oranı kurulmaz, hasılat Yahoo'nun kendi piyasa değeri ÷ F/S oranından okunur. Rakamlar tabloda Yahoo'nundur.
+- Birleşmede eski hisse sayısı: bilanço tarihinden önceki bir sayımı kullanan hesap `share_basis.before_merger` ile elenir (THRM). Son 12 aya sığan beşinci çeyrek temettüsü toplamaya girmez (`prices.paid_per_share`; FERG).
 - Yarım işlenmiş bilanço: Yahoo'nun yeni çeyreğinde krediler "diğer yükümlülükler"e kayıp toplam borç yalnızca kiralamayı gösterirse (IART, ZBIO) borç boş bırakılır; bilanço eşitliğini
   bozan özkaynak ya da yükümlülük satırı diğer satırlardan hesaplanır (`balance_rows.py`, `sheetFixed`, sayfada ¤; `debtUnknown`).
 - Açıklanmış ama tabloda olmayan çeyrek: Yahoo tabloları haftalarca geç dolduruyor (Aralık 2026'da 126 şirket; NVDA, WMT). `newer_quarter.py` F/K'yı Yahoo'nun son 12 ay net kârıyla

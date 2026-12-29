@@ -21,7 +21,7 @@ def test_yield_of_a_share_over_the_last_year():
     import prices as pr
     at = lambda *xs: pd.Series({pd.Timestamp(d): v for d, v in xs})
     today = pd.Timestamp('2026-12-28')
-    # Five quarterly payments in a calendar year are all paid within 350 days (FERG): kept. The same payment twice is not.
+    # The same payment a year apart is counted once (five in 366 days).
     assert pr.paid_per_share(at(('2025-12-29', 1.0), ('2026-03-27', 1.0), ('2026-06-26', 1.0), ('2026-09-25', 1.0), ('2026-12-24', 1.0)), today) == 4.0
     # The December payment fell two days outside the calendar year (MO): still four.
     assert pr.paid_per_share(at(('2025-12-26', 1.06), ('2026-03-25', 1.06), ('2026-06-15', 1.06), ('2026-09-15', 1.11)), today) == 4.29
@@ -45,3 +45,14 @@ def test_the_range_is_of_traded_closes():
     adjusted.iloc[:5] = float('nan')                          # cut by the price check
     traded.iloc[2] = 500.0
     assert pr.price_range(traded, adjusted) == (100.0, 100.0)
+
+
+def test_a_listing_starts_at_its_first_trade():
+    import pandas as pd
+    import prices as pr
+    days = pd.bdate_range('2026-06-26', periods=4)
+    close = pd.DataFrame({'MFP': [110.5, 35.0, 40.0, 39.0], '^VIX': [15.0, 16.0, 15.0, 14.0]}, index=days)
+    volume = pd.DataFrame({'MFP': [0, 82100, 0, 500], '^VIX': [0, 0, 0, 0]}, index=days)
+    got = pr.traded_start(close, volume, ['MFP'])
+    assert got['MFP'].isna().tolist() == [True, False, False, False]      # a quiet later session stays
+    assert got['^VIX'].equals(close['^VIX']) and close['MFP'].notna().all()

@@ -130,6 +130,12 @@ def roe_swing(rec, years=4):
     return statistics.pstdev(rows) if len(rows) == years and None not in rows else None
 
 
+def blanked(rec):
+    """The company has a gross profit, only its trailing one was left out (VCTR; year_quarter.py): no lender."""
+    odd = rec.get('yearQuarter') or {}
+    return bool(odd.get('gross') or odd.get('mixed') or 'grossProfit' in odd.get('whole', []))
+
+
 def r(v, d=4):
     return round(v, d) + 0.0 if num(v) else None   # + 0.0: no dividend is 0, never "-0.0"
 
@@ -147,7 +153,7 @@ BASIS_MARKS = {**dict.fromkeys(('preferredShare', 'discontinued', 'listedMcap', 
                'opEbitda': '2026-12-25T13:30:00+00:00', 'otherClaims': '2026-12-25T14:30:00+00:00', 'outsideCapital': '2026-12-26T01:32:00+00:00',
                **dict.fromkeys(('discontinuedCash', 'fcfUnclear'), '2026-12-26T15:50:00+00:00'), 'clientMoney': '2026-12-26T18:45:00+00:00',
                **dict.fromkeys(('debtUnknown', 'equityRepaired', 'quarterDerived'), '2026-12-27T00:26:00+00:00'), 'newerQuarter': '2026-12-27T00:34:00+00:00', **dict.fromkeys(('thinCapital', 'fleetSales'), '2026-12-27T00:50:00+00:00'),
-               'altmanYear': '2026-12-27T16:00:00+00:00', **dict.fromkeys(('payoutOther', 'payoutMixed', 'divRegular'), '2026-12-29T00:00:00+00:00')}   # a tax gain in `oneoff` changes no ratio
+               'altmanYear': '2026-12-27T16:00:00+00:00', **dict.fromkeys(('payoutOther', 'payoutMixed', 'divRegular', 'yearQuarter'), '2026-12-29T00:00:00+00:00')}   # a tax gain in `oneoff` changes no ratio
 
 
 PAYS_WITHIN = 400   # days: a yearly payer's last ex-dividend day, with some slack
@@ -206,7 +212,8 @@ def main():
         a0 = f['annual'][ps[0]]
         a1 = f['annual'][ps[1]] if len(ps) > 1 else None
         t = f.get('ttm') or {}
-        flows = t if all(num(t.get(k)) for k in ('revenue', 'netIncome')) else a0
+        odd = f.get('yearQuarter') or {}      # year_quarter.py: the trailing year may have no revenue; the last fiscal year is of another business
+        flows = t if num(t.get('netIncome')) and (num(t.get('revenue')) or odd.get('mixed') or odd.get('whole')) else a0
         # The newest balance sheet, also when the flows are annual (no four quarters in a row): TOP, DLR, TOWN.
         sheets = {**f['annual'], **{q: v for q, v in (f.get('quarterly') or {}).items() if num(v.get('assets')) and num(v.get('equity'))}}
         period = t['end'] if num(t.get('assets')) else max(q for q in sheets if q >= ps[0])
@@ -253,6 +260,8 @@ def main():
         # outside holders' part, lacks quarters (GM, DIS), belongs to fewer shares after a merger (VMRK) and misses waived
         # dividends (TFSL 1.5% against 8.6%).
         per_share = ratio(p.get('dps'), p.get('close'))
+        if per_share and not pays_common(f, now_iso()[:10]):
+            per_share = None      # Yahoo's summary knows no such payment (SUPN: 8.13 dollars out of a merger, to the cent the price's fall)
         paying = any(num(x.get('dividends')) and x['dividends'] < 0 for x in [flows, *quarters])
         other = paying and (per_share == 0 if num(per_share) else num(flows.get('dividends')) and flows['dividends'] < 0 and not pays_common(f, now_iso()[:10]))
         common = {**flows, 'dividends': 0} if other else flows      # the common holders' part: what others got is not theirs
@@ -314,6 +323,8 @@ def main():
             rec['equityRepaired'] = True
         if flows is t and f.get('derivedQuarter'):
             rec['quarterDerived'] = True      # until 2026-12-27 on the last fiscal year (missing_quarter.py)
+        if flows is t and odd:
+            rec['yearQuarter'] = 'mixed' if odd.get('mixed') else 'gross' if odd.get('gross') else 'whole'
         if thin and num(ebit) and not fin:
             rec['thinCapital'] = r(invested, 1)   # said on the page
         if newer:
@@ -402,6 +413,7 @@ def main():
     # return on equity (among everybody), return on assets (among themselves) and how steady the return on equity is.
     # In the list's order (not a set): equal values then rank the same in every run. A closed-end fund is no lender (QQQX, CSQ).
     lenders = dict.fromkeys(s for s, x in out.items() if uni[s]['sector'] in FIN and not num(x.get('grossMargin'))
+                            and not blanked(fund[s])
                             and not (fund[s].get('info', {}).get('longName') or '').endswith(' Fund'))
     ranks['roe'] = pct_ranks({s: x.get('roe') for s, x in out.items()})
     ranks['roa'] = pct_ranks({s: out[s].get('roa') for s in lenders})
@@ -425,7 +437,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@23', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@24', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')

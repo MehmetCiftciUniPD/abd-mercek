@@ -68,9 +68,27 @@ def aligned(rec):
     return out
 
 
+def before_merger(rec, period):
+    """The quarter's own count where the newest balance sheet carries one from after its date (THRM: 54.5 million shares, issued
+    for a merger closed in October, beside September's equity of 721 and a diluted average of 30.7), else None. The quarter
+    before has the average's count, and Yahoo's own book value per share is the equity over the average."""
+    quarterly, info = rec.get('quarterly') or {}, rec.get('info') or {}
+    qs = sorted(quarterly, reverse=True)
+    if len(qs) < 2 or qs[0] != period:
+        return None
+    now, last = quarterly[qs[0]], quarterly[qs[1]]
+    count, own, equity, pb, price = now.get('sharesOut'), now.get('shares'), now.get('equity'), info.get('priceToBook'), info.get('currentPrice')
+    if not all(_num(x) and x > 0 for x in (count, own, equity, pb, price, last.get('sharesOut'))) or count <= 1.1 * own:
+        return None
+    return own if _far(last['sharesOut'], own) < 0.05 and _far(equity * pb / price, own) < 0.05 else None
+
+
 def count_at(rec, period):
     """Balance-sheet share count (millions) of one period on today's basis, or None."""
     fixes = aligned(rec)
+    own = before_merger(rec, period)
+    if own:
+        return own
     for k in KINDS:
         n = fixes.get(k, {}).get(period, ((rec.get(k) or {}).get(period) or {}).get('sharesOut'))
         if _num(n):

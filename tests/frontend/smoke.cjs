@@ -27,13 +27,14 @@ const RAW = /(^|\s)(null|undefined|NaN|\[object)(\s|$)/m;   // values that never
     await p.goto(BASE + '/');
     await p.waitForSelector('#t-map .map *', { timeout: 20000 });
     // All sections are visible without scrolling the menu (on a phone only one of them used to be).
-    const cut = await p.evaluate(() => [...document.querySelectorAll('#tabs button')].filter(x => { const r = x.getBoundingClientRect(), n = document.getElementById('tabs').getBoundingClientRect(); return r.right > Math.min(innerWidth, n.right) + 1 || r.left < n.left - 1; }).map(x => x.textContent));
+    const cut = await p.evaluate(() => [...document.querySelectorAll('#tabs button:not([hidden])')].filter(x => { const r = x.getBoundingClientRect(), n = document.getElementById('tabs').getBoundingClientRect(); return r.right > Math.min(innerWidth, n.right) + 1 || r.left < n.left - 1; }).map(x => x.textContent));
     if (cut.length) fail(`${name}: menu cuts ${cut.join(', ')}`);
     // A pressed button says so on the first draw (aria-pressed was written empty).
     const pr = await p.evaluate(() => [...document.querySelectorAll('[aria-pressed]')].map(x => x.getAttribute('aria-pressed')));
     if (pr.some(v => v !== 'true' && v !== 'false') || !pr.includes('true')) fail(`${name}: aria-pressed values ${[...new Set(pr)].join('|')}`);
     // Every top tab renders something and does not scroll sideways.
     for (const t of TABS) {
+      if (!(await p.isVisible(`#tabs button[data-tab="${t}"]`))) { if (t !== 'smart') fail(`${name}: no ${t} in the menu`); continue; }   // hidden until the SEC files exist
       await p.click(`#tabs button[data-tab="${t}"]`);
       await p.waitForTimeout(t === 'nasdaq' || t === 'macro' || t === 'factors' || t === 'lab' ? 2500 : 600);
       const sel = await p.getAttribute(`#tabs button[data-tab="${t}"]`, 'aria-selected');
@@ -46,7 +47,7 @@ const RAW = /(^|\s)(null|undefined|NaN|\[object)(\s|$)/m;   // values that never
       if (w > vp.width) fail(`${name} ${t}: page scrolls sideways (${w}px)`);
     }
     // The menu has no section alone on its last row (eleven sections used to wrap as ten and one).
-    const last = await p.evaluate(() => { const t = [...document.querySelectorAll('#tabs button')].map(x => Math.round(x.getBoundingClientRect().top)); return [new Set(t).size, t.filter(y => y === Math.max(...t)).length]; });
+    const last = await p.evaluate(() => { const t = [...document.querySelectorAll('#tabs button:not([hidden])')].map(x => Math.round(x.getBoundingClientRect().top)); return [new Set(t).size, t.filter(y => y === Math.max(...t)).length]; });
     if (last[0] > 1 && last[1] < 3) fail(`${name}: ${last[1]} section(s) alone on the last menu row`);
     // Karşılaştır: a company added while another tab is open shows when the tab opens again; only signed changes are coloured.
     const shown = () => p.locator('#t-cmp thead th button').allInnerTexts();
@@ -65,7 +66,7 @@ const RAW = /(^|\s)(null|undefined|NaN|\[object)(\s|$)/m;   // values that never
     if (red.length) fail(`${name}: comparison colours levels: ${red.join(', ')}`);
     // Command palette: every section is in it, each result does something, Escape closes only the palette.
     await p.keyboard.press('Control+k');
-    const pal = await p.locator('#palList li').allInnerTexts(), menu = await p.locator('#tabs button').allInnerTexts();
+    const pal = await p.locator('#palList li').allInnerTexts(), menu = await p.locator('#tabs button:not([hidden])').allInnerTexts();
     const absent = menu.filter(t => !pal.some(x => x.startsWith(t.trim())));
     if (absent.length) fail(`${name}: palette misses ${absent.join(', ')}`);
     await p.fill('#palQ', 'nvda'); await p.keyboard.press('Enter');
@@ -88,6 +89,19 @@ const RAW = /(^|\s)(null|undefined|NaN|\[object)(\s|$)/m;   // values that never
     await p.waitForTimeout(500);
     const rows = await p.locator('#t-list tbody tr').count();
     if (rows < 400) fail(`${name}: only ${rows} rows in the list`);
+    // The browser's back button closes the company file and stays on the site; the ✕ leaves no extra step behind.
+    await p.evaluate(() => document.scrollingElement.scrollTo({ top: 0, behavior: 'instant' }));
+    const depth = () => p.evaluate(() => history.length);
+    if (await p.isVisible('#find')) await p.fill('#find', 'MSFT');   // seen before, so drawn at once: the same Enter once pressed its ✕
+    else { await p.keyboard.press('Control+k'); await p.fill('#palQ', 'msft'); }
+    await p.waitForTimeout(300); await p.keyboard.press('Enter');
+    await p.waitForSelector('#file .close');
+    const opened = await depth();
+    await p.goBack(); await p.waitForTimeout(500);
+    if (await p.locator('#file').isVisible() || !p.url().startsWith(BASE)) fail(`${name}: back did not close the company file (${p.url()})`);
+    await p.goForward(); await p.waitForSelector('#file .close');
+    await p.click('#file .close'); await p.waitForTimeout(500);
+    if (/#/.test(p.url()) || await depth() !== opened) fail(`${name}: closing the file left the address at ${p.url()}`);
     // Company file from co/<SYMBOL>.json.
     await p.route(/s3\.tradingview\.com\/external-embedding\//, r => r.fulfill({ contentType: 'text/javascript',
       body: "(function(){var s=document.currentScript,f=document.createElement('iframe');f.src='https://www.tradingview-widget.com/embed-widget/advanced-chart/#'+encodeURIComponent(s.textContent);s.parentNode.querySelector('.tradingview-widget-container__widget').appendChild(f);})();" }));
@@ -177,6 +191,7 @@ const RAW = /(^|\s)(null|undefined|NaN|\[object)(\s|$)/m;   // values that never
       await page.goto(BASE + '/');
       await page.waitForSelector('#t-map .map *', { timeout: 20000 });
       for (const t of TABS) {
+        if (!(await page.isVisible(`#tabs button[data-tab="${t}"]`))) continue;
         await page.click(`#tabs button[data-tab="${t}"]`);
         await page.waitForTimeout(t === 'nasdaq' || t === 'macro' || t === 'factors' || t === 'lab' ? 2500 : 800);
         await check(t);

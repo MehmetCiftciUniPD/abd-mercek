@@ -57,7 +57,7 @@ def stats(r, rf, bench):
     v = (1 + r).cumprod()
     years = len(r) / 12
     ex = r - rf.reindex(r.index).fillna(0)
-    dd = v / v.cummax() - 1
+    dd = v / v.cummax().clip(lower=1) - 1      # the money put in is the first peak
     joined = pd.concat([r, bench], axis=1).dropna()
     beta = joined.iloc[:, 0].cov(joined.iloc[:, 1]) / joined.iloc[:, 1].var()
     return {'cagr': clean(v.iloc[-1] ** (1 / years) - 1, 4), 'vol': clean(r.std() * np.sqrt(12), 4),
@@ -342,7 +342,7 @@ def main():
     for k, name, desc in STRATS:
         r = pd.Series(results[k], index=idx)
         v = 100 * (1 + r).cumprod()
-        dd = v / v.cummax() - 1
+        dd = v / v.cummax().clip(lower=100) - 1
         rec = {'key': k, 'name': name, 'desc': desc, 'stats': stats(r, rf, bench), 'turnover': clean(np.mean(turnover[k]), 3),
                'missingReturns': missing[k],
                'equity': [round(float(x), 2) for x in v.values], 'drawdown': [round(float(x), 4) for x in dd.values]}

@@ -49,7 +49,26 @@ def paid_per_share(div, last):
     d = d[(d > 0) & (d.index <= last) & (d.index > last - pd.Timedelta(days=380))]
     if d.empty or (last - d.index[-1]).days > 365:
         return 0.0
-    return clean(d[d.index > d.index[-1] - pd.Timedelta(days=350)].sum(), 4)
+    d = d[d.index > d.index[-1] - pd.Timedelta(days=350)]
+    # A quarterly payer whose calendar moved pays five times within a year (FERG: 2 January to 20 November); the fifth is
+    # no part of a year's rate. Payments near the usual amount only: a special one stays.
+    usual = d[(d / d.median() - 1).abs() < 0.35]
+    if len(usual) > 4 and 60 <= pd.Series(usual.index).diff().dt.days.median() <= 115:
+        d = d.drop(usual.index[:-4])
+    return clean(d.sum(), 4)
+
+
+def traded_start(close, volume, members):
+    """`close` without the bars before a member's first trade: Yahoo opens a new listing with a quote nobody traded at (MFP
+    110.5 on no volume, 35 the next session), which stood as a 68% loss and as its 52-week high."""
+    out = close.copy()
+    for c in members:
+        if c in out and c in volume:
+            traded = volume[c].gt(0)
+            priced = out[c].first_valid_index()
+            if priced is not None and traded.any() and traded.idxmax() > priced:
+                out.loc[out.index < traded.idxmax(), c] = np.nan
+    return out
 
 
 def price_range(raw, checked):
@@ -360,6 +379,7 @@ def main():
         raise SystemExit(f'Yahoo {day} seansının çubuğunu henüz vermedi (son çubuk {close.index[-1].date()}); hiçbir dosya '
                          'yazılmadı, önceki fiyatlar kaldı. Görev sonraki tetiklemede yeniden denenir.')
     CACHE.mkdir(parents=True, exist_ok=True)
+    close = traded_start(close, volume, syms)
     returned = close.notna().sum()   # raw closes per ticker, before the price checks cut anything
     close = price_checks.check(close, volume=volume)   # flags bad stretches, writes price-anomalies.json, starts each flagged series after them
     # a history Yahoo dropped is kept from the previous run (already checked); see keep_history

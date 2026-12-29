@@ -49,19 +49,28 @@ def at(s, day):
     return clean(past.iloc[-1], 3) if len(past) else None
 
 
+def change(raw, months, percent):
+    """Change over `months` calendar months. A month FRED leaves empty (October 2025, no price survey) stays empty: dropped
+    first, the twelfth row back was thirteen months back and a year ago's inflation read 2.99% instead of 2.70%."""
+    s = raw.dropna().asfreq('MS')
+    out = (s / s.shift(months) - 1) * 100 if percent else s - s.shift(months)
+    return out.dropna()
+
+
 def main():
     start = dt.date.today() - dt.timedelta(days=365 * 11)
     out, gaps = {}, []
     for sid, label, unit, tr, group in SERIES:
         try:
-            s = web.DataReader(sid, 'fred', start)[sid].dropna()
+            raw = web.DataReader(sid, 'fred', start)[sid]
+            s = raw.dropna()
         except Exception as e:
             gaps.append({'id': sid, 'reason': str(e)[:160]})
             continue
         if tr == 'yoy':
-            s = (s.pct_change(12) * 100).dropna()
+            s = change(raw, 12, True)
         elif tr == 'diff':
-            s = s.diff().dropna()
+            s = change(raw, 1, False)
         if s.empty:
             gaps.append({'id': sid, 'reason': 'boş seri'})
             continue

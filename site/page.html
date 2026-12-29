@@ -808,11 +808,12 @@ function renderRegister() {
 /* ---------- company dossier (slide-over) ---------- */
 const cache = {};
 let lastFocus = null;
+let filePushed = false;   // this page's own step to the open file: the phone's back button closes the file and stays on the site
 let openTab = '';   // the open company's tab, kept in the address (#NVDA/skor)
 async function openFile(sym, push = true, tab = '') {
   openTab = tab;
+  const box = $('#file'), scrim = $('#scrim'), fresh = !openSym;
   openSym = sym;
-  const box = $('#file'), scrim = $('#scrim');
   if (box.hidden) {
     lastFocus = document.activeElement;
     box.hidden = false; scrim.hidden = false;
@@ -820,14 +821,17 @@ async function openFile(sym, push = true, tab = '') {
     document.body.style.overflow = 'hidden';
   }
   put(box, h('div', { class: 'empty', text: 'Yükleniyor…' }));
-  if (push) history.replaceState(null, '', location.pathname + location.search + UrlState.hash(sym, ''));
+  if (push) {
+    history[fresh ? 'pushState' : 'replaceState'](null, '', location.pathname + location.search + UrlState.hash(sym, ''));
+    if (fresh) filePushed = true;
+  }
   try {
     const d = cache[sym] || (cache[sym] = await (await fetch('co/' + encodeURIComponent(sym) + '.json')).json());
     if (d.u === 'nasdaq') await loadNQ();
     if (openSym === sym) renderFile(d);
   } catch (e) { if (tvOff) { tvOff(); tvOff = null; } put(box, h('div', { class: 'empty', text: 'Şirket dosyası yüklenemedi.' })); }
 }
-function closeFile() {
+function closeFile(byHand) {
   if (!openSym) return;
   openSym = null;
   if (tvOff) { tvOff(); tvOff = null; }
@@ -837,11 +841,13 @@ function closeFile() {
   setTimeout(() => { if (!openSym) { box.hidden = true; scrim.hidden = true; put(box); } }, 260);
   document.body.style.overflow = '';
   history.replaceState(null, '', location.pathname + location.search);
+  if (byHand === true && filePushed) history.back();   // the step made when it opened; both entries now read the same
+  filePushed = false;
   if (lastFocus && lastFocus.focus) lastFocus.focus();
 }
-$('#scrim').addEventListener('click', closeFile);
+$('#scrim').addEventListener('click', () => closeFile(true));
 addEventListener('keydown', e => {
-  if (e.key === 'Escape' && openSym && !$('#pal').open) closeFile();   // Escape in the palette closes only the palette
+  if (e.key === 'Escape' && openSym && !$('#pal').open) closeFile(true);   // Escape in the palette closes only the palette
   if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('#find').focus(); }
 });
 
@@ -874,7 +880,7 @@ function renderFile(d) {
     h('div', { id: 'fpanel' }));
   put(box, 
     h('div', { class: 'dhead' },
-      h('button', { class: 'iconbtn close', type: 'button', onclick: closeFile, 'aria-label': 'Kapat' }, '✕'),
+      h('button', { class: 'iconbtn close', type: 'button', onclick: () => closeFile(true), 'aria-label': 'Kapat' }, '✕'),
       h('div', { class: 'tk', text: d.s }),
       h('h2', { text: info.longName || d.m.name }),
       h('div', { class: 'sub', title: d.m.industryTr ? d.m.industry : null, text: [sec(d.m.sector), d.m.industryTr || d.m.industry, d.m.hq].filter(Boolean).join(' · ') }),
@@ -1026,6 +1032,9 @@ const PANELS = {
       const anySheet = k => cols.some(c => isSheet(c[2], k));
       // A quarter Yahoo leaves out, from its trailing year less the other three (missing_quarter.py).
       const isDerived = p => mode === 'quarterly' && has({ quarterly: Object.keys(d.derivedQuarter || {}) }, p) && p !== 'TTM', anyDerived = has({ quarterly: Object.keys(d.derivedQuarter || {}) }, 'TTM');
+      // The quarter that ends a fiscal year with rows that are not that quarter's (year_quarter.py): not shown as its figures.
+      const odd = d.yearQuarter || {}, OPER = ['revenue', 'grossProfit', 'operating', 'ebit', 'ebitda', 'depreciation'];
+      const isOdd = (p, k) => mode === 'quarterly' && p === odd.end && ((odd.whole || []).includes(k) || (!!odd.mixed && OPER.includes(k)) || (!!odd.gross && k === 'grossProfit'));
       const chartBox = h('div');
       const ordered = cols.slice().reverse().filter(c => c[0] !== 'TTM');
       put(el, 
@@ -1035,6 +1044,7 @@ const PANELS = {
         h('div', { class: 'ftable' }, h('table', null,
           h('thead', null, h('tr', null, h('th', { class: 'l' }, 'Kalem'), cols.map(c => h('th', null, c[0] + (isDerived(c[2]) ? ' ◊' : ''))))),
           h('tbody', null, ROWS_FIN.map(([k, t, dg]) => h('tr', null, h('td', { class: 'l' }, t), cols.map(c => {
+            if (isNum(c[1][k]) && isOdd(c[2], k)) return h('td', { class: 'num', title: `Yahoo'nun rakamı: ${fnum(c[1][k], dg ?? 0)}`, text: k === 'revenue' && isNum(odd.revenue) ? fnum(odd.revenue, dg ?? 0) + ' ◆' : '— ◆' });
             const kept = isNum(c[1][k]) && heldDay(c[2], k), op = isNum(c[1][k]) && fromOp(c[2], k), conv = converted(c[2], k);
             if (isNum(c[1][k]) && badEps(c[2], k)) return h('td', { class: 'num', title: `Yahoo'nun rakamı: ${fnum(c[1][k], dg ?? 0)}`, text: '— §' });
             if (conv !== undefined) return h('td', { class: 'num', title: `Yahoo'nun rakamı: ${fnum(c[1][k], dg ?? 0)} (bölünmeden önceki sayı)`, text: fnum(conv, dg ?? 0) + ' ‡' });
@@ -1046,6 +1056,7 @@ const PANELS = {
         anyOp ? h('p', { class: 'note', text: '† Hasılat, Yahoo\'nun faaliyet hasılatı satırından; bu şirkette o satır önceki dönemlerin toplam hasılatıyla birebir tuttu.' }) : null,
         anyFixed ? h('p', { class: 'note', text: '¶ Yahoo bu dönemde adi hissedarların kârından onlara ait bir tutarı da düşmüş; sonuç kendi hisse başı kârıyla çelişiyor. Burada toplam net kârdan yalnızca imtiyazlı hisse temettüsü çıkarıldı.' }) : null,
         anyEquity ? h('p', { class: 'note', text: '# Yahoo bu dönemde ana ortaklığın özkaynağını 0 veriyor. Burada toplam özkaynaktan dış ortakların payı çıkarıldı.' }) : null,
+        odd.end ? h('p', { class: 'note', text: `${mode === 'quarterly' ? '◆ ' : ''}Yahoo'nun ${fdate(odd.end)} çeyreğindeki ${odd.mixed ? 'faaliyet satırları, ayrılan bir işin tutarlarını da içeriyor' : odd.gross ? 'brüt kârı, diğer çeyreklerden farklı bir sınıflandırmayla hesaplanmış' : 'bazı satırları çeyreğin değil bütün yılın tutarı'}. ${isNum(odd.revenue) ? 'Çeyreğin hasılatı, Yahoo\'nun son 12 aylık hasılatından diğer üç çeyrek çıkarılarak bulundu.' : 'Bu satırlar gösterilmiyor ve TTM\'ye girmiyor.'} Yahoo'nun verdiği rakam, çeyreklik tabloda hücrenin üzerine gelince görünür.` }) : null,
         anyDerived ? h('p', { class: 'note', text: `${mode === 'quarterly' ? '◊ ' : ''}Yahoo ${Object.keys(d.derivedQuarter).map(fdate).join(', ')} çeyreğini vermiyor. Bu çeyrek, Yahoo'nun son 12 ay toplamından diğer üç çeyrek çıkarılarak bulundu; nakit hesabı ve net kâr birbirini tuttuğu için kullanıldı. Hisse başı değer ve bilanço kalemi hesaplanmadı; dolu olanlar Yahoo'nun o çeyrek için verdiği rakamlardır.` }) : null,
         anySheet('debt') ? h('p', { class: 'note', text: '¤ Yahoo bu dönemin bilançosunu yarım işlemiş: "toplam borç" yalnızca kiralama borcunu gösteriyor, krediler ve tahviller "diğer yükümlülükler"e karışmış. Doğru tutar bilinmediği için borç boş bırakıldı.' }) : null,
         anySheet('equity') || anySheet('liabilities') ? h('p', { class: 'note', text: '¤ Yahoo\'nun bu satırı aynı bilançonun diğer satırlarıyla tutmuyor; burada varlık = yükümlülük + özkaynak eşitliğini sağlayan rakam gösteriliyor.' }) : null,
@@ -1053,7 +1064,7 @@ const PANELS = {
         anyTwice ? h('p', { class: 'note', text: '§ Yahoo bu dönemde hisse bölünmesini hisse başı kâra iki kez uygulamış görünüyor; rakam gerçeğin katı olduğu için gösterilmiyor. Şirketin açıkladığı hisse başı kâr, varsa Bilançolar sekmesindedir.' }) : null,
         anyConv ? h('p', { class: 'note', text: '‡ Hisse bölünmesinden önceki bilanço sayısı, bugünkü hisse sayısı ölçeğine çevrildi; ölçeği anlaşılamayan boş bırakılır. Yahoo\'nun verdiği rakam, hücrenin üzerine gelince görünür.' }) : null);
       barChart(chartBox, ordered.map(c => c[0].replace('MY ', '')), [
-        { name: 'Hasılat', color: '--s1', v: ordered.map(c => c[1].revenue) },
+        { name: 'Hasılat', color: '--s1', v: ordered.map(c => isOdd(c[2], 'revenue') ? (isNum(odd.revenue) ? odd.revenue : null) : c[1].revenue) },
         { name: 'Net kâr', color: '--s2', v: ordered.map(c => c[1].netIncome) },
         { name: 'Serbest nakit akışı', color: '--s3', v: ordered.map(c => c[1].fcf) }],
         { height: 180, fy: fmoneyAxis, ft: v => fmoney(v) + ' ' + (d.currency || '$'), label: 'Hasılat, net kâr ve serbest nakit akışı' });
@@ -1066,7 +1077,7 @@ const PANELS = {
     const SIG = { roa: 'Aktif kârlılığı > 0', ocf: 'İşletme nakit akışı > 0', droa: 'Aktif kârlılığı arttı', accrual: 'Nakit akışı > net kâr',
       dlev: 'Uzun vadeli borç oranı artmadı', dcr: 'Cari oran arttı', nodil: 'Hisse sayısı artmadı', dgm: 'Brüt marj arttı', dat: 'Aktif devir hızı arttı' };
     put(el, 
-      h('p', { class: 'note', text: `Dayanak: ${fdates(sc.basis || '—').replace(/^TTM/, 'son 12 ay,').replace(/^FY/, 'mali yıl,')}${sc.balance && !String(sc.basis).endsWith(sc.balance) ? '; bilanço ' + fdate(sc.balance) : ''}. ${sc.payoutOther ? 'Temettü getirisi boş: adi hisse son bir yılda temettü ödemedi; nakit akışındaki ödeme başkalarına (örneğin imtiyazlı hisseye ya da ortaklara) ya da eski bir temettünün kalanıdır. ' : ''}${isNum(sc.divRegular) ? `Son 12 ayda ödenen temettü, ${sc.divRegular > 0 ? `bugünkü olağan orandan (${fpct(sc.divRegular)}) yüksek` : 'bugün süren bir ödeme değil'}: özel bir temettü ödendi ya da temettü düşürüldü; aynısı yinelenmeyebilir. ` : ''}${sc.payoutMixed ? 'Temettü getirisi Yahoo’nun adi hisse oranıdır: nakit akışındaki ödeme imtiyazlı hisse temettüsünü de içeriyor. ' : ''}Sağ sütun sektör medyanı (${sec(d.m.sector)}).` }),
+      h('p', { class: 'note', text: `Dayanak: ${fdates(sc.basis || '—').replace(/^TTM/, 'son 12 ay,').replace(/^FY/, 'mali yıl,')}${sc.balance && !String(sc.basis).endsWith(sc.balance) ? '; bilanço ' + fdate(sc.balance) : ''}. ${sc.payoutOther ? 'Temettü getirisi boş: adi hisse son bir yılda temettü ödemedi; nakit akışındaki ödeme başkalarına (örneğin imtiyazlı hisseye ya da ortaklara) ya da eski bir temettünün kalanıdır. ' : ''}${isNum(sc.divRegular) ? sc.divRegular > 0 ? `Son 12 ayda ödenen temettü, bugünkü olağan orandan (${fpct(sc.divRegular)}) yüksek: özel bir temettü ödendi ya da temettü düşürüldü; aynısı yinelenmeyebilir. ` : 'Son 12 ayda temettü ödendi, ama Yahoo bugün için olağan bir temettü oranı göstermiyor; aynısı yinelenmeyebilir. ' : ''}${sc.payoutMixed ? 'Temettü getirisi Yahoo’nun adi hisse oranıdır: nakit akışındaki ödeme imtiyazlı hisse temettüsünü de içeriyor. ' : ''}Sağ sütun sektör medyanı (${sec(d.m.sector)}).` }),
       isNum(sc.listedMcap) ? h('p', { class: 'note', text: `Halka açık hisseler bu işin yalnızca bir kısmına sahip; kalanı dış ortakların. Net kâr ve özkaynak hissedarların payı olduğundan F/K ve PD/DD, halka açık hisselerin değeriyle (${fmoney(sc.listedMcap)} $) hesaplanır; piyasa değeri (${fmoney(sc.mcap)} $) işin tamamıdır. Bu payı güvenle ayıramadığımız oran boş kalır.` }) : null,
       isNum(sc.opEbitda) ? h('p', { class: 'note', text: `Yahoo'nun FAVÖK satırı yatırım kazancı, varlık satışı ve değer düşüklüğü gibi asıl iş dışındaki kalemleri de sayar. Bu yüzden FAVÖK'lü oranlar, ROIC, kazanç getirisi ve faiz karşılama, hesaplanabildiği yerde faaliyet kârına dayanır. Faaliyet kârı + amortisman: ${sc.opEbitda < 0 ? '−' : ''}${fmoney(Math.abs(sc.opEbitda))} ${(sc.currency || 'USD') === 'USD' ? '$' : sc.currency}.` }) : null,
       isNum(sc.otherClaims) ? h('p', { class: 'note', text: `Firma değerine (FD) piyasa değeri ve net borcun yanında ${fmoney(sc.otherClaims)} $ daha eklendi: imtiyazlı hisseler ve bağlı şirketlerdeki dış ortakların payı (bilanço değeriyle). FAVÖK işin tamamını kapsadığı için FD de tamamını kapsamalıdır.` }) : null,
@@ -1074,6 +1085,9 @@ const PANELS = {
       isNum(sc.fleetSales) ? h('p', { class: 'note', text: `Bu şirket her çeyrek düzenli olarak araç, gemi ya da makine de satıyor. FCF getirisi ve FCF marjı, son 12 ayda satılanların ${fmoney(sc.fleetSales)} ${(sc.currency || 'USD') === 'USD' ? '$' : sc.currency} gelirini de sayar; Yahoo'nun tablodaki serbest nakit akışı yalnızca alımları düşer.` }) : null,
       isNum(sc.outsideCapital) ? h('p', { class: 'note', text: `ROIC hesabındaki sermaye, bağlı şirketlerdeki dış ortakların payını da içerir (${fmoney(sc.outsideCapital)} ${sc.currency === 'USD' ? '$' : sc.currency}, bilanço değeriyle). Faaliyet kârı işin tamamınındır.` }) : null,
       isNum(sc.preferredShare) ? h('p', { class: 'note', text: `Özkaynağın ${sc.preferredShare > 1 ? 'tamamından fazlası' : fpct(sc.preferredShare) + ' kadarı'} imtiyazlı hisse sahiplerine ait. Net kâr ve piyasa değeri yalnızca adi hisselerin olduğundan ${isNum(sc.pb) ? 'PD/DD ve ROE' : 'ROE'} bu pay çıkarılarak hesaplanır; Mali tablolar sekmesindeki özkaynak ise toplamdır.` }) : null,
+      sc.yearQuarter ? h('p', { class: 'note', text: { mixed: 'Marjlar, F/S, FD/FAVÖK, ROIC ve kazanç getirisi boş: şirket bir işini ayırdı; Yahoo önceki çeyrekleri o iş olmadan, mali yılı ise onunla birlikte veriyor. İkisinin farkından çıkan son mali yıl çeyreği yanlış olduğu için son 12 ayın hasılatı ve faaliyet kârı hesaplanmadı.',
+        gross: 'Brüt marj boş: Yahoo mali yılın son çeyreğinde maliyetleri diğer çeyreklerden farklı sınıflandırıyor; dört çeyreğin toplamı gerçek marjı göstermez.',
+        whole: 'Yahoo, mali yılın son çeyreğinde bazı satırlara çeyreğin değil bütün yılın tutarını yazmış. Son 12 ay, hasılatta Yahoo\'nun kendi F/S oranındaki tutara göre düzeltildi; doğrulanamayan satır ve ona dayanan oran boş bırakıldı.' }[sc.yearQuarter] || '' }) : null,
       sc.newerQuarter ? h('p', { class: 'note', text: isNum(sc.newerQuarter.ttmNetIncome)
         ? `Şirket ${fdate(sc.newerQuarter.end)} ile biten çeyreği açıkladı: ${isNum(sc.newerQuarter.revenue) ? `hasılat ${fmoney(sc.newerQuarter.revenue)} $, ` : ''}net ${sc.newerQuarter.netIncome < 0 ? 'zarar' : 'kâr'} ${fmoney(Math.abs(sc.newerQuarter.netIncome))} $. Yahoo'nun mali tablolarında bu çeyrek henüz yok. F/K bu çeyreği de içeren son 12 ayın ${sc.newerQuarter.ttmNetIncome < 0 ? 'zararına' : 'kârına'} (${fmoney(Math.abs(sc.newerQuarter.ttmNetIncome))} $) göredir; diğer oranlar bir önceki çeyrekte kalır.`
         : `Şirket ${fdate(sc.newerQuarter.end)} ile biten çeyreği açıkladı ama rakamları Yahoo'nun mali tablolarında henüz yok. ${isNum(sc.pe) ? 'F/K dahil bütün oranlar' : 'Oranlar'} bir önceki çeyreğe göredir.` }) : null,
@@ -1187,7 +1201,10 @@ async function renderMacro() {
   };
   const groups = {};
   Object.entries(S).forEach(([id, x]) => (groups[x.group] = groups[x.group] || []).push([id, x]));
-  const delta = (x, base) => isNum(base) ? (x.value - base > 0 ? '+' : x.value - base < 0 ? '−' : '') + fnum(Math.abs(x.value - base), 2) : '—';
+  // The unit beside every figure; the difference of two rates is in points, not percent.
+  const digits = v => Math.abs(v) >= 1000 ? 0 : 2;
+  const amount = (x, v) => x.unit === '%' ? pctTxt(v / 100, 2) : x.unit === 'milyon $' ? fnum(v / 1e6, 2) + ' trilyon $' : x.unit === 'bin kişi' || x.unit === 'kişi' ? fnum(v, 0) + ' ' + x.unit : x.unit === '$/varil' ? fnum(v, 2) + ' $' : fnum(v, digits(v));
+  const delta = (x, base) => { if (!isNum(base)) return '—'; const c = x.value - base; return (c > 0 ? '+' : c < 0 ? '−' : '') + (x.unit === '%' ? fnum(Math.abs(c), 2) + ' puan' : amount(x, Math.abs(c))); };
   put(el, 
     h('h2', { class: 'sr-only', text: 'Makro göstergeler' }),
     h('div', { class: 'grid2' },
@@ -1198,7 +1215,7 @@ async function renderMacro() {
       if (from) from.setFullYear(from.getFullYear() - 1);
       const pts = all.filter(p => p[0] >= from);   // one year: the line and its colour agree with the "1 yıl" figure
       return h('button', { class: 'mcard', type: 'button', 'data-id': id, onclick: () => { sel = id; drawDetail(); window.scrollTo({ top: el.offsetTop, behavior: 'smooth' }); } },
-        h('div', { class: 'l', text: x.label }), h('div', { class: 'v', text: x.unit === '%' ? pctTxt(x.value / 100, 2) : fnum(x.value, Math.abs(x.value) >= 1000 ? 0 : 2) }),
+        h('div', { class: 'l', text: x.label }), h('div', { class: 'v', text: amount(x, x.value) }),
         h('div', { class: 'c', text: `${fdate(x.date)} · 1 ay ${delta(x, x.m1)} · 1 yıl ${delta(x, x.y1)}` }), spark(pts));
     })))),
     h('p', { class: 'note' }, 'Kaynak: FRED, St. Louis Fed (pandas-datareader). Her kart FRED sayfasındaki seriye karşılık gelir; yıllık değişimler endeksin 12 aylık yüzde değişimidir. Alındı: ', fdate(MACRO.retrieved), '.'));
@@ -1360,7 +1377,7 @@ function renderHero() {
     for (const [id, label] of add) {
       const x = S[id]; if (!x) continue;
       const d = isNum(x.m1) ? x.value - x.m1 : null;
-      const el = tile(label, x.unit === '%' ? pctTxt(x.value / 100, 2) : fnum(x.value, 2), `1 ayda ${isNum(d) ? (d > 0 ? '+' : d < 0 ? '−' : '') + fnum(Math.abs(d), 2) : '—'}`);
+      const el = tile(label, x.unit === '%' ? pctTxt(x.value / 100, 2) : fnum(x.value, 2), `1 ayda ${isNum(d) ? (d > 0 ? '+' : d < 0 ? '−' : '') + fnum(Math.abs(d), 2) + (x.unit === '%' || x.unit === 'puan' ? ' puan' : '') : '—'}`);
       el.title = `${x.label} · ${fdate(x.date)} · FRED ${id}`;
       $('#mtiles').append(el);
     }
@@ -1567,7 +1584,7 @@ function setupFinder() {
   inp.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, found.length - 1); draw(); e.preventDefault(); }
     else if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); draw(); e.preventDefault(); }
-    else if (e.key === 'Enter' && found[sel]) go(found[sel]);
+    else if (e.key === 'Enter' && found[sel]) { e.preventDefault(); go(found[sel]); }   // else the same key presses the ✕ of a file drawn at once
     else if (e.key === 'Escape') { box.hidden = true; inp.blur(); }
   });
   inp.addEventListener('blur', () => setTimeout(() => (box.hidden = true), 120));
@@ -1747,7 +1764,7 @@ function plainCompany(d) {
     out.push(g >= 0.1 ? ['good', `Satışları son 3 yılda, yıllık ortalama ${by} büyüdü.`] : g < 0 ? ['bad', `Satışları son 3 yılda, yıllık ortalama ${by} küçüldü.`] : ['info', `Satışları son 3 yılda, yıllık ortalama ${by} büyüdü.`]); }
   if (isNum(sc.altmanZ) && sc.altmanZ < 1.81) out.push(['bad', `İflas riski göstergesi (Altman Z ${fnum(sc.altmanZ, 1)}) sıkıntı bölgesinde. Bilançoya dikkat.`]);
   else if (isNum(sc.netDebtEbitda)) out.push(sc.netDebtEbitda < 0 ? ['good', 'Kasasındaki nakit borcundan fazla.'] : sc.netDebtEbitda > 4 ? ['bad', `Borç yükü yüksek: net borcunu faaliyet kârıyla ~${fnum(sc.netDebtEbitda, 1)} yılda ödeyebilir.`] : sc.netDebtEbitda < 1.5 ? ['good', 'Borcu düşük.'] : ['info', `Borcu makul (net borç faaliyet kârının ${fnum(sc.netDebtEbitda, 1)} katı).`]);
-  if (isNum(p.beta)) out.push(p.beta > 1.3 ? ['mid', `Piyasadan oynak: piyasa %1 hareket edince ortalama %${fnum(p.beta, 1)} hareket ediyor.`] : p.beta < 0.7 ? ['info', `Piyasadan sakin: piyasa %1 hareket edince ortalama %${fnum(p.beta, 1)} hareket ediyor.`] : null);
+  if (isNum(p.beta)) out.push(p.beta > 1.3 ? ['mid', `Piyasadan oynak: piyasa %1 hareket edince ortalama %${fnum(p.beta, 1)} hareket ediyor.`] : p.beta < 0.2 ? ['info', 'Piyasadan neredeyse bağımsız hareket ediyor: fiyatı S&P 500 ile birlikte inip çıkmıyor.'] : p.beta < 0.7 ? ['info', `Piyasadan sakin: piyasa %1 hareket edince ortalama %${fnum(p.beta, 1)} hareket ediyor.`] : null);
   if (isNum(k.ddNow) && k.ddNow < -0.25) out.push(['mid', `Fiyat son 3 yılın zirvesinin ${pctTxt(-k.ddNow)} altında.`]);
   if (isNum(sc.targetUpside) && info.numberOfAnalystOpinions) out.push(['info', `${info.numberOfAnalystOpinions} analistin ortalama hedefi bugünkü fiyatın ${sc.targetUpside >= 0 ? pctTxt(sc.targetUpside) + ' üstünde' : pctTxt(-sc.targetUpside) + ' altında'}.`]);
   const r1s = ev.filter(e => isNum(e.r1)).map(e => Math.abs(e.r1));
@@ -1782,7 +1799,7 @@ const PLAIN_LAB = {
   },
   async options() {
     const list = rows.filter(r => isNum(r.iv30)); if (!list.length) return null;
-    const md = k => { const v = list.map(r => r[k]).filter(isNum).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
+    const md = k => { const v = list.map(r => r[k]).filter(isNum).sort((a, b) => a - b); return v.length ? (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2 : undefined; };
     const iv = md('iv30'), fear = list.filter(r => isNum(r.skew)).sort((a, b) => b.skew - a.skew)[0];
     const big = list.filter(r => isNum(r.expMove)).sort((a, b) => b.expMove - a.expMove)[0];
     const odd = list.filter(r => isNum(r.eventMove) && isNum(r.avgMove)).sort((a, b) => b.eventMove / b.avgMove - a.eventMove / a.avgMove)[0];
@@ -1842,7 +1859,7 @@ function openGlossary() {
       .map(g => h('div', { class: 'gl' }, h('b', { text: g[0] }), h('p', { text: g[1] }), g[2] ? h('p', { class: 'how', text: g[2] }) : null)));
   };
   q.addEventListener('input', draw);
-  put(box, h('div', { class: 'dhead' }, h('button', { class: 'iconbtn close', type: 'button', onclick: closeFile, 'aria-label': 'Kapat' }, '✕'),
+  put(box, h('div', { class: 'dhead' }, h('button', { class: 'iconbtn close', type: 'button', onclick: () => closeFile(true), 'aria-label': 'Kapat' }, '✕'),
     h('div', { class: 'tk', style: 'font-size:44px', text: 'Sözlük' }), h('div', { class: 'sub', text: 'Sitedeki terimlerin sade açıklamaları. Sayfalarda ⓘ simgesine dokunarak da görebilirsiniz.' })),
     h('div', { class: 'dbody' }, q, list));
   draw();
@@ -2130,7 +2147,7 @@ async function renderBacktest(el) {
 async function renderOptions(el) {
   const list = rows.filter(r => isNum(r.iv30));
   if (!list.length) { put(el, h('div', { class: 'empty', text: 'Opsiyon verisi yok.' })); return; }
-  const med = k => { const v = list.map(r => r[k]).filter(isNum).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
+  const med = k => { const v = list.map(r => r[k]).filter(isNum).sort((a, b) => a - b); return v.length ? (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2 : undefined; };
   const card = (t, arr, f) => h('div', { class: 'card' }, h('h3', null, t), h('div', { class: 'ftable' }, h('table', null, h('tbody', null, arr.map(r => h('tr', { style: 'cursor:pointer', onclick: () => openFile(r.s) }, h('td', { class: 'l' }, symCell(r)), h('td', { class: 'num', text: f(r) })))))));
   const up = list.filter(r => isNum(r.expMove)).sort((a, b) => b.expMove - a.expMove);
   put(el, 
@@ -2591,7 +2608,7 @@ function setupPalette() {
   let hits = [], at = 0;
   const items = () => {
     const co = rows.concat(nqRows).map(r => ({ kind: 'co', code: r.s, label: r.n || r.s, hint: sec(r.sec || ''), run: () => { pal.close(); openFile(r.s); } }));
-    const view = [...document.querySelectorAll('#tabs button')].map(b => ({ kind: 'view', id: 'tab:' + b.dataset.tab, label: b.textContent.trim(), run: () => { pal.close(); closeFile(); selectTab(b.dataset.tab); } }));   // the menu itself, so a new section is here too
+    const view = [...document.querySelectorAll('#tabs button:not([hidden])')].map(b => ({ kind: 'view', id: 'tab:' + b.dataset.tab, label: b.textContent.trim(), run: () => { pal.close(); closeFile(); selectTab(b.dataset.tab); } }));   // the menu itself, so a new section is here too
     const act = [
       { kind: 'act', id: 'a:theme', label: 'Temayı değiştir', hint: 'açık / koyu', keys: 'tema koyu acik', run: () => { $('#theme').click(); pal.close(); } },
       { kind: 'act', id: 'a:gloss', label: 'Sözlük', hint: 'terimler ne demek?', keys: 'sozluk terim aciklama', run: () => { pal.close(); openGlossary(); } },
@@ -2652,7 +2669,10 @@ function setupPalette() {
   $('#stamp').textContent = `Son güncelleme: ${fdate(DATA.meta.pricesRetrieved)}.`;
   let start = 'map';
   try { const t = localStorage.getItem('abd-tab'); if (t && RENDER[t]) start = t; } catch (e) {}
-  selectTab(linked || start);
+  // The SEC section shows itself once its files exist; until then it is not in the menu.
+  const noSec = DATA.meta.lab && !DATA.meta.lab.some(f => f === 'insiders.json' || f === 'institutions.json');
+  $('#tabs button[data-tab="smart"]').hidden = !!noSec;
+  selectTab(noSec && (linked || start) === 'smart' ? 'map' : linked || start);
   urlReady = true;   // the first page writes no address; the reader's first choice does
   const at = UrlState.readHash(location.hash), hash = at?.code.toUpperCase();
   if (hash && rows.some(r => r.s === hash)) openFile(hash, false, at.tab);

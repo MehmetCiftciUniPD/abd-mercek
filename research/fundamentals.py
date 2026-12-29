@@ -49,6 +49,7 @@ import parent_equity
 import preferred
 import resale
 import vintages
+import year_quarter
 
 ROWS = {
     'revenue': ['Total Revenue'], 'grossProfit': ['Gross Profit'],
@@ -415,6 +416,7 @@ def main():
         if common_profit.fill_zeros(rec, rec.pop('_zeros', None)):    # after hold(): needs the period's EPS
             rec['ttm'] = trailing(rec.get('quarterly') or {})
         rec.pop('_oprev', None)   # unchecked without the store: revenue stays null
+        year_quarter.repair(rec)  # last: every step above adds the trailing year up again
     save('fundamentals.json', {**envelope(as_of=now_iso()[:10], sources=['Yahoo Finance (yfinance) mali tablolar ve şirket bilgisi'],
                                          coverage={'companies': len(out), 'gaps': len(gaps)}, methodology=METHOD, validation='partial' if gaps else 'passed',
                                          limitations=['Tek kaynak (Yahoo); SEC karşılaştırması SEC_USER_AGENT tanımlanınca eklenecek. TTM yalnızca dört ardışık çeyrekle.',
