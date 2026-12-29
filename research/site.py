@@ -8,6 +8,7 @@ to it. Nothing here needs a key or a server.
 import common_profit
 import json
 import share_basis
+import share_classes
 import shutil
 
 from common import DATA, ROOT, load
@@ -48,6 +49,7 @@ def build(u, extras, ai, opts, ins=None, inst=None):
     new = sorted({m['industry'] for m in uni['members'] if m.get('industry') and not turkish(m['industry'])})
     if new:
         print('alt sektör çevirisi yok (industries_tr.py):', ', '.join(new))
+    twin = share_classes.secondary(uni['members'], fund, prices['companies'])
     for m in uni['members']:
         s = m['symbol']
         if s not in prices['companies']:
@@ -59,7 +61,9 @@ def build(u, extras, ai, opts, ins=None, inst=None):
         row.update({k: c.get(k) for k in ROW_SCORE})
         if row.get('mcap') is None and m.get('screenCap'):
             row['mcap'] = m['screenCap']  # Nasdaq list value (millions) until the scorecard has one
-        row['alpha'] = x.get('alpha')
+        if s in twin:
+            row['of'] = twin[s]   # another class of the same company: the map draws the company once
+        row['alpha'], row['alphaT'] = x.get('alpha'), x.get('alphaT')
         rk, op, ea = risk.get(s, {}), opts.get(s, {}), earn.get(s, {})
         row.update({'var95': rk.get('var95'), 'mdd3': rk.get('mdd3'), 'ddNow': rk.get('ddNow'), 'sortino': rk.get('sortino'),
                     'iv30': op.get('iv30'), 'ivRv': op.get('ivRv'), 'skew': op.get('skew'), 'pcVol': op.get('pcVol'), 'expMove': op.get('expMove'), 'eventMove': op.get('eventMove'), 'earnInside': op.get('earnInside'),
@@ -82,7 +86,7 @@ def build(u, extras, ai, opts, ins=None, inst=None):
                   'epsAgainst': common_profit.eps_against(f) or None, 'commonFixed': f.get('commonFixed'), 'equityFixed': f.get('equityFixed'), 'sheetFixed': f.get('sheetFixed'), 'derivedQuarter': f.get('derivedQuarter'), 'yearQuarter': f.get('yearQuarter'),
                   'nextEarnings': f.get('nextEarnings'), 'epsEstimate': f.get('epsEstimate'), 'revenueEstimate': f.get('revenueEstimate'),
                   'ratings': f.get('ratings'), 'exDividendDate': f.get('exDividendDate'), 'fetched': f.get('fetched'),
-                  'price': p, 'weekly': hist['companies'].get(s), 'score': c, 'factors': x,
+                  'price': p, 'weekly': hist['companies'].get(s), 'score': {**c, 'mcap': row['mcap']} if c and c.get('mcap') is None and row.get('mcap') else c, 'factors': x,
                   'news': (extras.get('news') or {}).get(s), 'trends': (extras.get('trends') or {}).get(s),
                   'analysis': {**ai[s], 'olderBasis': True} if s in ai and older_basis(c, ai[s]['generatedAt']) else ai.get(s), 'risk': risk.get(s), 'options': opts.get(s), 'earnings': ea.get('events'),
                   'insiders': [t for t in (ins or {}).get('tx', []) if t['s'] == s][:40] or None, 'insiderSum': isum or None,

@@ -25,7 +25,7 @@ SECTORS = {'Technology': 'Information Technology', 'Health Care': 'Health Care',
            'Consumer Discretionary': 'Consumer Discretionary', 'Industrials': 'Industrials', 'Real Estate': 'Real Estate',
            'Utilities': 'Utilities', 'Energy': 'Energy', 'Basic Materials': 'Materials', 'Telecommunications': 'Communication Services',
            'Consumer Staples': 'Consumer Staples'}
-EXCLUDE = ('warrant', ' unit', 'units', ' right', 'rights', 'preferred', ' notes', 'debenture', 'subordinate')
+EXCLUDE = ('warrant', ' unit', 'units', ' right', 'rights', 'preferred', 'preference', ' notes', 'debenture', 'subordinate')
 
 
 def other_security(name):

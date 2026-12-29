@@ -73,6 +73,8 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   hesaplatır, yalnızca bu kâr eksi üç çeyrek, yeni çeyreğin HBK × hisse sayısını tutuyorsa (`newerQuarter`); diğer oranlar eski çeyrekte kalır ve sayfa bunu yazar.
 - Opsiyon: `options.py` yalnızca iki taraflı ve örtük oynaklığı en çok 5 puan (başabaşta 10) belirsiz bırakan kotasyonu kullanır (`usable`); put ile call oynaklığı başabaşta 10 puandan fazla ayrışıyorsa (vade içinde büyük temettü; PGR)
   eğim boştur; vade bilanço gününü kapsıyorsa `earnInside` yazılır.
+- İki hisse sınıfı (GOOGL/GOOG, FOXA/FOX): Yahoo her sınıfa şirketin tüm değerini verir; harita ve sektör ortancası şirketi bir kez sayar (`share_classes.py`, `of`). Pay sayısı hem tablolardan hem öteki sınıftan %15'ten fazla ayrışan sınıfın
+  değeri, tablolardaki pay sayısı × kendi fiyatıdır (FOXA).
 - Alınıp yeniden satılan araç ve makineler (CAR, GM, DE): satış geliri dört çeyrekte de harcamanın %30'unu geçiyorsa FCF getirisi ve marjına eklenir (`resale.py`, `fleetSales`); tablodaki rakam Yahoo'nundur.
 - Kazanç getirisi, firma değeri sahiplerin değerinin dörtte birinden azsa; ROIC, nakit düşülünce kalan sermaye borç + özkaynağın onda birinden azsa verilmez
   (`scorecard.MIN_EV_SHARE`, `MIN_CAPITAL_SHARE`).

@@ -24,6 +24,7 @@ import listed_part
 import oneoff
 import preferred
 import share_basis
+import share_classes
 import statistics
 
 from common import load, now_iso, num, ratio, save, envelope
@@ -153,7 +154,7 @@ BASIS_MARKS = {**dict.fromkeys(('preferredShare', 'discontinued', 'listedMcap', 
                'opEbitda': '2026-12-25T13:30:00+00:00', 'otherClaims': '2026-12-25T14:30:00+00:00', 'outsideCapital': '2026-12-26T01:32:00+00:00',
                **dict.fromkeys(('discontinuedCash', 'fcfUnclear'), '2026-12-26T15:50:00+00:00'), 'clientMoney': '2026-12-26T18:45:00+00:00',
                **dict.fromkeys(('debtUnknown', 'equityRepaired', 'quarterDerived'), '2026-12-27T00:26:00+00:00'), 'newerQuarter': '2026-12-27T00:34:00+00:00', **dict.fromkeys(('thinCapital', 'fleetSales'), '2026-12-27T00:50:00+00:00'),
-               'altmanYear': '2026-12-27T16:00:00+00:00', **dict.fromkeys(('payoutOther', 'payoutMixed', 'divRegular', 'yearQuarter'), '2026-12-29T00:00:00+00:00')}   # a tax gain in `oneoff` changes no ratio
+               'altmanYear': '2026-12-27T16:00:00+00:00', **dict.fromkeys(('payoutOther', 'payoutMixed', 'divRegular', 'yearQuarter'), '2026-12-29T00:00:00+00:00'), 'classCount': '2026-12-29T05:00:00+00:00'}   # a tax gain in `oneoff` changes no ratio
 
 
 PAYS_WITHIN = 400   # days: a yearly payer's last ex-dividend day, with some slack
@@ -202,6 +203,8 @@ def main():
     uni = {m['symbol']: m for m in load('universe.json')['members']}
     fund = load('fundamentals.json')['companies']
     prices = load('prices.json')['companies']
+    classes = {s: g for g in share_classes.groups(uni.values(), fund) for s in g}
+    twin = share_classes.secondary(uni.values(), fund, prices)
     out, profit_yield = {}, {}   # profit_yield: also of a loss, which has no P/E
     for sym, m in uni.items():
         f, p = fund.get(sym), prices.get(sym, {})
@@ -235,6 +238,9 @@ def main():
         fin = sector in FIN
         against = common_profit.eps_against(f)   # EPS that contradicts its period's loss
         wrong_eps = common_profit.ttm_eps_wrong(f) if flows is t else ps[0] in against.get('annual', [])
+        fixed = share_classes.class_cap(sym, classes.get(sym, []), fund, prices, share_basis.newest_count(f)) if fx_ok else None
+        if fixed:   # Yahoo's value of this class rests on a wrong share count (FOXA)
+            mcap, info = fixed, {**info, 'marketCap': fixed * 1e6}
         whole = mcap   # shown on the page; the multiples below may need another base (listed_part.py)
         part = listed_part.listed(info, bal, {**flows, 'eps': None} if wrong_eps else flows, share_basis.newest_count(f), p.get('close')) if num(mcap) else None
         prior = None if part or not num(mcap) else listed_part.before_issue(info, share_basis.count_at(f, period), bal.get('shares'), p.get('close'),
@@ -365,6 +371,8 @@ def main():
             fixes = share_basis.aligned(f)   # a split between the two years is not a share issue
             score, parts, sig = piotroski(*(share_basis.with_aligned(f, 'annual', p, fixes) for p in ps[:2]))
             rec.update({'fScore': score, 'fParts': parts, 'fSignals': sig})
+        if fixed:
+            rec['classCount'] = True
         rec['altmanZ'] = None if sector in NO_ALTMAN or customers else altman(bal, flows, ebit, mcap)
         yearly = altman(a0, a0, operating_profit(a0)[0], mcap) if num(rec['altmanZ']) else None
         if num(yearly) and zone(yearly) != zone(rec['altmanZ']):
@@ -372,12 +380,13 @@ def main():
         if num(p.get('y1')) and num(p.get('m1')):
             rec['mom12_1'] = r((1 + p['y1']) / (1 + p['m1']) - 1)
         tgt, close = info.get('targetMeanPrice'), p.get('close')
-        rec['targetUpside'] = r(tgt / close - 1) if num(tgt) and num(close) and close > 0 and fx_ok else None
+        rec['targetUpside'] = r(tgt / close - 1) if num(tgt) and num(close) and close > 0 else None   # both in the share's own dollars, also for a foreign reporter
         out[sym] = rec
     # Sector medians and relative multiples.
     by_sector = {}
     for sym, rec in out.items():
-        by_sector.setdefault(uni[sym]['sector'], []).append(rec)
+        if sym not in twin:   # a company with two classes counts once
+            by_sector.setdefault(uni[sym]['sector'], []).append(rec)
     medians = {}
     for sec, recs in by_sector.items():
         medians[sec] = {}
@@ -385,7 +394,7 @@ def main():
             vals = [x[k] for x in recs if num(x.get(k))]
             medians[sec][k] = round(statistics.median(vals), 4) if len(vals) >= 5 else None
     for sym, rec in out.items():
-        med = medians[uni[sym]['sector']]
+        med = medians.get(uni[sym]['sector'], {})
         rec['peVsSector'] = r(rec['pe'] / med['pe'] - 1) if num(rec.get('pe')) and num(med.get('pe')) else None
         rec['evEbitdaVsSector'] = r(rec['evEbitda'] / med['evEbitda'] - 1) if num(rec.get('evEbitda')) and num(med.get('evEbitda')) else None
     # Greenblatt magic formula among non-financials with positive EBIT.
@@ -437,7 +446,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@25', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@26', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')

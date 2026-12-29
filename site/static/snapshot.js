@@ -33,7 +33,7 @@
     ];
     const vs = (md, d) => (fin(md) ? `sektör ${num(md, d)}` : '');
     const value = [
-      fin(sc.pe) && sc.pe > 0 && it('F/K', num(sc.pe), '', 'Sektör: şirketin kendi listesindeki (S&P 500 ya da Nasdaq) aynı sektörün ortancası.', vs(m?.pe)),
+      fin(sc.pe) && sc.pe > 0 && !(d.ttm?.operating < 0 && d.m?.sector !== 'Financials') && it('F/K', num(sc.pe), '', 'Sektör: şirketin kendi listesindeki (S&P 500 ya da Nasdaq) aynı sektörün ortancası.', vs(m?.pe)),
       fin(sc.pb) && sc.pb > 0 && it('PD/DD', num(sc.pb, 2), '', '', vs(m?.pb, 2)),
       fin(sc.fcfYield) && it('FCF getirisi', level(sc.fcfYield * 100)),
       rank(d, 'value'),
