@@ -324,7 +324,7 @@ def main():
         if flows is t and f.get('derivedQuarter'):
             rec['quarterDerived'] = True      # until 2026-12-27 on the last fiscal year (missing_quarter.py)
         if flows is t and odd:
-            rec['yearQuarter'] = 'mixed' if odd.get('mixed') else 'gross' if odd.get('gross') else 'whole'
+            rec['yearQuarter'] = 'mixed' if odd.get('mixed') else 'sold' if odd.get('gross') and odd.get('operating') else 'gross' if odd.get('gross') else 'operating' if odd.get('operating') else 'whole'
         if thin and num(ebit) and not fin:
             rec['thinCapital'] = r(invested, 1)   # said on the page
         if newer:
@@ -437,7 +437,7 @@ def main():
         x['composite'] = round(sum(parts) / 4) if all(v is not None for v in parts) else None
     save('scorecard.json', {**envelope(as_of=now_iso()[:10], sources=['fundamentals.json (Yahoo)', 'prices.json', 'risk.json'],
                                        coverage={'companies': len(out), 'composite': sum(1 for x in out.values() if x['composite'] is not None)},
-                                       methodology='scorecard@24', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
+                                       methodology='scorecard@25', limitations=['Bugünkü kesit; geçmişe dönük sınanmaz. Eksik girdi skorsuz bırakılır.']),
                             'generated': now_iso(), 'companies': out, 'sectorMedians': medians,
                             'greenblattCount': len(order)})
     print(f'{len(out)} scored; Greenblatt {len(order)}; composite {sum(1 for x in out.values() if x["composite"] is not None)}')

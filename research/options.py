@@ -16,10 +16,13 @@ For each of the --top largest members:
   (E|move| = 0.8 sigma). It is compared with past one-day reactions and left
   empty when no pre-announcement expiry exists or the difference is negative.
 
-Quotes are delayed and illiquid strikes are skipped (no bid, IV under 1%).
+Quotes are delayed. A strike is used only with a live two-sided quote whose half spread is worth at most
+MAX_IV_ERROR of implied volatility (`usable`); until options@2 a strike without a bid counted, and TJX led
+the skew table on a put nobody bid for. A chain without a single bid keeps the previous record.
 A failed symbol keeps its previous record, marked with its own date.
 """
 import argparse
+import math
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
@@ -38,9 +41,26 @@ def mid(row):
     return row.get('lastPrice') or None
 
 
-def near(df, k, tol=0.04):
-    """Strike nearest k with a usable IV, or None if the nearest is more than tol away."""
-    df = df[(df['impliedVolatility'] > 0.01)]
+MAX_IV_ERROR = 0.05     # half the bid-ask spread, in volatility points (5 points)
+MAX_ATM_ERROR = 0.10    # for iv30, the mean of two quotes and never a difference
+MAX_PARITY_GAP = 0.10   # put minus call at the money; more means a large dividend inside the term, not fear
+
+
+def usable(row, spot, days, error=MAX_IV_ERROR):
+    """True when the quote pins the implied volatility down: bid and ask present, and half their distance over the
+    option's vega (Black-Scholes, no rate) is at most `error`."""
+    b, a, iv = row.get('bid') or 0, row.get('ask') or 0, row.get('impliedVolatility') or 0
+    if not (b > 0 and a >= b and iv > 0.01 and days > 0):
+        return False
+    sd = iv * math.sqrt(days / 365)
+    d1 = math.log(spot / row['strike']) / sd + sd / 2
+    vega = spot * math.exp(-d1 * d1 / 2) / math.sqrt(2 * math.pi) * math.sqrt(days / 365)
+    return vega > 0 and (a - b) / 2 / vega <= error
+
+
+def near(df, k, spot, days, tol=0.04, error=MAX_IV_ERROR):
+    """Strike nearest k with a usable quote, or None if the nearest is more than tol away."""
+    df = df[[usable(r, spot, days, error) for r in df.to_dict('records')]]
     if df.empty:
         return None
     row = df.iloc[(df['strike'] - k).abs().argsort().iloc[0]]
@@ -57,12 +77,17 @@ def one(sym, yahoo, spot, earn):
     e30 = min((e for e in exps if days[e] >= 14), key=lambda e: abs(days[e] - 30), default=None)
     ch = t.option_chain(e30)
     calls, puts = ch.calls, ch.puts
-    c, p = near(calls, spot), near(puts, spot)
+    if not ((calls['bid'].fillna(0) > 0).any() or (puts['bid'].fillna(0) > 0).any()):
+        raise RuntimeError('canlı kotasyon yok')
+    c, p = (near(x, spot, spot, days[e30], error=MAX_ATM_ERROR) for x in (calls, puts))
     rec = {'exp30': e30, 'days30': days[e30]}
     if c is not None and p is not None:
         rec['iv30'] = clean((c['impliedVolatility'] + p['impliedVolatility']) / 2, 4)
-    p90, c110 = near(puts, spot * 0.9), near(calls, spot * 1.1)
-    if p90 is not None and c110 is not None:
+    p90, c110 = near(puts, spot * 0.9, spot, days[e30]), near(calls, spot * 1.1, spot, days[e30])
+    # Yahoo's implied volatilities ignore dividends: a large one lifts every put and lowers every call (PGR's yearly payment,
+    # 0.51 against 0.15 at the money), which would read as fear of a fall.
+    level = c is not None and p is not None and abs(p['impliedVolatility'] - c['impliedVolatility']) <= MAX_PARITY_GAP
+    if p90 is not None and c110 is not None and level:
         rec['skew'] = clean(p90['impliedVolatility'] - c110['impliedVolatility'], 4)
     cv, pv = calls['volume'].fillna(0).sum(), puts['volume'].fillna(0).sum()
     co, po = calls['openInterest'].fillna(0).sum(), puts['openInterest'].fillna(0).sum()
@@ -70,12 +95,14 @@ def one(sym, yahoo, spot, earn):
     rec['pcOi'] = clean(po / co, 2) if co else None
     if earn:
         ed = date.fromisoformat(earn[:10])
+        if today <= ed < date.fromisoformat(e30):
+            rec['earnInside'] = earn[:10]       # iv30 and ivRv then hold the announcement day too
         # Only near announcements: for a distant date the straddle mostly prices ordinary drift, not the event.
         after = [e for e in exps if date.fromisoformat(e) > ed and 0 <= (ed - today).days <= 21]
         if after:
             ee = after[0]
             che = ch if ee == e30 else t.option_chain(ee)
-            ce, pe = near(che.calls, spot), near(che.puts, spot)
+            ce, pe = near(che.calls, spot, spot, days[ee]), near(che.puts, spot, spot, days[ee])
             if ce is not None and pe is not None and mid(ce) and mid(pe):
                 move = (mid(ce) + mid(pe)) / spot
                 ta = max(int(np.busday_count(today, date.fromisoformat(ee))), 1)
@@ -85,7 +112,7 @@ def one(sym, yahoo, spot, earn):
                 before = [e for e in exps if date.fromisoformat(e) < ed and (date.fromisoformat(e) - today).days >= 1]
                 if before:
                     chb = t.option_chain(before[-1])
-                    cb, pb = near(chb.calls, spot), near(chb.puts, spot)
+                    cb, pb = near(chb.calls, spot, spot, days[before[-1]]), near(chb.puts, spot, spot, days[before[-1]])
                     if cb is not None and pb is not None:
                         sa = (ce['impliedVolatility'] + pe['impliedVolatility']) / 2
                         sb = (cb['impliedVolatility'] + pb['impliedVolatility']) / 2
@@ -136,8 +163,8 @@ def main():
                 if s in prev:
                     out[s] = prev[s]
     save('options.json', {**envelope(as_of=now_iso()[:10], sources=['Yahoo Finance opsiyon zincirleri (yfinance), gecikmeli'],
-                                     coverage={'companies': len(out), 'gaps': len(gaps)}, methodology='options@1',
-                                     limitations=['Gecikmeli kotasyon; düşük hacimli kontratlarda örtük oynaklık güvenilmez.']),
+                                     coverage={'companies': len(out), 'gaps': len(gaps)}, methodology='options@2',
+                                     limitations=['Gecikmeli kotasyon; alış teklifi olmayan ya da alış-satış farkı örtük oynaklıkta 5 puandan fazla belirsizlik bırakan kontratlar kullanılmaz; o ölçü boş kalır.']),
                           'generated': now_iso(), 'source': 'Yahoo Finance opsiyon zincirleri (yfinance), gecikmeli', 'top': args.top,
                           'companies': out, 'gaps': gaps})
     print(f'{len(out)} with options data, {len(gaps)} gaps')

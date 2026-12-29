@@ -11,11 +11,15 @@ found against a second source).
 2. The company split up and the nine months were restated without the part that left, the year was not (HON 22,739 beside
    4,929 and 9,143; APTV, MIDD; DD -1,871): the difference holds a year of another business. No trailing revenue or
    operating figure, so no ratio from them. Net income stays: its total is of the same owners before and after.
+   Yahoo's own trailing revenue usually shows it, but adds the same quarter up for some (PPLI, ZD, AHCO, CERT). There the
+   discontinued rows tell: one after the year's end and one in the restated quarter before it, beside a jump in revenue.
 3. Costs were classified otherwise in the year than in the quarters (CYTK gross margins 0.87, -4.87, 0.80; HLIT, TRS, VCTR):
-   no trailing gross profit.
+   no trailing gross profit. After such a sale the operating rows are of two businesses too (TRS, HLIT): no trailing one.
+4. An operating income far above the gross profit in this quarter only (ENTG 569.5 beside a gross profit of 360.6): no trailing
+   operating income; Yahoo's EBIT row takes its place.
 
 The quarterly rows keep Yahoo's figures; the record says what was done under `yearQuarter`: {'end', 'whole': [rows],
-'revenue': the quarter's revenue as derived, 'mixed': True, 'gross': True}. Works on the finished record, any number of times.
+'revenue': the quarter's revenue as derived, 'mixed': True, 'gross': True, 'operating': [rows left out]}. Works on the finished record, any number of times.
 """
 FINANCIAL = 'Financial Services'
 POSITIVE = ('revenue', 'grossProfit', 'depreciation')                          # rows a quarter cannot have below zero
@@ -30,6 +34,13 @@ def yahoo_revenue(info):
     """Yahoo's trailing revenue in millions, from its market value and P/S; None without both."""
     cap, ps = info.get('marketCap'), info.get('priceToSalesTrailing12Months')
     return cap / ps / 1e6 if _num(cap) and _num(ps) and ps > 0 else None
+
+
+def sold_since(rec, qs, i):
+    """A business was sold or spun off after the year ended at qs[i]: a discontinued row in a later quarter and one in the
+    restated quarters before the year's end. A sale within the year (FWONA) has no later row and is in both alike."""
+    rows = (rec.get('discontinued') or {}).get('quarterly') or {}
+    return any(rows.get(p) for p in qs[:i]) and any(rows.get(p) for p in qs[i + 1:i + 3])
 
 
 def margin(rows):
@@ -65,12 +76,20 @@ def find(rec):
             total = sum(others) + q['revenue']
             if (q['revenue'] <= 0 or q['revenue'] > 1.5 * max(sides)) and abs(total / known - 1) > 0.05:
                 out['mixed'] = True
+        if not whole and 'mixed' not in out and info.get('sector') != FINANCIAL and q['revenue'] > 1.3 * max(sides) and sold_since(rec, qs, i):
+            out['mixed'] = True
     m, b, rest = margin(q), margin(before), [margin(quarterly[p]) for p in qs[:4] if p != qs[i]]
     if not out and m is not None and None not in rest and max(rest) - min(rest) < 0.2 and min(abs(m - x) for x in rest) > 0.4:
         # A company whose margin rose for good looks the same from one side only (IOND): the quarter before must agree,
         # unless the margin is one no business has.
         if not -0.5 <= m <= 1 or b is not None and min(abs(b - x) for x in rest) < 0.15:
             out['gross'] = True
+            if sold_since(rec, qs, i):
+                out['operating'] = ['operating', 'ebit', 'ebitda']
+    over = lambda x: _num(x.get('operating')) and _num(x.get('grossProfit')) and x['grossProfit'] > 0 and x['operating'] > 1.3 * x['grossProfit']
+    steady = all((quarterly[p].get('grossProfit') or 0) > 0 and not over(quarterly[p]) for p in qs[:5] if p != qs[i])      # ULCC's is around zero
+    if not out and over(q) and steady:
+        out['operating'] = ['operating']
     return {'end': qs[i], **out} if out else {}
 
 
@@ -91,5 +110,7 @@ def repair(rec):
             ttm[k] = None
     if found.get('gross'):
         ttm['grossProfit'] = None
+    for k in found.get('operating', []):
+        ttm[k] = None
     rec['yearQuarter'] = found
     return found

@@ -43,6 +43,27 @@ def test_split_up_company_has_no_trailing_operating_rows():
     assert year_quarter.repair(r)['mixed']
 
 
+def test_a_sale_after_the_year_shows_in_the_discontinued_rows():
+    sold = {'quarterly': {Q[4]: -0.2, Q[0]: 31.0}}
+    r = rec([447, 1091, 423, 437, 431], year=2393, known=2365)             # PPLI: Yahoo's own total counts it too
+    assert year_quarter.repair(r) == {}
+    r['discontinued'] = sold
+    assert year_quarter.repair(r)['mixed'] and r['ttm']['revenue'] is None
+    r = rec([1000, 1480, 1000, 1000, 1000], year=4480, known=4480)         # FWONA: sold within the year, a strong season
+    r['discontinued'] = {'annual': {Q[1]: -41.0}, 'quarterly': {Q[0]: -50.0}}
+    assert year_quarter.repair(r) == {}
+    r = rec([100] * 5, [52, -56, 52, 52, 52], year=400, known=400)         # HLIT: revenue agrees, costs are of two businesses
+    r['discontinued'] = sold
+    assert year_quarter.repair(r)['operating'] and r['ttm']['ebitda'] is None and r['ttm']['revenue'] == 400
+
+
+def test_operating_income_above_the_gross_profit_is_left_out():
+    r = rec([807, 824, 812, 883, 1006], [351, 361, 381, 420, 500], year=3197, known=3524)      # ENTG
+    for p, v in zip(Q, (123, 569, 142, 160, 231)):
+        r['quarterly'][p]['operating'] = v
+    assert year_quarter.repair(r) == {'end': Q[1], 'operating': ['operating']} and r['ttm']['operating'] is None and r['ttm']['ebitda'] == 40.0
+
+
 def test_a_strong_season_and_a_quarter_yahoo_already_counts_are_no_split_up():
     r = rec([1000, 2500, 1000, 1000, 1000], year=5500, known=5500)
     assert year_quarter.repair(r) == {} and r['ttm']['revenue'] == 5500 and 'yearQuarter' not in r

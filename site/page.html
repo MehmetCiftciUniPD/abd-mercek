@@ -1034,7 +1034,7 @@ const PANELS = {
       const isDerived = p => mode === 'quarterly' && has({ quarterly: Object.keys(d.derivedQuarter || {}) }, p) && p !== 'TTM', anyDerived = has({ quarterly: Object.keys(d.derivedQuarter || {}) }, 'TTM');
       // The quarter that ends a fiscal year with rows that are not that quarter's (year_quarter.py): not shown as its figures.
       const odd = d.yearQuarter || {}, OPER = ['revenue', 'grossProfit', 'operating', 'ebit', 'ebitda', 'depreciation'];
-      const isOdd = (p, k) => mode === 'quarterly' && p === odd.end && ((odd.whole || []).includes(k) || (!!odd.mixed && OPER.includes(k)) || (!!odd.gross && k === 'grossProfit'));
+      const isOdd = (p, k) => mode === 'quarterly' && p === odd.end && ((odd.whole || []).includes(k) || (!!odd.mixed && OPER.includes(k)) || (!!odd.gross && k === 'grossProfit') || (odd.operating || []).includes(k));
       const chartBox = h('div');
       const ordered = cols.slice().reverse().filter(c => c[0] !== 'TTM');
       put(el, 
@@ -1087,7 +1087,9 @@ const PANELS = {
       isNum(sc.preferredShare) ? h('p', { class: 'note', text: `Özkaynağın ${sc.preferredShare > 1 ? 'tamamından fazlası' : fpct(sc.preferredShare) + ' kadarı'} imtiyazlı hisse sahiplerine ait. Net kâr ve piyasa değeri yalnızca adi hisselerin olduğundan ${isNum(sc.pb) ? 'PD/DD ve ROE' : 'ROE'} bu pay çıkarılarak hesaplanır; Mali tablolar sekmesindeki özkaynak ise toplamdır.` }) : null,
       sc.yearQuarter ? h('p', { class: 'note', text: { mixed: 'Marjlar, F/S, FD/FAVÖK, ROIC ve kazanç getirisi boş: şirket bir işini ayırdı; Yahoo önceki çeyrekleri o iş olmadan, mali yılı ise onunla birlikte veriyor. İkisinin farkından çıkan son mali yıl çeyreği yanlış olduğu için son 12 ayın hasılatı ve faaliyet kârı hesaplanmadı.',
         gross: 'Brüt marj boş: Yahoo mali yılın son çeyreğinde maliyetleri diğer çeyreklerden farklı sınıflandırıyor; dört çeyreğin toplamı gerçek marjı göstermez.',
-        whole: 'Yahoo, mali yılın son çeyreğinde bazı satırlara çeyreğin değil bütün yılın tutarını yazmış. Son 12 ay, hasılatta Yahoo\'nun kendi F/S oranındaki tutara göre düzeltildi; doğrulanamayan satır ve ona dayanan oran boş bırakıldı.' }[sc.yearQuarter] || '' }) : null,
+        sold: 'Brüt marj, faaliyet marjı, FD/FAVÖK, ROIC ve kazanç getirisi boş: şirket bir işini sattı; Yahoo önceki çeyreklerin maliyetlerini o iş olmadan, mali yılınkini onunla birlikte veriyor. İkisinin farkından çıkan son mali yıl çeyreği gerçek kârı göstermez.',
+        operating: 'Faaliyet marjı boş: Yahoo mali yılın son çeyreğinde faaliyet kârını brüt kârın çok üstünde veriyor, bu olamaz. FD/FAVÖK, ROIC ve kazanç getirisi Yahoo\'nun FVÖK satırıyla hesaplandı.',
+        whole: 'Yahoo, mali yılın son çeyreğinde bazı satırlara çeyreğin değil bütün yılın tutarını yazmış. ' + (isNum(d.yearQuarter?.revenue) ? 'Son 12 ayın hasılatı Yahoo\'nun kendi F/S oranındaki tutara göre düzeltildi; doğrulanamayan' : 'Doğrulanamayan') + ' satır ve ona dayanan oran boş bırakıldı.' }[sc.yearQuarter] || '' }) : null,
       sc.newerQuarter ? h('p', { class: 'note', text: isNum(sc.newerQuarter.ttmNetIncome)
         ? `Şirket ${fdate(sc.newerQuarter.end)} ile biten çeyreği açıkladı: ${isNum(sc.newerQuarter.revenue) ? `hasılat ${fmoney(sc.newerQuarter.revenue)} $, ` : ''}net ${sc.newerQuarter.netIncome < 0 ? 'zarar' : 'kâr'} ${fmoney(Math.abs(sc.newerQuarter.netIncome))} $. Yahoo'nun mali tablolarında bu çeyrek henüz yok. F/K bu çeyreği de içeren son 12 ayın ${sc.newerQuarter.ttmNetIncome < 0 ? 'zararına' : 'kârına'} (${fmoney(Math.abs(sc.newerQuarter.ttmNetIncome))} $) göredir; diğer oranlar bir önceki çeyrekte kalır.`
         : `Şirket ${fdate(sc.newerQuarter.end)} ile biten çeyreği açıkladı ama rakamları Yahoo'nun mali tablolarında henüz yok. ${isNum(sc.pe) ? 'F/K dahil bütün oranlar' : 'Oranlar'} bir önceki çeyreğe göredir.` }) : null,
@@ -1770,7 +1772,7 @@ function plainCompany(d) {
   const r1s = ev.filter(e => isNum(e.r1)).map(e => Math.abs(e.r1));
   if (!isNum(o.eventMove) && isNum(o.expMove)) out.push(['info', `Opsiyon piyasası ${fdate(o.earnDate)} bilançosunu da kapsayan ${fdate(o.earnExp)} vadesine kadar yaklaşık ±${pctTxt(o.expMove, 1)} hareket fiyatlıyor.`]);
   if (isNum(o.eventMove)) out.push(['info', `Opsiyon piyasası ${fdate(o.earnDate)} bilançosu günü için yaklaşık ±${pctTxt(o.eventMove, 1)} hareket fiyatlıyor` + (r1s.length ? `; geçmiş bilanço günlerinde ortalama ±${pctTxt(r1s.reduce((a, b) => a + b, 0) / r1s.length, 1)} hareket etti.` : '.')]);
-  else if (isNum(o.ivRv)) out.push(o.ivRv > 1.25 ? ['mid', 'Opsiyonlar son günlerin hareketine göre pahalı: piyasa yakında daha dalgalı bir dönem bekliyor.'] : null);
+  else if (isNum(o.ivRv)) out.push(o.ivRv > 1.25 ? ['mid', 'Opsiyonlar son günlerin hareketine göre pahalı: ' + (o.earnInside ? `vade ${fdate(o.earnInside)} bilançosunu da kapsıyor.` : 'piyasa yakında daha dalgalı bir dönem bekliyor.')] : null);
   const beats = ev.filter(e => isNum(e.surprise));
   if (beats.length >= 4) { const b = beats.filter(e => e.surprise > 0).length; out.push([b / beats.length >= 0.75 ? 'good' : b / beats.length < 0.5 ? 'bad' : 'info', b ? `Son ${beats.length} bilançonun ${b}'${LOC[b] || 'inde'} analist kâr beklentisini aştı.` : `Son ${beats.length} bilançonun hiçbirinde analist kâr beklentisini aşamadı.`]); }
   if (isNum(sc.composite)) out.push(['info', `Bileşik skor ${sc.composite}/100: değer ${sc.value ?? '—'}, kalite ${sc.quality ?? '—'}, momentum ${sc.momentum ?? '—'}. (100 = ${uname} en iyisi${sc.lenderQuality ? '; bileşikte değer ve kalite benzer finans şirketleri arasındaki sırayla' : ''})`]);
@@ -2167,12 +2169,12 @@ async function renderOptions(el) {
         { k: 'mr', t: 'Beklenen / geçmiş', f: r => isNum(r.eventMove) && isNum(r.avgMove) ? fnum(r.eventMove / r.avgMove, 2) + '×' : '—', sv: r => isNum(r.eventMove) && isNum(r.avgMove) ? r.eventMove / r.avgMove : null },
         { k: 'yorum', t: 'Yorum', l: 1, f: r => h('span', { style: 'display:inline-flex;gap:4px;flex-wrap:wrap' }, optVerdicts(r)), sv: r => optVerdicts(r).length },
       ], 'iv30', -1, { onclick: r => openFile(r.s) })),
-    h('p', { class: 'note', text: `IV 30g: ~30 günlük vadede başabaş kullanım fiyatındaki call ve put örtük oynaklığının ortalaması. Gerçekleşen: son 21 işlem gününün yıllık oynaklığı. Eğim: %90 kullanım fiyatlı put ile %110 call arasındaki IV farkı; yüksekse piyasa düşüşe karşı korunmaya daha çok ödüyor. Beklenen hareket: bilanço sonrasındaki ilk vadede başabaş straddle fiyatı / hisse fiyatı. Kaynak: Yahoo opsiyon zincirleri, gecikmeli; ${fdate(DATA.meta.optionsGenerated)}.` }));
+    h('p', { class: 'note', text: `IV 30g: ~30 günlük vadede başabaş kullanım fiyatındaki call ve put örtük oynaklığının ortalaması. Gerçekleşen: son 21 işlem gününün yıllık oynaklığı. Eğim: %90 kullanım fiyatlı put ile %110 call arasındaki IV farkı; yüksekse piyasa düşüşe karşı korunmaya daha çok ödüyor. Alış teklifi olmayan ya da alış-satış farkı geniş kotasyonlar kullanılmaz, o ölçü boş kalır; büyük temettü yüzünden put ve call oynaklığı ayrışan hissede eğim verilmez. Vade bilanço gününü kapsıyorsa beklenen dalgalanma o günü de içerir. Beklenen hareket: bilanço sonrasındaki ilk vadede başabaş straddle fiyatı / hisse fiyatı. Kaynak: Yahoo opsiyon zincirleri, gecikmeli; ${fdate(DATA.meta.optionsGenerated)}.` }));
 }
 
 function optVerdicts(r) {
   const v = [];
-  if (r.ivRv > 1.25) v.push(badge('opsiyon pahalı', 'mid')); else if (r.ivRv < 0.85) v.push(badge('sakin bekleniyor', 'info'));
+  if (r.ivRv > 1.25) v.push(badge(r.earnInside ? 'opsiyon pahalı (bilanço var)' : 'opsiyon pahalı', r.earnInside ? 'info' : 'mid')); else if (r.ivRv < 0.85) v.push(badge('sakin bekleniyor', 'info'));
   if (r.skew > 0.15) v.push(badge('düşüş korkusu', 'bad'));
   if (isNum(r.eventMove) && isNum(r.avgMove) && r.eventMove / r.avgMove > 1.3) v.push(badge('olağandan büyük bilanço tepkisi bekleniyor', 'mid'));
   if (r.pcVol > 1.5) v.push(badge('put ağırlıklı', 'bad'));
@@ -2292,7 +2294,7 @@ Object.assign(PANELS, {
     put(el, 
       plainBox('Opsiyon piyasası ne diyor?', [
         isNum(o.iv30) ? ['info', `Önümüzdeki ay için tipik hareket beklentisi ±${pctTxt(o.iv30 / Math.sqrt(12))} (yıllık beklenen dalgalanma ${pctTxt(o.iv30)}).`] : null,
-        isNum(o.ivRv) ? (o.ivRv > 1.25 ? ['mid', `Opsiyonlar son bir ayın hareketine göre pahalı (${fnum(o.ivRv, 2)} kat): piyasa yakında daha dalgalı bir dönem bekliyor.`] : o.ivRv < 0.85 ? ['info', `Opsiyonlar son bir ayın hareketine göre ucuz (${fnum(o.ivRv, 2)} kat): piyasa sakinleşme bekliyor.`] : ['info', 'Opsiyon fiyatları son bir ayın hareketiyle uyumlu.']) : null,
+        isNum(o.ivRv) ? (o.ivRv > 1.25 ? ['mid', `Opsiyonlar son bir ayın hareketine göre pahalı (${fnum(o.ivRv, 2)} kat): ${o.earnInside ? `vade ${fdate(o.earnInside)} bilançosunu da kapsıyor, fiyatın bir kısmı o günün hareketidir.` : 'piyasa yakında daha dalgalı bir dönem bekliyor.'}`] : o.ivRv < 0.85 ? ['info', `Opsiyonlar son bir ayın hareketine göre ucuz (${fnum(o.ivRv, 2)} kat): piyasa sakinleşme bekliyor.`] : ['info', 'Opsiyon fiyatları son bir ayın hareketiyle uyumlu.']) : null,
         isNum(o.skew) ? (o.skew > 0.15 ? ['bad', 'Yatırımcılar düşüşe karşı belirgin şekilde sigorta alıyor.'] : o.skew < 0.03 ? ['good', 'Düşüşe karşı korunma talebi düşük; yükseliş tarafı da benzer fiyatlanıyor.'] : ['info', 'Düşüşe karşı korunma talebi olağan seviyede.']) : null,
         isNum(o.expMove) ? ['info', `${fdate(o.earnExp)} vadesine kadar ±${pctTxt(o.expMove, 1)} hareket fiyatlanıyor` + (isNum(o.eventMove) ? `; bunun ${fdate(o.earnDate)} bilanço gününe düşen payı yaklaşık ±${pctTxt(o.eventMove, 1)}.` : ` (${fdate(o.earnDate)} bilançosu dahil).`) + ' Yönü bilinmez.'] : null]),
       h('div', { class: 'kf' }, [['Beklenen dalgalanma', fpct(o.iv30)], ['Yaşanan dalgalanma', fpct(o.rv30)], ['Opsiyon pahalılığı', fnum(o.ivRv, 2)], ['Düşüş korkusu', isNum(o.skew) ? fnum(o.skew * 100, 1) + ' puan' : '—'],
@@ -2303,14 +2305,16 @@ Object.assign(PANELS, {
   },
   bilanco(d, el) {
     const ev = d.earnings || [];
+    // A percentage over an estimate of a few cents says nothing (INTC: 0,01 beklentiye 0,23 = +%3.162) and flattens the chart.
+    const surp = e => isNum(e.est) && Math.abs(e.est) >= 0.05 ? e.surprise : null;
     const c = h('div');
     put(el, c, h('div', { class: 'ftable' }, h('table', null,
       h('thead', null, h('tr', null, ['Tarih', 'Zaman', 'Beklenti', 'Gerçekleşen', 'Sürpriz', 'Tepki', 'SPY\'a göre', '20 gün kayma'].map((t, i) => h('th', { class: i < 2 ? 'l' : '' }, t)))),
       h('tbody', null, ev.map(e => h('tr', null, h('td', { class: 'l num', text: fdate(e.d) }), h('td', { class: 'l mut', text: e.time }), h('td', { class: 'num', text: fnum(e.est, 2) }), h('td', { class: 'num', text: fnum(e.eps, 2) }),
-        h('td', { class: 'num ' + cls(e.surprise), text: fsign(e.surprise) }), h('td', { class: 'num ' + cls(e.r1), text: fsign(e.r1) }), h('td', { class: 'num ' + cls(e.ab1), text: fsign(e.ab1) }), h('td', { class: 'num ' + cls(e.drift20), text: fsign(e.drift20) })))))),
-      h('p', { class: 'note', text: 'Tepki: açıklamanın fiyatlandığı günün getirisi (kapanış sonrası açıklamalarda ertesi gün). Kayma: tepki gününden 20 işlem günü sonrasına SPY\'a göre fark.' }));
+        h('td', { class: 'num ' + cls(e.surprise), title: isNum(e.surprise) && !isNum(surp(e)) ? 'Beklenti sıfıra yakın: yüzde fark anlamsız' : null, text: isNum(surp(e)) ? fsign(e.surprise) : isNum(e.surprise) ? (e.surprise > 0 ? 'üstünde' : 'altında') : '—' }), h('td', { class: 'num ' + cls(e.r1), text: fsign(e.r1) }), h('td', { class: 'num ' + cls(e.ab1), text: fsign(e.ab1) }), h('td', { class: 'num ' + cls(e.drift20), text: fsign(e.drift20) })))))),
+      h('p', { class: 'note', text: 'Tepki: açıklamanın fiyatlandığı günün getirisi (kapanış sonrası açıklamalarda ertesi gün). Kayma: tepki gününden 20 işlem günü sonrasına SPY\'a göre fark. Beklenti hisse başına 5 sentin altındaysa sürpriz yüzde olarak yazılmaz.' }));
     const evr = ev.slice().reverse();
-    barChart(c, evr.map(e => e.d.slice(2, 7)), [{ name: 'HBK sürprizi', color: '--s1', v: evr.map(e => e.surprise) }, { name: 'Tepki (SPY\'a göre)', color: '--s2', v: evr.map(e => e.ab1) }], { height: 180, fy: v => fpct(v, 0), ft: v => fsign(v, 1) });
+    barChart(c, evr.map(e => e.d.slice(2, 7)), [{ name: 'HBK sürprizi', color: '--s1', v: evr.map(surp) }, { name: 'Tepki (SPY\'a göre)', color: '--s2', v: evr.map(e => e.ab1) }], { height: 180, fy: v => fpct(v, 0), ft: v => fsign(v, 1) });
   },
 });
 

@@ -40,3 +40,10 @@ def test_hedge_stability_and_labels():
     assert pairs.label('tested', {'meanReverting': False}, True) == 'In-sample tested'
     assert pairs.label('tested', {'meanReverting': True}, False) == 'Out-of-sample tested'
     assert pairs.label('tested', {'meanReverting': True}, True) == 'Robustness tested'
+
+
+def test_a_jump_through_the_mean_closes_the_position():
+    # Short at z 2.5, then the spread falls through the whole band in one session: the trade is over.
+    z = np.array([0.0, 2.5, 2.4, -1.0, -1.2, -1.5, -1.6])
+    r = pairs.oos_trade(z, np.r_[0.0, np.diff(z)] * 0.01, 1.0, cost=0.0, borrow=0.0)
+    assert r['trades'] == 1 and r['days'] == 2                       # filled at the third close, closed at the fifth

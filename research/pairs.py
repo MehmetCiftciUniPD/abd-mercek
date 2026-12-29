@@ -19,7 +19,8 @@ Test window: the spread built with the formation hedge ratio is tested again
 applies). `oos.meanReverting` says whether it still reverts.
 
 Out-of-sample trading check (test window only, every parameter from the formation window): enter
-when |z| > 2 (short the spread above, long below), exit when |z| < 0.5 or at the window end. A
+when |z| > 2 (short the spread above, long below), exit when z is back within 0.5 of the mean or beyond it
+(until pairs@4 a jump through the band left the position open), or at the window end. A
 signal at a close fills at the next close. Costs: 0.10% per side on each leg's notional (1 + |beta|
 per unit of A), and borrowing 1% a year on the short leg while a position is open. The return is
 per unit of gross notional. Hedge-ratio stability: the ratio refitted on each half of the formation
@@ -103,7 +104,7 @@ def oos_trade(z, de, beta, entry=ENTRY, exit_=EXIT, cost=COST, borrow=BORROW):
             pos = pending
         if pos == 0 and abs(z[t]) > entry:                       # decide at today's close, fill tomorrow
             pending = -1 if z[t] > 0 else 1
-        elif pos and abs(z[t]) < exit_:
+        elif pos and -pos * z[t] < exit_:                        # back at the mean, or through it in one step
             pending = 0
         else:
             pending = pos
@@ -203,9 +204,9 @@ def main():
             f['zh'] = {'d': [d.date().isoformat() for d, _ in zs], 'v': [round(float(v), 2) for _, v in zs]}
     meta = contract.envelope('US', as_of=lp.index[-1].date(), sources=['Yahoo Finance (yfinance)'],
                              coverage={'tested': tested, 'listed': len(found), 'passing': sum(f['status'] == 'tested' for f in found)},
-                             validation='passed', methodology='pairs@3',
+                             validation='passed', methodology='pairs@4',
                              limitations=['Bugünkü S&P 500 üyeleri arasında aranır.', 'Örneklem dışı sınama son %25 ile sınırlı.',
-                                          'İşlem sınaması: %0,1 tek yön maliyet her bacakta, açık bacakta yıllık %1 ödünç; temettü ve vergi yok.'])
+                                          'İşlem sınaması: %0,1 tek yön maliyet her bacakta, açık bacakta yıllık %1 ödünç; temettü fiyatın içinde, vergi yok.'])
     save('pairs.json', {**meta, 'generated': now_iso(), 'window': {'start': lp.index[0].date().isoformat(), 'end': lp.index[-1].date().isoformat(),
                                                            'formationEnd': lp.index[FORM - 1].date().isoformat()},
                         'tested': tested, 'qMax': Q_MAX, 'critical': CRIT,
