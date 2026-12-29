@@ -296,8 +296,8 @@ def main():
         check('Nasdaq kapsamı', len(nqp) >= 0.9 * n and len(nqf) >= 0.8 * n, f'{n} şirket; {len(nqp)} fiyatlı, {len(nqf)} mali tablolu', warn_only=True)
     ins, inst = load('insiders.json'), load('institutions.json')
     need = 'SEC_USER_AGENT depo değişkeni tanımlı değil ya da SEC yanıt vermedi; veri yok'
-    check('SEC içeriden alımlar', bool(ins), f"{len(ins['tx'])} işlem, son tarama {ins['generated'][:10]}, {ins.get('from') or '–'} tarihinden beri kesintisiz" if ins else need,
-          warn_only=True, status=sec_status(ins, MAX_STEP_AGE))
+    check('SEC içeriden alımlar', bool(ins), f"{len(ins['tx'])} işlem, son tarama {ins['generated'][:10]}, " + (f"{ins['from']} tarihinden beri kesintisiz" if ins.get('from') else 'en yeni günler okunamadı') if ins else need,
+          warn_only=True, status='uyarı' if ins and not ins.get('from') else sec_status(ins, MAX_STEP_AGE))
     check('SEC 13F', bool(inst), f"{len(inst['funds'])} fon, son dönem {inst['funds'][0]['period'] if inst['funds'] else '–'}" if inst else need,
           warn_only=True, status=sec_status(inst, MAX_WEEKLY_AGE))
     bt = load('backtest.json') or {}

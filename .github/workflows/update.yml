@@ -175,7 +175,7 @@ jobs:
           fi
           # Reads every filing day of the last 95 it has not read yet, newest first, for at most 25 minutes.
           python research/insiders.py || echo "::warning::SEC Form 4 verisi alınamadı; önceki dosyayla devam."
-          if [ "${{ needs.plan.outputs.saturday }}" = 'true' ] || [ ! -f data/institutions.json ]; then
+          if [ "${{ needs.plan.outputs.saturday }}" = 'true' ] || ! grep -q '"cusips":[1-9]' data/institutions.json 2>/dev/null; then
             python research/institutions.py
           fi
       - name: İsteğe bağlı sağlayıcılar

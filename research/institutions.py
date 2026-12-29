@@ -62,11 +62,12 @@ def cusip_symbols(n=6):
             break
     out = {}
     for key in sorted(links)[-n:]:
-        raw = get(links[key], binary=True)
-        if not raw:
+        try:
+            with zipfile.ZipFile(io.BytesIO(get(links[key], binary=True))) as z:
+                text = z.read(z.namelist()[0]).decode('latin-1')
+        except Exception as e:   # the other files still hold nearly every CUSIP
+            print('CUSIP dosyası okunamadı:', key, f'{type(e).__name__} {str(e)[:100]}')
             continue
-        with zipfile.ZipFile(io.BytesIO(raw)) as z:
-            text = z.read(z.namelist()[0]).decode('latin-1')
         for line in text.splitlines()[1:]:
             f = line.split('|')      # SETTLEMENT DATE|CUSIP|SYMBOL|QUANTITY (FAILS)|DESCRIPTION|PRICE
             if len(f) >= 4 and len(f[1].strip()) == 9 and f[2].strip():
@@ -175,6 +176,9 @@ def main():
         cusips = {}
         print('CUSIP listesi okunamadı; yalnızca tam ad eşleşmesi kullanılıyor:', f'{type(e).__name__} {str(e)[:100]}')
     print(f'{len(cusips)} CUSIP')
+    if not cusips and (prev or {}).get('cusips'):
+        print('CUSIP listesi yok; önceki dosya kalıyor.')
+        return
     matcher = Matcher(cusips)
     splits = {s: f.get('splits') for u in ('sp500', 'nasdaq') for s, f in ((load('fundamentals.json', universe=u) or {}).get('companies') or {}).items()}
     reports, left = [], []
@@ -224,7 +228,7 @@ def main():
     if not funds or len(funds) < 0.6 * len((prev or {}).get('funds', [])):
         print(f'{len(funds)} fon okunabildi; dosya yazılmadı.')
         return
-    save('institutions.json', {'generated': now_iso(), 'source': 'SEC EDGAR 13F-HR', 'funds': funds, 'notCurrent': left,
+    save('institutions.json', {'generated': now_iso(), 'source': 'SEC EDGAR 13F-HR', 'cusips': len(cusips), 'funds': funds, 'notCurrent': left,
                                'flows': {s: {'buy': sorted(set(v['buy'])), 'sell': sorted(set(v['sell']))} for s, v in flows.items()}})
 
 

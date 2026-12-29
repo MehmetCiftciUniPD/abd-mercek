@@ -9,6 +9,7 @@ import json
 import os
 import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 
@@ -20,7 +21,10 @@ MIN_GAP = 0.13  # about 7-8 requests a second
 
 
 def agent():
-    return os.environ.get('SEC_USER_AGENT', '').strip()
+    """The contact line as a valid header: one line of ASCII. Python refuses a line break or a letter such as "ş", and its
+    error message would print the value."""
+    value = unicodedata.normalize('NFKD', os.environ.get('SEC_USER_AGENT', '')).encode('ascii', 'ignore').decode()
+    return ' '.join(value.split())
 
 
 def get(url, binary=False, missing=(404,)):

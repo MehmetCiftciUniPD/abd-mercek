@@ -2382,7 +2382,7 @@ async function renderSmart() {
   body.replaceWith(out);
 }
 // The totals cover 90 days once that many are read; until then the text names the day the reading reaches back to.
-const insSpan = (from, last) => from && last && (Date.parse(last) - Date.parse(from)) / 864e5 < 88 ? `${fdate(from)} tarihinden beri` : 'Son 90 günde';
+const insSpan = (from, last) => !from ? 'Okunabilen bildirimlere göre son 90 günde' : last && (Date.parse(last) - Date.parse(from)) / 864e5 < 88 ? `${fdate(from)} tarihinden beri` : 'Son 90 günde';
 async function smartInsiders() {
   const D = await labGet('insiders.json');
   if (!D || !D.tx) return h('div', { class: 'empty', text: NO_SEC });
@@ -2412,7 +2412,7 @@ async function smartInsiders() {
     h('button', { class: 'chip', type: 'button', 'aria-pressed': k === insFilter, onclick: e => { insFilter = k; chips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === e.currentTarget)); draw(); } }, t)));
   return h('div', null, box,
     h('div', { class: 'grid2', style: 'margin-top:0' },
-      h('div', { class: 'card' }, h('h3', null, insSpan(D.from, D.generated) === 'Son 90 günde' ? 'En çok içeriden alım (90 gün)' : `En çok içeriden alım (${fdate(D.from)} sonrası)`), sortTable(top.slice(0, 15).map(([s, c]) => ({ s, n: nameOf(s), ...c })), [
+      h('div', { class: 'card' }, h('h3', null, insSpan(D.from, D.generated) !== `${fdate(D.from)} tarihinden beri` ? 'En çok içeriden alım (90 gün)' : `En çok içeriden alım (${fdate(D.from)} sonrası)`), sortTable(top.slice(0, 15).map(([s, c]) => ({ s, n: nameOf(s), ...c })), [
         { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s }, { k: 'buy90', t: 'Alım', f: r => fmoneyUsd(r.buy90) }, { k: 'buyers90', t: 'Alan kişi', f: r => String(r.buyers90) },
         { k: 'sell90', t: 'Planlanmamış satış', f: r => fmoneyUsd(r.sell90) }], 'buy90', -1, { onclick: r => openFile(r.s) })),
       h('div', { class: 'card' }, h('h3', null, 'Bu araç ne işe yarar?'),
@@ -2452,7 +2452,7 @@ PANELS.iceriden = (d, el) => {
   const tx = d.insiders || [], sm = d.insiderSum, fl = d.funds, span = insSpan(d.insidersFrom, DATA.meta.asOf);
   put(el, 
     plainBox('Kısaca', [
-      sm && sm.buy90 ? ['good', `${span} ${sm.buyers90} kişi kendi parasıyla toplam ${fmoneyUsd(sm.buy90)} hisse aldı${sm.cluster ? ' (son 30 günde birden fazla yönetici: toplu alım)' : ''}.`] : ['info', `${span} içeriden açık piyasa alımı yok.`],
+      sm && sm.buy90 ? ['good', `${span} ${sm.buyers90} kişi kendi parasıyla toplam ${fmoneyUsd(sm.buy90)} hisse aldı${sm.cluster ? ' (son 30 günde birden fazla yönetici: toplu alım)' : ''}.`] : ['info', (DATA.meta.lab || []).includes('insiders.json') ? `${span} içeriden açık piyasa alımı yok.` : 'Yönetici alım satım bildirimleri henüz okunmadı.'],
       sm && sm.sell90 ? ['mid', `Aynı dönemde planlanmamış satış: ${fmoneyUsd(sm.sell90)}.`] : null,
       fl && fl.buy.length ? ['good', `Son 13F döneminde alan ya da artıran fonlar: ${fl.buy.join(', ')}.`] : null,
       fl && fl.sell.length ? ['mid', `Azaltan ya da satan fonlar: ${fl.sell.join(', ')}.`] : null,

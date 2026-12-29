@@ -37,8 +37,8 @@ def row(form, name, cik, day, acc):
 
 class Site:
     """SEC with one filing on every weekday; `closed` days have no index file, `down` days refuse it."""
-    def __init__(self, closed=(), down=()):
-        self.closed, self.down, self.asked = set(closed), set(down), []
+    def __init__(self, closed=(), down=(), refused=(), broken=()):
+        self.closed, self.down, self.refused, self.broken, self.asked = set(closed), set(down), set(refused), set(broken), []
 
     def get(self, url, binary=False, missing=(404,)):
         self.asked.append(url)
@@ -49,6 +49,8 @@ class Site:
             acc = f'0000000101-26-{d:%m%d}00'
             return '\n'.join(['Form Type   Company Name', '-' * 80, row('4', 'AAA  HOLDINGS INC', 101, d, acc), row('4', 'DOE JANE', 555, d, acc),
                               row('4/A', 'AAA  HOLDINGS INC', 101, d, acc + '9'), row('424B2', 'BANK', 101, d, acc + '8'), row('4', 'OTHER CO', 999, d, acc + '7')])
+        if date.fromisoformat(self.day(url)) in self.broken:
+            return '<XML><ownershipDocument></XML>'
         return FORM4.format(who='DOE JANE', plan=0, day=self.day(url))
 
     @staticmethod
@@ -59,6 +61,8 @@ class Site:
         return (d if d <= t else date(t.year - 1, d.month, d.day)).isoformat()
 
     def index_files(self, d):
+        if d in self.refused:
+            return set()
         return {f'form.{date.today() - timedelta(days=k):%Y%m%d}.idx' for k in range(130)
                 if date.today() - timedelta(days=k) not in self.closed}
 
@@ -68,6 +72,7 @@ def run(monkeypatch):
     store = {}
 
     def go(site, argv=()):
+        go.site = site
         monkeypatch.setattr(insiders, 'get', site.get)
         monkeypatch.setattr(insiders, 'index_files', site.index_files)
         monkeypatch.setattr(insiders, 'agent', lambda: 'test-client')
@@ -111,6 +116,45 @@ def test_an_unfinished_run_says_how_far_back_it_reaches_and_the_next_goes_on(run
 
 def test_nothing_read_writes_no_file(run):
     assert run(Site(down=weekdays(0, 95))) is None
+    assert run(Site(refused=weekdays(0, 95))) is None          # a client SEC does not accept
+    first = run(Site())
+    assert run(Site(refused=weekdays(0, 95))) is first         # the previous file stays, with its own date
+
+
+def test_the_directory_of_a_new_quarter_that_is_not_there_yet_is_no_gap(run):
+    new = weekdays(0, 3)
+    out = run(Site(refused=new))
+    assert out['from'] == weekdays(0, 95)[-1].isoformat()
+    assert not {d.isoformat() for d in new} & set(out['days'])       # read again on the next run
+
+
+def test_unread_newest_days_are_not_called_ninety_days(run):
+    assert run(Site(down=weekdays(0, 1)[:1]))['from'] is None
+
+
+def test_a_filing_that_never_reads_is_given_up_after_four_runs(run):
+    bad = weekdays(10, 14)[0]
+    for n in (1, 2, 3):
+        out = run(Site(broken=[bad]))
+        assert list(out['tries'].values()) == [n] and bad.isoformat() not in out['days']
+        assert out['from'] == weekdays(0, 95)[-1].isoformat()
+    out = run(Site(broken=[bad]))
+    assert out['tries'] == {}
+    run(Site(broken=[bad]))
+    assert not [u for u in run.site.asked if not u.endswith('.idx')]
+
+
+def test_the_time_limit_stops_inside_a_day_and_keeps_what_was_read(run, monkeypatch):
+    clock = iter(range(10 ** 6))
+    monkeypatch.setattr(insiders.time, 'monotonic', lambda: next(clock))
+    out = run(Site(), ['--minutes', '0.5'])
+    assert 0 < len(out['tx']) < 20 and out['tries'] == {}
+    assert out['from'] > weekdays(0, 95)[-1].isoformat()
+
+
+def test_the_contact_line_is_a_valid_header(monkeypatch):
+    monkeypatch.setenv('SEC_USER_AGENT', ' Ayşe Çınar\n a@example.com\n')
+    assert sec.agent() == 'Ayse Cnar a@example.com'
 
 
 def test_the_index_line_with_double_spaces_in_the_name():
@@ -129,6 +173,7 @@ def test_one_trade_reported_by_a_fund_and_its_owner_counts_once_but_alike_direct
     funds = [trade('FUND LP', '%10+ ortak', 'a'), trade('DOE JOHN', '%10+ ortak', 'b')]
     board = [trade('ONE', 'Yönetim kurulu üyesi', 'c'), trade('TWO', 'Yönetim kurulu üyesi', 'd')]
     assert len(insiders.same_trade_once(funds + board)) == 3
+    assert len(insiders.same_trade_once([{**t, 'after': 0} for t in funds])) == 1     # everything sold
 
 
 def test_a_cluster_is_managers_not_large_holders():
@@ -193,7 +238,8 @@ def test_the_ticker_list_comes_from_the_newest_files(monkeypatch):
         with zipfile.ZipFile(b, 'w') as z:
             z.writestr('cnsfails.txt', '\n'.join(['SETTLEMENT DATE|CUSIP|SYMBOL|QUANTITY (FAILS)|DESCRIPTION|PRICE', *rows, 'Trailer record count 1']))
         return b.getvalue()
-    pages = {institutions.FAILS[1]: '<a href="/files/cnsfails202611a.zip">x</a> <a href="/files/cnsfails202611b_0.zip">y</a>',
+    pages = {institutions.FAILS[1]: '<a href="/files/cnsfails202610b.zip">w</a> <a href="/files/cnsfails202611a.zip">x</a> <a href="/files/cnsfails202611b_0.zip">y</a>',
+             'https://www.sec.gov/files/cnsfails202610b.zip': b'not a zip',
              'https://www.sec.gov/files/cnsfails202611a.zip': packed('20261102|037833100|OLD|5|APPLE INC|250'),
              'https://www.sec.gov/files/cnsfails202611b_0.zip': packed('20261117|037833100|AAPL|5|APPLE INC|250')}
     monkeypatch.setattr(institutions, 'get', lambda url, binary=False, missing=(404,): pages.get(url))
