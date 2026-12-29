@@ -25,9 +25,15 @@ def test_a_lagging_series_ending_mid_week_is_not_a_full_week():
     days = pd.bdate_range('2026-11-16', '2026-11-24')
     w, unfinished = weekly(pd.Series(1.0, index=days), today='2026-12-03')
     assert unfinished and w.index[-1].date().isoformat() == '2026-11-24'
-    # A Friday holiday as the newest week is treated the same way (conservative) until the next week arrives.
-    hol = pd.bdate_range('2026-11-16', '2026-11-26')
-    assert weekly(pd.Series(1.0, index=hol), today='2026-11-30')[1]
+
+
+def test_a_week_ending_in_a_holiday_is_full_from_that_friday_on():
+    days = pd.bdate_range('2026-12-07', '2026-12-24')            # Thursday; Friday 25 Dec 2026 closed
+    s = pd.Series(1.0, index=days)
+    assert weekly(s, today='2026-12-24')[1]                      # the Friday has not come yet: no date invented
+    w, unfinished = weekly(s, today='2026-12-26')
+    assert not unfinished and w.index[-1].date().isoformat() == '2026-12-25'
+    assert weekly(s.iloc[:-1], today='2026-12-26')[1]            # Thursday's close is missing: not a full week
 
 
 def test_frames_work_and_empty_input_is_returned_as_is():
