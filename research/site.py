@@ -43,6 +43,7 @@ def build(u, extras, ai, opts, ins=None, inst=None):
     sc = L('scorecard.json') or {'companies': {}, 'sectorMedians': {}}
     fx = L('factors.json') or {'companies': {}}
     risk = (L('risk.json') or {}).get('companies', {})
+    smc = L('smc.json') or {}
     earn = (L('earnings.json') or {}).get('companies', {})
     conf = (L('confidence.json') or {}).get('companies', {})
     rows = []
@@ -68,6 +69,8 @@ def build(u, extras, ai, opts, ins=None, inst=None):
         row.update({'var95': rk.get('var95'), 'mdd3': rk.get('mdd3'), 'ddNow': rk.get('ddNow'), 'sortino': rk.get('sortino'),
                     'iv30': op.get('iv30'), 'ivRv': op.get('ivRv'), 'skew': op.get('skew'), 'pcVol': op.get('pcVol'), 'expMove': op.get('expMove'), 'eventMove': op.get('eventMove'), 'earnInside': op.get('earnInside'),
                     'avgMove': ea.get('avgMove'), 'beatRate': ea.get('beatRate')})
+        sm = (smc.get('companies') or {}).get(s)
+        row['smc'] = sm['row'] if sm else None
         row['rec'] = info.get('recommendationKey')
         row['ne'] = (f.get('nextEarnings') or [None])[0]
         row['ai'] = s in ai
@@ -89,13 +92,13 @@ def build(u, extras, ai, opts, ins=None, inst=None):
                   'ratings': f.get('ratings'), 'exDividendDate': f.get('exDividendDate'), 'fetched': f.get('fetched'),
                   'price': p, 'weekly': hist['companies'].get(s), 'score': {**c, 'mcap': row['mcap']} if c and c.get('mcap') is None and row.get('mcap') else c, 'factors': x,
                   'news': (extras.get('news') or {}).get(s), 'trends': (extras.get('trends') or {}).get(s),
-                  'analysis': {**ai[s], 'olderBasis': True} if s in ai and older_basis(c, ai[s]['generatedAt']) else ai.get(s), 'risk': risk.get(s), 'options': opts.get(s), 'earnings': ea.get('events'),
+                  'analysis': {**ai[s], 'olderBasis': True} if s in ai and older_basis(c, ai[s]['generatedAt']) else ai.get(s), 'risk': risk.get(s), 'smc': {**sm['row'], **{k: v for k, v in sm.items() if k != 'row'}, 'asOf': smc['asOf']} if sm else None, 'options': opts.get(s), 'earnings': ea.get('events'),
                   'insiders': [t for t in (ins or {}).get('tx', []) if t['s'] == filer][:40] or None, 'insiderSum': isum or None, 'insidersFrom': (ins or {}).get('from'),
                   'funds': fl, 'confidence': conf.get(s)}
         write(OUT / 'co' / f'{s}.json', detail)
     meta = {'asOf': prices.get('asOf'), 'priceSource': prices.get('source'), 'pricesRetrieved': prices.get('retrieved'),
             'fundRetrieved': (L('fundamentals.json') or {}).get('retrieved'), 'scoreGenerated': sc.get('generated'),
-            'factorWindow': fx.get('window'), 'universeRetrieved': uni.get('retrieved'), 'count': len(rows)}
+            'factorWindow': fx.get('window'), 'universeRetrieved': uni.get('retrieved'), 'smcAsOf': smc.get('asOf'), 'count': len(rows)}
     return {'rows': rows, 'meta': meta, 'sc': sc, 'prices': prices, 'hist': hist, 'fx': fx, 'uni': uni}
 
 

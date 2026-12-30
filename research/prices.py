@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
-from common import NYSE_CLOSED, CLOSE, CACHE, DOLLAR_VOLUME, clean, drop_unfinished, load, now_iso, save, envelope
+from common import BARS, NYSE_CLOSED, CLOSE, CACHE, DOLLAR_VOLUME, clean, drop_unfinished, load, now_iso, save, envelope
 from common import weekly as weekly_last
 import price_checks
 
@@ -30,14 +30,27 @@ SECTOR_ETF = {'Information Technology': 'XLK', 'Financials': 'XLF', 'Health Care
 
 
 def download(tickers, period):
-    """Closes adjusted for splits and dividends, volume, closes adjusted for splits only, and dividends per share."""
+    """Closes adjusted for splits and dividends, volume, closes adjusted for splits only, dividends per share, and the open,
+    high and low of the same bars (split-adjusted)."""
     frames = []
     for i in range(0, len(tickers), 100):
         chunk = tickers[i:i + 100]
         df = yf.download(chunk, period=period, interval='1d', auto_adjust=False, actions=True, progress=False, threads=True, group_by='column')
         frames.append(df)
     df = drop_unfinished(pd.concat(frames, axis=1))   # a run during the session gets no partial bar
-    return df['Adj Close'], df['Volume'], df['Close'], df['Dividends']
+    return df['Adj Close'], df['Volume'], df['Close'], df['Dividends'], {k: df[k] for k in ('Open', 'High', 'Low')}
+
+
+def daily_bars(ohl, raw, checked, days=400):
+    """The last year's daily bars as traded (split-adjusted, dividends not taken out) for smc.py, on the days the price
+    check kept. A bar without all four prices is left out whole."""
+    frame = {**ohl, 'Close': raw}
+    recent = checked.index[checked.index > checked.index[-1] - pd.Timedelta(days=days)]
+    frame = {k: v.reindex(index=recent, columns=checked.columns) for k, v in frame.items()}
+    whole = checked.loc[recent].notna()
+    for v in frame.values():
+        whole &= v.gt(0)
+    return pd.concat({k: v.where(whole).astype('float64') for k, v in frame.items()}, axis=1)
 
 
 def paid_per_share(div, last):
@@ -358,7 +371,7 @@ def main():
     args = ap.parse_args()
     members = load('universe.json')['members']
     syms = [m['yahoo'] for m in members]
-    close, volume, raw, dividends = download(syms + list(BENCH), args.period)
+    close, volume, raw, dividends, ohl = download(syms + list(BENCH), args.period)
     close, quoted = price_newest_bar(close, syms)   # the newest bar without prices: Yahoo's own closing quote
     if quoted:
         print(f"{quoted['date']}: {quoted['priced']} closes from Yahoo's closing quote, {len(quoted['exDividend'])} ex-dividend and {len(quoted['missing'])} other left missing")
@@ -378,6 +391,7 @@ def main():
     close, kept = keep_history(close, pd.read_pickle(CLOSE) if CLOSE.exists() else None, returned)
     volume = volume.reindex(index=close.index)
     close.to_pickle(CLOSE)  # daily closes for every later script
+    daily_bars(ohl, raw, close).to_pickle(BARS)
     # traded value per day on the kept (trimmed) closes only, for liquidity known at a past decision date
     (close * volume.reindex(index=close.index, columns=close.columns)).astype('float32').to_pickle(DOLLAR_VOLUME)
     spy = close['SPY'].dropna()

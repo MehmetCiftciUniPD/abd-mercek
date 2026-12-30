@@ -131,6 +131,24 @@ const RAW = /(^|\s)(null|undefined|NaN|\[object)(\s|$)/m;   // values that never
     } catch (e) { fail(`${name}: TradingView chart did not open (${e.message.split('\n')[0]})`); }
     await ctx.close();
   }
+  // Smart money menu (smcfilters.js): every sign's count equals the list it opens, on both lists; a link opens with it.
+  {
+    const p = await b.newPage({ serviceWorkers: 'block' });
+    p.on('pageerror', e => fail(`smart money: page error ${e.message}`));
+    await p.goto(BASE + '/?sekme=liste&yapi=smcNewUp&gorunum=smart');
+    await p.waitForFunction(() => document.querySelectorAll('#smc option').length === 17, null, { timeout: 15000 }).catch(() => fail('smart money: menu not filled'));
+    if (await p.inputValue('#smc') !== 'smcNewUp' || !await p.locator('#smcNote').isVisible()) fail('smart money: the link did not choose the sign');
+    const seen = async (sel, count) => { for (const [k, label] of await p.locator(sel + ' option').evaluateAll(os => os.map(o => [o.value, o.textContent]))) {
+      await p.selectOption(sel, k);
+      const n = (await p.locator(count).textContent()).split(' / ')[0], want = k ? label.match(/\((\d+)\)$/)?.[1] : null;
+      if (want !== null && n !== want) fail(`smart money ${sel} ${k}: menu ${want}, list ${n}`);
+    } };
+    await seen('#smc', '#count');
+    await p.click('#tabs [data-tab="nasdaq"]');
+    if (await p.waitForFunction(() => document.querySelectorAll('#nqSmc option').length === 17, null, { timeout: 15000 }).catch(() => null)) await seen('#nqSmc', '#nqCount');
+    else fail('smart money: Nasdaq menu not filled');
+    await p.close();
+  }
   // Links (urlstate.js): page, filter, view, sort and search in the query, company and tab in the hash.
   {
     const p = await b.newPage({ serviceWorkers: 'block' });

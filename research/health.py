@@ -129,11 +129,11 @@ def price_history(prices):
 # is rewritten on every run after prices.py (the gate step), so a file older than this run's prices.json was not
 # rewritten this run (warning), and one older than MAX_STEP_AGE days has failed for several runs (error).
 # (file, universe); nasdaq-universe.json is written only by the Saturday duty and has its own limit.
-STEP_OUTPUTS = [(f, 'sp500') for f in ('fundamentals.json', 'price-history.json', 'macro.json', 'factors.json', 'risk.json',
+STEP_OUTPUTS = [(f, 'sp500') for f in ('fundamentals.json', 'price-history.json', 'macro.json', 'factors.json', 'risk.json', 'smc.json',
                                        'returns.json', 'regime.json', 'sector-macro.json', 'membership.json', 'backtest.json',
                                        'pairs.json', 'earnings.json', 'options.json', 'extras.json', 'scorecard.json',
                                        'confidence.json')] + \
-               [(f, 'nasdaq') for f in ('prices.json', 'fundamentals.json', 'factors.json', 'risk.json', 'returns.json',
+               [(f, 'nasdaq') for f in ('prices.json', 'fundamentals.json', 'factors.json', 'risk.json', 'smc.json', 'returns.json',
                                         'earnings.json', 'scorecard.json', 'confidence.json')]
 MAX_STEP_AGE = 5      # days; the longest normal gap (Saturday duty to a late Monday close run) is about 2.7 days
 AGE_ONLY = ('universe.json',)   # continue-on-error, but written before prices.json: checked for age only
@@ -284,7 +284,8 @@ def main():
     flag = (date.today() - date.fromisoformat(fx['window']['end'])).days if fx.get('window') else 999
     check('Fama-French', flag <= 75, f"pencere sonu {fx.get('window', {}).get('end')} ({flag} gün; kütüphane 1-2 ay gecikmeli)", warn_only=True)
     for name, label, min_n, key in (('risk.json', 'Risk ölçüleri', 480, 'companies'), ('earnings.json', 'Bilanço geçmişi', 450, 'companies'),
-                                    ('options.json', 'Opsiyon verisi', 80, 'companies')):
+                                    ('options.json', 'Opsiyon verisi', 80, 'companies'),
+                                    ('smc.json', 'Smart money okuması', 450, 'companies')):
         d = load(name) or {}
         n = len(d.get(key, {}))
         check(label, n >= min_n, f'{n} şirket' + (f"; {len(d.get('gaps', []))} eksik" if d.get('gaps') else ''), warn_only=True)

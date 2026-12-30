@@ -15,7 +15,7 @@ FILES = {'bist': ['event-study', 'screens', 'quant', 'signal-lab', 'validation-r
          'abd': ['backtest', 'pairs', 'membership', 'health', 'confidence', 'prices', 'price-history', 'earnings', 'factors', 'fundamentals',
                  'macro', 'nasdaq-universe', 'options', 'extras', 'risk', 'returns', 'regime', 'scorecard', 'universe',
                  'nasdaq-prices', 'nasdaq-price-history', 'nasdaq-earnings', 'nasdaq-factors', 'nasdaq-fundamentals', 'nasdaq-risk',
-                 'nasdaq-returns', 'nasdaq-scorecard', 'nasdaq-confidence', 'sector-macro']}
+                 'nasdaq-returns', 'nasdaq-scorecard', 'nasdaq-confidence', 'sector-macro', 'smc', 'nasdaq-smc']}
 
 
 def good(**kw):
@@ -53,7 +53,7 @@ PRODUCERS = {'bist': ['event-study', 'screens', 'quant', 'signal-lab', 'validate
                       'broker-scorecard', 'daily-summary', 'foreign-flows', 'foreign-ratios', 'foreks-reports', 'fund-holdings',
                       'insiders', 'kap-universe', 'live', 'scorecard', 'smc', 'spk-bulletins', 'statement-update', 'takas'],
              'abd': ['backtest', 'pairs', 'membership', 'health', 'confidence', 'prices', 'earnings', 'factors', 'fundamentals', 'macro',
-                     'nasdaq-universe', 'options', 'providers', 'risk', 'scorecard', 'universe', 'sector-macro']}
+                     'nasdaq-universe', 'options', 'providers', 'risk', 'scorecard', 'universe', 'sector-macro', 'smc']}
 REPO = 'bist' if (RESEARCH / 'statement-registry.py').exists() else 'abd'
 
 

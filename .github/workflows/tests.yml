@@ -38,6 +38,7 @@ jobs:
           node tests/frontend/tv.test.cjs
           node tests/frontend/lazylist.test.cjs
           node tests/frontend/urlstate.test.cjs
+          node tests/frontend/smcfilters.test.cjs
       - name: Data snapshot from the data branch
         run: bash research/data-branch.sh pull
       - run: pip install -q -r requirements.txt

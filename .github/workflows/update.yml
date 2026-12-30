@@ -127,6 +127,9 @@ jobs:
       - name: Risk, getiriler ve piyasa rejimi
         continue-on-error: true
         run: python research/risk.py
+      - name: Smart money okuması (günlük mumlar)
+        continue-on-error: true
+        run: python research/smc.py
       - name: Sektörlerin makro duyarlılığı
         continue-on-error: true
         run: python research/sector-macro.py
@@ -160,6 +163,7 @@ jobs:
           python research/fundamentals.py --workers 2 --limit 150 || true
           python research/factors.py || true
           python research/risk.py || true
+          python research/smc.py || true
           python research/earnings.py --workers 2 --limit 150 || true
           python research/scorecard.py
           python research/confidence.py || true
@@ -233,6 +237,7 @@ jobs:
           node tests/frontend/tv.test.cjs
           node tests/frontend/lazylist.test.cjs
           node tests/frontend/urlstate.test.cjs
+          node tests/frontend/smcfilters.test.cjs
           python research/site.py
           mkdir -p /tmp/pw && (cd /tmp/pw && npm init -y >/dev/null && npm i -q playwright@1.63.0 axe-core@4.11.4 && npx playwright install --with-deps chromium >/dev/null)
           (python -m http.server 8799 -d site/dist >/dev/null 2>&1 &) ; sleep 2

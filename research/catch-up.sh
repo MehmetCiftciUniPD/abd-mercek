@@ -43,13 +43,14 @@ redo() {
 }
 # The order of the workflow; every one of these reads data/ and .cache/ only.
 redo fundamentals.py --offline
-for s in risk sector-macro backtest pairs; do redo "$s.py"; done
+for s in risk smc sector-macro backtest pairs; do redo "$s.py"; done
 redo earnings.py --offline
 for s in scorecard confidence; do redo "$s.py"; done
 if [ -f data/nasdaq-universe.json ]; then
   export MERCEK_UNIVERSE=nasdaq
   redo fundamentals.py --offline
   redo risk.py
+  redo smc.py
   redo earnings.py --offline
   for s in scorecard confidence; do redo "$s.py"; done
   unset MERCEK_UNIVERSE

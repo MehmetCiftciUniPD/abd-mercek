@@ -15,7 +15,7 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   %20'den fazla düşmüş bir derlemeyi yayımlamaz; canlı site kalır. CI, derlemeden önce en son
   `main`'e ileri sarar.
 - Betik sırası: `universe.py` → `prices.py` → `fundamentals.py` → `macro.py` → `factors.py` →
-  `risk.py` → `membership.py` → `backtest.py` → `pairs.py` → `earnings.py` → `options.py` → `providers.py` →
+  `risk.py` → `smc.py` → `membership.py` → `backtest.py` → `pairs.py` → `earnings.py` → `options.py` → `providers.py` →
   `scorecard.py` → `ai-analyses.py` → `health.py` → `site.py`. `risk.py`, `backtest.py`, `pairs.py`
   ve `earnings.py` günlük kapanışları `.cache/close.pkl` dosyasından okur (`prices.py` yazar).
 - Planlı çalışmalar: GitHub tetiklemeleri geç başlatıyor ya da düşürüyor; iki saatte bir ek tetikleme var ve hangi işin
@@ -23,6 +23,9 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   06:41 cumartesi). Görev yoksa çalışma durur; görev başlarken işaretlenir, böylece AI kotası tekrar harcanmaz.
 - Çalışma sırasında yayın: `research/catch-up.sh` veri kaydından ve yayından önce son `main`'i alır; `research/*.py` değiştiyse indirme
   istemeyen hesapları (mali tabloların yeniden işlenmesi, risk, backtest, çiftler, bilanço tepkileri, skor, güven) yeni kodla yineler. İndirmeyen yeni bir hesap betiği bu listeye de eklenir.
+- Smart money (SMC): `smc.py` indirme yapmaz; `prices.py`'nin `.cache/bars.pkl` dosyasındaki son bir yılın günlük mumlarını okur (yalnız bölünmeye göre düzeltilmiş) ve `smc.json` yazar.
+  Kurallar BIST'in `research/smc.py` dosyasıyla aynıdır, birini değiştiren ötekini de değiştirir. Son seansın mumu olmayan ya da yıl içinde mumları eksik olan şirket okunmaz. Süzgeçler `site/static/smcfilters.js` içindedir;
+  sayfadaki "belirgin fark ölçülmedi" cümlesi `smc-study.py` sonucudur. **Akıllı para** sekmesi (SEC bildirimleri) ayrı bir konudur.
 - Seans içi çubuk: GitHub planlı çalışmaları saatlerce geç başlatır; `prices.py`, `factors.py` ve `membership.py`
   New York saatiyle hafta içi 16:30'dan önce bugünün günlük çubuğunu atar (`common.drop_unfinished`), seans süren gün kapanış sayılmaz.
 - Fiyat denetimi: `prices.py` her indirmede `price_checks.py` ile tek günlük geri dönen sıçramayı (hissenin kendi oynaklığına göre aşırı ve hacmi normalin 5 katının

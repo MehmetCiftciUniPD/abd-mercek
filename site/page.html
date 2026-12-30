@@ -418,8 +418,10 @@ h1, h2, h3, h4 { text-wrap: balance; }
     <div class="ctl" style="margin-bottom:10px">
       <input type="search" id="nqQ" placeholder="Sembol veya şirket" aria-label="Nasdaq listesinde ara" autocomplete="off" spellcheck="false">
       <select id="nqSec" aria-label="Sektör"><option value="">Tüm sektörler</option></select>
+      <select id="nqSmc" aria-label="Smart money işareti"></select>
       <span class="count" id="nqCount"></span>
     </div>
+    <p class="note" id="nqSmcNote" hidden></p>
     <div class="map" id="nqmap"><div class="empty">Yükleniyor…</div></div>
     <div class="scale" id="nqscale"></div>
     <div class="card" style="margin-top:16px"><h3>Şirketler</h3><div id="nqtable"></div></div>
@@ -446,13 +448,15 @@ h1, h2, h3, h4 { text-wrap: balance; }
       <div class="ctl">
         <input type="search" id="q" placeholder="Sembol veya şirket" aria-label="Listede ara" autocomplete="off" spellcheck="false">
         <select id="sector" aria-label="Sektör"><option value="">Tüm sektörler</option></select>
+        <select id="smc" aria-label="Smart money işareti"></select>
         <select id="view" aria-label="Görünüm">
           <option value="genel">Genel</option><option value="deger">Değerleme</option>
-          <option value="kalite">Kalite ve bilanço</option><option value="getiri">Getiri ve risk</option>
+          <option value="kalite">Kalite ve bilanço</option><option value="getiri">Getiri ve risk</option><option value="smart">Smart money</option>
         </select>
       </div>
     </div>
     <div class="ctl" style="margin-bottom:10px"><div class="chips" id="chips"></div><span class="count" id="count"></span></div>
+    <p class="note" id="smcNote" hidden></p>
     <div class="reg" id="register"><div class="empty">Yükleniyor…</div></div>
   </section>
 
@@ -480,6 +484,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 
 <script src="tv.js"></script>
 <script src="snapshot.js"></script>
+<script src="smcfilters.js"></script>
 <script src="provenance.js"></script>
 <script src="palette.js"></script>
 <script src="lazylist.js"></script>
@@ -729,6 +734,12 @@ const sec = x => SECTOR_TR[x] || x;
 const REC_TR = { strong_buy: 'Güçlü al', buy: 'Al', hold: 'Tut', underperform: 'Endeks altı', sell: 'Sat', none: '—' };
 const meter = v => isNum(v) ? h('span', { class: 'meter' }, h('i', null, h('b', { style: `width:${v}%` })), h('span', { class: 'num', text: String(v) })) : h('span', { class: 'mut', text: '—' });
 
+// The last break of the price structure (smcfilters.js): direction, kind and age; grey and hollow once the close fell back.
+const ZONE_TR = { premium: 'Pahalı yarı', discount: 'Ucuz yarı', eq: 'Orta' };
+const breakCell = r => {
+  const x = SmcFilters.cell(r.smc); if (!x) return '—';
+  return h('span', { class: 'brk', title: x.title }, h('span', { class: x.back ? 'mut' : x.up ? 'pos' : 'neg', text: x.text }), x.age ? h('small', { class: 'mut', text: ' ' + x.age }) : null);
+};
 const COLS = {
   s: { t: 'Sembol', l: 1, f: r => h('span', { class: 'sym', text: r.s }) },
   n: { t: 'Şirket', l: 1, f: r => h('span', { class: 'cname', title: r.n, text: r.n }) },
@@ -752,6 +763,9 @@ const COLS = {
   targetUpside: { t: 'Hedefe uzaklık', c: 1, f: r => fsign(r.targetUpside) },
   vol: { t: 'Oynaklık', f: r => fpct(r.vol, 0) }, beta: { t: 'Beta', f: r => fnum(r.beta, 2) }, rsi: { t: 'RSI', f: r => fnum(r.rsi, 0) },
   ma200: { t: '200g ort. farkı', c: 1, f: r => fsign(r.ma200) }, alpha: { t: 'FF alfa (yıllık)', c: 1, f: r => fsign(r.alpha) },
+  smcB: { t: 'Son kırılım', f: r => breakCell(r), sortv: r => SmcFilters.cell(r.smc)?.sort },
+  smcT: { t: 'Fiyat yapısı', f: r => r.smc?.trend ? h('span', { class: r.smc.trend === 1 ? 'pos' : 'neg', text: r.smc.trend === 1 ? '▲ Yükseliş' : '▼ Düşüş' }) : '—', sortv: r => r.smc?.trend },
+  smcZ: { t: 'Aralıktaki yeri', f: r => ZONE_TR[r.smc?.zone] || '—', sortv: r => ({ discount: 1, eq: 2, premium: 3 })[r.smc?.zone] },
   rec: { t: 'Analist', f: r => REC_TR[r.rec] || '—', sortv: r => ({ strong_buy: 1, buy: 2, hold: 3, underperform: 4, sell: 5 })[r.rec] },
   ne: { t: 'Bilanço tarihi', asc: 1, f: r => r.ne ? fdate(r.ne) : '—', sortv: r => r.ne || '9' },
 };
@@ -760,6 +774,7 @@ const VIEWS = {
   deger: ['s', 'n', 'mcap', 'pe', 'evEbitda', 'pb', 'fcfYield', 'divYield', 'shareholderYield', 'targetUpside', 'value'],
   kalite: ['s', 'n', 'sec', 'roic', 'roe', 'opMargin', 'revCagr3', 'netDebtEbitda', 'fScore', 'altmanZ', 'greenblatt', 'quality'],
   getiri: ['s', 'n', 'd1', 'w1', 'm1', 'ytd', 'y1', 'relSpy', 'relSector', 'vol', 'beta', 'rsi', 'ma200', 'alpha', 'momentum'],
+  smart: ['s', 'smcB', 'n', 'close', 'd1', 'smcT', 'smcZ', 'w1', 'm1', 'ma200', 'rsi', 'mcap'],
 };
 const soon = (r, days) => r.ne && (new Date(r.ne) - Date.now()) / 864e5 <= days && (new Date(r.ne) - Date.now()) / 864e5 >= -1;
 const CHIPS = [
@@ -773,12 +788,24 @@ const CHIPS = [
   ['ai', 'Yapay zekâ analizi var', r => r.ai],
 ];
 
+// The smart money menu of a list (smcfilters.js), its counts from that list's own companies.
+let smcKey = '', nqSmcKey = '';
+// Measured by research/smc-study.py on the members' daily bars, breaks since 2022 (docs/IMPLEMENTATION_STATUS.md).
+const SMC_PAST = 'Al-sat sinyali değildir: S&P 500 ve Nasdaq’ta 2022’den beri yeni kırılımların ardından piyasa ortalamasından belirgin bir fark ölçülmedi.';
+function smcMenu(sel, list, value) {
+  put(sel, h('option', { value: '', text: 'Smart money: tümü' }), ...SmcFilters.menu(list).map(g => { const o = h('optgroup', { label: g.title }); g.items.forEach(i => o.append(h('option', { value: i.k, text: i.label }))); return o; }));
+  sel.value = value;
+}
+function smcNote(el, k, meta) {
+  el.hidden = !SmcFilters.known(k);
+  if (!el.hidden) el.textContent = `${SmcFilters.HELP[k]} ${fdate(meta.smcAsOf)} kapanışına göre, fiyat grafiğinden okunur. ${SMC_PAST}`;
+}
 let regLazy = null;
 function renderRegister() {
   regLazy?.stop(); regLazy = null;
   const q = $('#q').value.trim().toLocaleLowerCase('tr'), secv = $('#sector').value, view = VIEWS[$('#view').value];
   const test = CHIPS.find(c => c[0] === chip)[2];
-  let list = rows.filter(r => (!secv || r.sec === secv) && test(r) && (!q || r.s.toLowerCase().includes(q) || r.n.toLocaleLowerCase('tr').includes(q)));
+  let list = rows.filter(r => (!secv || r.sec === secv) && SmcFilters.match(smcKey, r) && test(r) && (!q || r.s.toLowerCase().includes(q) || r.n.toLocaleLowerCase('tr').includes(q)));
   const col = COLS[sortKey], get = col && col.sortv ? col.sortv : r => r[sortKey];
   list.sort((a, b) => {
     const x = get(a), y = get(b);
@@ -786,6 +813,7 @@ function renderRegister() {
     return (x < y ? -1 : x > y ? 1 : 0) * sortDir;
   });
   $('#count').textContent = `${list.length} / ${rows.length} şirket`;
+  smcNote($('#smcNote'), smcKey, DATA.meta);
   const thead = h('thead', null, h('tr', null, view.map(k => h('th', {
     class: (COLS[k].l ? 'l ' : '') + (COLS[k].hide ? 'hide-s' : ''), scope: 'col', tabindex: 0,
     'aria-sort': k === sortKey ? (sortDir < 0 ? 'descending' : 'ascending') : null,
@@ -894,7 +922,7 @@ function renderFile(d) {
     body);
   priceChart(d);
   tvChart(d);
-  const tabs = [['ozet', 'Özet'], ['tablo', 'Mali tablolar'], ['skor', 'Skor kartı'], ['risk', 'Risk'], ['faktor', 'Faktörler'],
+  const tabs = [['ozet', 'Özet'], ['tablo', 'Mali tablolar'], ['skor', 'Skor kartı'], ['risk', 'Risk'], ...(d.smc ? [['smc', 'Smart money']] : []), ['faktor', 'Faktörler'],
     ...(d.earnings && d.earnings.length ? [['bilanco', 'Bilançolar']] : []), ...(d.options ? [['opsiyon', 'Opsiyon']] : []), ['analist', 'Analistler'],
     ...(d.insiders || d.funds ? [['iceriden', 'İçeriden']] : []), ['ai', 'Yapay zekâ'], ...(d.news && d.news.length ? [['haber', 'Haberler']] : [])];
   const st = box.querySelector('.subtabs');
@@ -1120,6 +1148,20 @@ const PANELS = {
       h('h3', null, 'Piotroski F-Skor: ' + (isNum(sc.fScore) ? sc.fScore + '/9' : `hesaplanmadı (${sc.fParts ?? 0}/9 sinyal mevcut)`)),
       h('div', { class: 'sig' }, Object.entries(SIG).map(([k, t]) => { const v = (sc.fSignals || {})[k]; return h('span', null, h('span', { class: v === 1 ? 'pos' : v === 0 ? 'neg' : 'mut', text: v === 1 ? '✓ ' : v === 0 ? '✗ ' : '– ' }), t); })),
       h('p', { class: 'note', text: 'Altman Z 1,81 altı sıkıntı, 2,99 üstü güvenli bölgedir; finans, gayrimenkul ve kamu hizmetlerinde hesaplanmaz. En yeni bilanço, son 12 ayın (yoksa son mali yılın) hasılatı ve faaliyet kârı ile bugünkü piyasa değerinden hesaplanır; o bilançoda gereken satır eksikse boş kalır.' + (isNum(sc.altmanYear) ? ` Son mali yılın rakamlarıyla ${fnum(sc.altmanYear, 2)} olurdu, yani şirket başka bir bölgede çıkardı.` : '') + ' Eksik girdiden ölçüt üretilmez.' }));
+  },
+  smc(d, el) {
+    const x = d.smc, px = v => fnum(v, 2) + ' $', b = x.events[0], li = (t, v) => h('li', null, h('b', { text: t + ': ' }), v);
+    const where = z => `${z.dir === 1 ? (z.kind === 'ob' ? 'talep bölgesi (emir bloğu)' : 'yukarı değer boşluğu (FVG)') : (z.kind === 'ob' ? 'arz bölgesi (emir bloğu)' : 'aşağı değer boşluğu (FVG)')} ${fnum(z.bot, 2)}–${px(z.top)}`;
+    put(el,
+      h('ul', { class: 'smcl' },
+        li('Fiyat yapısı', x.trend === 1 ? 'Yükseliş; son kırılım yukarı.' : x.trend === -1 ? 'Düşüş; son kırılım aşağı.' : 'Belirsiz; bir yılda kırılım yok.'),
+        b ? li('Son kırılım', `${fdate(b.d)}, ${px(b.level)} ${b.dir === 1 ? 'üstünde' : 'altında'} kapanış (${b.k === 'CHoCH' ? 'CHoCH: yön değişimi' : 'BOS: eğilimin devamı'}).${x.last.held ? '' : ' Fiyat sonra bu seviyenin gerisine döndü.'}`) : null,
+        x.sweep ? li(x.sweep.dir === 1 ? 'Dip süpürmesi' : 'Tepe süpürmesi', `${fdate(x.sweep.d)}, ${px(x.sweep.level)} ${x.sweep.dir === 1 ? 'altına sarkıp üstünde' : 'aşılıp altında'} kapandı; seviye o günden beri kırılmadı.`) : null,
+        x.here.length ? li('Fiyatın içinde olduğu bölge', x.here.map(where).join('; ') + '.') : null,
+        x.range ? li('Aralıktaki yeri', `${ZONE_TR[x.zone]}: son salınım ${fnum(x.range.lo, 2)}–${px(x.range.hi)}, fiyat aralığın ${fpct(x.range.pos, 0)} seviyesinde.`) : null),
+      x.events.length ? h('div', { class: 'ftable' }, h('table', null, h('thead', null, h('tr', null, h('th', { class: 'l' }, 'Son kırılımlar'), h('th', { class: 'l' }, 'Tür'), h('th', null, 'Seviye'))),
+        h('tbody', null, x.events.map(e => h('tr', null, h('td', { class: 'l', text: fdate(e.d) }), h('td', { class: 'l ' + (e.dir === 1 ? 'pos' : 'neg'), text: `${e.dir === 1 ? '▲' : '▼'} ${e.k}` }), h('td', { class: 'num', text: px(e.level) })))))) : null,
+      h('p', { class: 'note', text: `Son bir yılın günlük mumlarından, ${fdate(x.asOf)} kapanışına göre. Bir tepe ya da dip, iki yanındaki 10 günün en uç noktasıysa sayılır. ${SMC_PAST}` }));
   },
   faktor(d, el) {
     const x = d.factors || {};
@@ -2337,13 +2379,15 @@ async function renderNasdaq() {
     put($('#nqMetric'), ...MAP_METRICS.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': k === nqMetric, onclick: e => {
       nqMetric = k; $('#nqMetric').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); drawNasdaq(); } }, t)));
     [...new Set(nqRows.map(r => r.sec))].sort((a, b) => sec(a).localeCompare(sec(b), 'tr')).forEach(x => $('#nqSec').append(h('option', { value: x }, sec(x))));
+    smcMenu($('#nqSmc'), nqRows, nqSmcKey);
+    $('#nqSmc').addEventListener('input', e => { nqSmcKey = e.target.value; smcNote($('#nqSmcNote'), nqSmcKey, NQ.meta); drawNasdaq(); });
     $('#nqSec').addEventListener('input', drawNasdaq); $('#nqQ').addEventListener('input', drawNasdaqTable);
     if (d.meta && d.meta.note) $('#nqIntro').append(' ', h('span', { class: 'mut', text: d.meta.note }));
     rerender.add(drawNasdaq);
   }
   drawNasdaq();
 }
-function nqFiltered() { const sv = $('#nqSec').value; return nqRows.filter(r => !sv || r.sec === sv); }
+function nqFiltered() { const sv = $('#nqSec').value; return nqRows.filter(r => (!sv || r.sec === sv) && SmcFilters.match(nqSmcKey, r)); }
 function drawNasdaq() {
   if (!NQ) return;
   drawTreemap($('#nqmap'), $('#nqscale'), nqFiltered(), nqMetric, 'Nasdaq listesi');
@@ -2357,6 +2401,7 @@ function drawNasdaqTable() {
     { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s },
     { k: 'sec', t: 'Sektör', l: 1, f: r => h('span', { class: 'secn', text: sec(r.sec) }) },
     { k: 'close', t: 'Fiyat $', f: r => fnum(r.close, 2) }, { k: 'd1', t: 'Gün', c: 1, f: r => fsign(r.d1) },
+    ...(nqSmcKey ? [{ k: 'smcB', t: 'Son kırılım', f: breakCell, sv: r => SmcFilters.cell(r.smc)?.sort }] : []),
     { k: 'ytd', t: 'Yılbaşı', c: 1, f: r => fsign(r.ytd) }, { k: 'y1', t: '1 yıl', c: 1, f: r => fsign(r.y1) },
     { k: 'mcap', t: 'Piy. değeri $', f: r => fmoney(r.mcap) }, { k: 'pe', t: 'F/K', f: r => fnum(r.pe) },
     { k: 'revCagr3', t: '3y büyüme', c: 1, f: r => fsign(r.revCagr3) }, { k: 'vol', t: 'Oynaklık', f: r => fpct(r.vol, 0) },
@@ -2606,7 +2651,7 @@ function syncUrl() {
   clearTimeout(urlTimer);
   urlTimer = setTimeout(() => {
     const on = curTab === 'list', v = $('#view').value;
-    const q = UrlState.query({ sekme: TAB_SLUG[curTab], filtre: on && chip !== 'all' ? chip : '', sektor: on ? $('#sector').value : '', gorunum: on && v !== 'genel' ? v : '',
+    const q = UrlState.query({ sekme: TAB_SLUG[curTab], filtre: on && chip !== 'all' ? chip : '', sektor: on ? $('#sector').value : '', yapi: on ? smcKey : '', gorunum: on && v !== 'genel' ? v : '',
       sira: on && !(sortKey === 'mcap' && sortDir < 0) ? UrlState.sortText(sortKey, sortDir) : '', ara: on ? $('#q').value.trim() : '' }, location.search);
     if (q !== location.search) history.replaceState(null, '', location.pathname + q + location.hash);
   }, 300);
@@ -2615,6 +2660,7 @@ function readUrl() {   // returns the link's page, if any
   const s = location.search, has = (id, v) => [...$(id).options].some(o => o.value === v);
   const c = UrlState.read(s, 'filtre'), se = UrlState.read(s, 'sektor'), v = UrlState.read(s, 'gorunum'), o = UrlState.readSort(UrlState.read(s, 'sira'));
   if (CHIPS.some(x => x[0] === c)) chip = c;
+  if (SmcFilters.known(UrlState.read(s, 'yapi'))) smcKey = UrlState.read(s, 'yapi');
   if (se && has('#sector', se)) $('#sector').value = se;
   if (v && has('#view', v)) $('#view').value = v;
   if (o && Object.hasOwn(COLS, o.key)) { sortKey = o.key; sortDir = o.dir; }
@@ -2688,6 +2734,8 @@ function setupPalette() {
   $('#xsec').addEventListener('input', drawScatter);
   const linked = readUrl();
   CHIPS.forEach(([k, t]) => $('#chips').append(h('button', { class: 'chip', type: 'button', 'aria-pressed': k === chip, onclick: e => { chip = k; document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === e.currentTarget)); renderRegister(); } }, t)));
+  smcMenu($('#smc'), rows, smcKey);
+  $('#smc').addEventListener('input', e => { smcKey = e.target.value; renderRegister(); });
   ['q', 'sector', 'view'].forEach(id => $('#' + id).addEventListener('input', renderRegister));
   $('#stamp').textContent = `Son güncelleme: ${fdate(DATA.meta.pricesRetrieved)}.`;
   let start = 'map';
