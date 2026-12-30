@@ -75,6 +75,8 @@ def build(u, extras, ai, opts, ins=None, inst=None):
         row['smc'] = sm['row'] if sm else None
         row['rec'] = info.get('recommendationKey')
         row['ne'] = (f.get('nextEarnings') or [None])[0]
+        if (f.get('exDividendDate') or '') >= str(p.get('date') or '9'):
+            row['xd'] = f['exDividendDate']   # ex-dividend day still ahead: the calendar
         row['ai'] = s in ai
         filer = ((ins or {}).get('alias') or {}).get(s, s)   # GOOG: the company's Form 4 filings stand under one class
         isum = ((ins or {}).get('companies') or {}).get(filer) or {}

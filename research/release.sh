@@ -35,6 +35,7 @@ node tests/frontend/tv.test.cjs
 node tests/frontend/lazylist.test.cjs
 node tests/frontend/urlstate.test.cjs
 node tests/frontend/smcfilters.test.cjs
+node tests/frontend/calendar.test.cjs
 # Frontend smoke test on the site about to be published (skipped only when Playwright is absent).
 "$PY" research/site.py >/dev/null
 if node -e "require('playwright')" 2>/dev/null; then

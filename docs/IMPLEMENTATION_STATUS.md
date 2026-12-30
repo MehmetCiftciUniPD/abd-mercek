@@ -97,3 +97,9 @@ Next: SEC activation once `SEC_USER_AGENT` is set; SEC Company Facts vs Yahoo va
 - Every last break was recounted from the bars with separate code: no difference in 1,338 companies.
 - `smc-study.py` (daily bars 2020-12-30 to 2026-12-29, breaks from 2022, bought at the next close, excess over the mean of all members, today's members only, before costs), five sessions later:
   S&P 500 up -0.09% (9,080 breaks, NW t -1.5), down -0.03% (7,954, t -0.6), random days -0.02%; Nasdaq up -0.08% (t -0.6), down +0.13% (t +1.2), random 0.00%. No difference to act on; the page says so.
+
+## 2026-12-30 (owner's order: data checks, phone, small text, calendar)
+- `data_checks.py`: seven named checks on the company file instead of the 0-100 score, which could not pass 88 and marked down companies with outside owners or a second share class.
+  377 of 503 and 656 of 844 pass all. `confidence.py` still runs (health check, core rows), its score is not shown.
+- Phone list: search and menus two by two, chips in one row; the first company at 440 px instead of 609. Text under 12 px raised.
+- Calendar tab (`calendar.js`, same file as the BIST site): `ne` (Yahoo's next earnings day, an estimate until announced) and `xd` (ex-dividend day still ahead; `site.py`).

@@ -125,6 +125,8 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   hayatta kalanlar yanlılığı uyarısı sitede gösterilir; bu uyarıları kaldırma.
 - `fundamentals.py --offline` önbellekten yeniden işler; `--limit N` en eski N kaydı yeniler.
   Boş Yahoo yanıtı hata sayılır ve önceki kaydı ezmez.
+- Veri kontrolü: şirket dosyasındaki "k/7" `data_checks.py` sonucudur (`site.py` çağırır, veri yazmaz); 0–100 güven puanı gösterilmez. **Takvim** sekmesi `calendar.js` ile çalışır, BIST'teki dosyayla aynıdır;
+  bilanço günü Yahoo'nun tahminidir, hak düşümü (`xd`) yalnızca açıklanmış gündür.
 - Eksik değerler `null` kalır. Eksik girdiden oran veya skor üretme. Finans sektöründe ROIC,
   Altman Z, Greenblatt ve net borç/FAVÖK hesaplanmaz.
 - Tutarlar milyon, raporlama para birimi (`currency`); hisse başı değerler birim. TTM yalnızca dört
