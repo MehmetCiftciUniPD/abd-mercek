@@ -61,9 +61,8 @@ an arrow (▲ ▼) is always present.
   caption, not colour alone.
 - **Risk indicators**: `.risk` (red rule) for a warning that changes the reading of the page,
   `.risk.soft` for limits and method notes; a `pill` (`good` / `mid` / `bad`) for a status word.
-- **Data checks** (`research/data_checks.py`): how many checks pass (BIST 8, ABD 7) with the failing ones named; no 0–100 score
-  (completeness 25, freshness 25, second source 30, internal/accounting consistency 20). Reading:
-  80+ reliable, 60–79 check the reasons, below 60 use with care. Never shown without its reasons.
+- **Data checks** (`research/data_checks.py`): how many checks pass (BIST 8, ABD 7) with the failing ones named; no 0–100 score. Never shown without the
+  failing checks.
 - **Statistical results**: n, t (Newey-West), q (Benjamini–Hochberg), before/from 2025; "keşif"
   pill for exploratory results.
 - **Toggles**: `.chip[aria-pressed]` only for real toggles (screen chips); action buttons are
