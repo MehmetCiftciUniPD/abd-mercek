@@ -70,7 +70,6 @@ Next: SEC activation once `SEC_USER_AGENT` is set; SEC Company Facts vs Yahoo va
 - One trade in separate filings of a fund, its directors or family companies counts once: ROIV sales 298 -> 108 million $, STZ 218 -> 131.
   A total written into the price field is emptied: SBLK sales 113.2 -> 0.5 million $. The other 926 companies keep their totals.
 - `sw.js` lacked a bracket and could not have been loaded; no page registers it, so nobody was affected.
-- Open: FCNCA 2026-11-19 at 17.34 $ against about 2,073 and TRLN at 0.6 $ against 22 (another class, or a later reverse split).
 
 ## 2026-12-30 (scheduled round, 2026-12-29 21:21 UTC): purchases made in an offering
 - `insiders.in_offering`: a purchase whose footnote says it was made in an offering or a private sale is marked `off`, shown as "halka arz / özel" and left
@@ -78,3 +77,9 @@ Next: SEC activation once `SEC_USER_AGENT` is set; SEC Company Facts vs Yahoo va
   KYMR 625, KOD 164, WWB 50, LYCA 35, IAM 11.5, ANT 5, CTY 3 million $. The next run reads the footnotes of the 428 stored filings once.
 - The rule was tightened after the audit: a note that only mentions an offering (price below it, lock-up, trade after it, shares held from it) does not count.
 - To check after the run: the marked companies against that list. www.sec.gov cannot be read from the development container.
+
+## 2026-12-30 (scheduled round, 00:21 UTC): trades whose price is not the share's
+- 98 of 12,231 rows were off the weekly close by a quarter or more. The amounts are right; the price belongs to another paper or time: ordinary shares under
+  an ADS (LI, BZ, LEGN), class A at DGICB, before a split (TRLN 1:35, SNDK 8:1, SITM 3:1). `name_other_papers` keeps the filing's `securityTitle` and `split` there and the page
+  shows them under the price. Preferred shares, warrants and notes (`other`; FCNCA at 17 $ beside 2,073 is probably one) stay out of the totals.
+- To check after the run: the real titles of FCNCA, LILA, LIF and DGICB.

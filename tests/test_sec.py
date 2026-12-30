@@ -18,7 +18,7 @@ FORM4 = """<SEC-DOCUMENT><XML>
 <reportingOwner><reportingOwnerId><rptOwnerName>{who}</rptOwnerName></reportingOwnerId>
 <reportingOwnerRelationship><isDirector>1</isDirector><isOfficer>0</isOfficer></reportingOwnerRelationship></reportingOwner>
 <aff10b5One>{plan}</aff10b5One><nonDerivativeTable>
-<nonDerivativeTransaction><transactionDate><value>{day}</value></transactionDate>
+<nonDerivativeTransaction><securityTitle><value>Common Stock</value></securityTitle><transactionDate><value>{day}</value></transactionDate>
 <transactionCoding><transactionCode>P</transactionCode></transactionCoding>
 <transactionAmounts><transactionShares><value>100</value></transactionShares>
 <transactionPricePerShare><value>20.5</value></transactionPricePerShare></transactionAmounts>
@@ -221,6 +221,26 @@ def test_a_purchase_in_an_offering_is_told_from_one_on_the_exchange():
         assert not filing(note), note
     plain = FORM4.format(who='DOE', plan=0, day='2026-12-01')
     assert insiders.parse_form4(plain)['tx'][0]['off'] is False
+
+
+def test_another_paper_is_named_and_preferred_shares_stay_out_of_the_totals():
+    day = date.today().isoformat()
+    closes = {'AAA': ([day], [20.0])}
+    row = lambda title, price: trade('A', 'Yönetici', title + str(price), code='S', price=price, value=price * 1000, title=title)
+    rows = [row('Common Stock', 21.0), row('Class A Ordinary Shares', 10.0), row('5.375% Series A Preferred Stock', 17.0), row('Common Stock', 160.0)]
+    insiders.name_other_papers(rows, closes, {})
+    assert 'title' not in rows[0] and rows[1]['title'] == 'Class A Ordinary Shares' and 'other' not in rows[1]
+    assert rows[2]['other'] and insiders.summarise(rows)['AAA']['sell90'] == 191000
+    insiders.name_other_papers(rows[3:], closes, {'AAA': [['2020-01-01', 2.0], [(date.today() + timedelta(days=1)).isoformat(), 8.0]]})
+    assert rows[3]['split'] == 8.0
+    insiders.name_other_papers(rows[3:], closes, {'AAA': [[(date.today() + timedelta(days=1)).isoformat(), 2.0]]})
+    assert 'split' not in rows[3]                                       # a 2:1 split does not explain eight times the price
+    for title in ('Depositary Shares, Series J', '5.625% Series A Pfd Stock', 'Pre-funded warrants', '7% Senior Notes due 2030', 'Preference Shares'):
+        assert insiders.NOT_SHARES.search(title), title
+    for title in ('Common Stock (and associated Preferred Stock Purchase Rights)', 'American Depositary Shares', 'Class B Common Stock', 'Common Units',
+                  'Subordinate Voting Shares', 'Class A Ordinary Shares', ''):
+        assert not insiders.NOT_SHARES.search(title), title
+    assert insiders.fits(rows[0], {}) is None and insiders.fits({**rows[0], 'price': None}, closes) is None
 
 
 def test_offering_purchases_stay_out_of_the_buy_totals():

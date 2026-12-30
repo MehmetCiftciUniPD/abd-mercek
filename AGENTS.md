@@ -102,6 +102,7 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   `SEC_USER_AGENT` ortam değişkenini ister (GitHub depo secret'ı, loglarda maskelenir; ya da depo değişkeni). Bu değer iletişim e-postası
   içerir; hiçbir dosyaya, loga ya da commit'e yazma.
   Dipnotunda halka arzdan ya da özel satışla yapıldığı yazan alım `off` ile işaretlenir ve alım toplamlarına, toplu alıma girmez (`in_offering`, `offer90`; KYMR, KOD).
+  Fiyatı hissenin kapanışına uymayan işlemde bildirimdeki kıymet adı ya da sonraki bölünme yazılır; imtiyazlı hisse, varant ve tahvil toplamlara girmez (`name_other_papers`, `other`; LI, FCNCA).
   Aynı satışı ayrı bildirimlerle veren fon, yöneticisi ve aile şirketi bir kez sayılır (`same_trade_once`; ROIV, STZ); fiyat alanına toplam tutar yazılmış bildirimde
   fiyat ve tutar boş kalır (`drop_totals_as_price`; SBLK).
   `insiders.py` okunmamış bildirim günlerini yeniden eskiye okur (95 gün; en çok 25 dakika, kalan sonraki çalışmada): `days` okunan günler, `from` bugüne kadar

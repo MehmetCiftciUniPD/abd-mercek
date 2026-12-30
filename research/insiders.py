@@ -62,6 +62,10 @@ def in_offering(row, notes):
     return False
 
 
+# "Common Stock (and associated Preferred Stock Purchase Rights)" is common stock; an ADS is the share, a plain depositary share a preferred one.
+NOT_SHARES = re.compile(r'^(?!.*\b(common|ordinary)\b)(depositary|.*(preferred|preference|\bpfd\b|\bpref\b|warrant|\bnotes?\b|debenture|\bbonds?\b))', re.I)
+
+
 def parse_form4(doc):
     m = re.search(r'<XML>(.*?)</XML>', doc, re.S | re.I)
     if not m:
@@ -101,7 +105,7 @@ def parse_form4(doc):
         if not sh:
             continue
         before = (after - sh if code == 'P' else after + sh) if after is not None else None
-        out.append({'d': txt(t, 'transactionDate'), 'code': code, 'shares': sh, 'price': px,
+        out.append({'d': txt(t, 'transactionDate'), 'code': code, 'title': (txt(t, 'securityTitle') or '')[:80], 'shares': sh, 'price': px,
                     'value': clean(sh * px, 0) if px else None, 'after': after,
                     'chg': clean(sh / before, 4) if before else None, **({'off': in_offering(t, notes)} if code == 'P' else {})})
     return {'issuerCik': (txt(issuer, 'issuerCik') or '').zfill(10) if issuer is not None else None,
@@ -158,6 +162,43 @@ def weekly_closes():
     return out
 
 
+def gap(t, closes):
+    """The price of a trade over the share's weekly close; None without either."""
+    days, prices = closes.get(t['s'], ([], []))
+    if not t.get('price') or not t.get('d'):
+        return None
+    near = min(((abs((date.fromisoformat(d) - date.fromisoformat(t['d'])).days), c) for d, c in zip(days[-40:], prices[-40:]) if c), default=None)
+    return t['price'] / near[1] if near and near[0] <= 10 else None
+
+
+def fits(t, closes):
+    r = gap(t, closes)
+    return None if r is None else 0.75 <= r <= 4 / 3
+
+
+def stored_splits():
+    return {s: c.get('splits') or [] for u in ('sp500', 'nasdaq')
+            for s, c in ((load('fundamentals.json', universe=u) or {}).get('companies') or {}).items()}
+
+
+def name_other_papers(txs, closes, splits):
+    """The amounts are right whatever paper changed hands, the price is not the share's: ordinary shares under an ADS (LI),
+    another class (DGICB's owner buys class A), shares before a split (TRLN 1:35, SNDK 8:1). Such rows keep the filing's
+    title and `split` where one followed; the title of a trade that fits is not stored. Preferred shares, warrants and
+    notes (FCNCA at 17 $ beside 2,073) are `other` and left out of the totals."""
+    for t in txs:
+        if NOT_SHARES.search(t.get('title') or ''):
+            t['other'] = True
+            continue
+        near = fits(t, closes)
+        t.pop('split', None)
+        later = [r for d, r in splits.get(t['s'], []) if (t.get('d') or '9') < d]
+        if near is False and later and 0.6 <= gap(t, closes) / later[-1] <= 1.67:
+            t['split'] = later[-1]
+        if near is not False:
+            t.pop('title', None)
+
+
 def drop_totals_as_price(txs, closes):
     """Some filers write the trade's total into the price-per-share field (SBLK 2026-12-21: 2,000 shares "at 56,340 $", a share
     was 28 $; it stood as a sale of 113 million). Where the "price" is at least three times the week's close and, divided by
@@ -179,7 +220,7 @@ def summarise(txs):
     cut90 = (date.today() - timedelta(days=90)).isoformat()
     cut30 = (date.today() - timedelta(days=30)).isoformat()
     for t in txs:
-        if (t['d'] or '') < cut90:
+        if (t['d'] or '') < cut90 or t.get('other'):
             continue
         b = by.setdefault(t['s'], {'buy': 0, 'offer': 0, 'sell': 0, 'buyers': set(), 'buyers30': set(), 'n': 0, 'last': ''})
         b['n'] += 1
@@ -302,10 +343,10 @@ def main():
             known.add(d.isoformat())
         if not failed and k >= 2:   # the last two days are looked at again: their index can still grow
             done.add(d.isoformat())
-    # Purchases stored before 2026-12-30 were read without their footnotes: each filing is read once more.
-    old = {}
+    # Rows stored before 2026-12-30 lack the footnotes of purchases and the paper's name: where one is needed the filing is read once more.
+    old, closes = {}, weekly_closes()
     for t in txs:
-        if t['code'] == 'P' and 'off' not in t and t.get('url'):
+        if t.get('url') and ((t['code'] == 'P' and 'off' not in t) or ('title' not in t and fits(t, closes) is False)):
             old.setdefault(t['acc'], []).append(t)
     if old and accepted:
         failed_notes = 0
@@ -315,8 +356,8 @@ def main():
                 failed_notes += bool(error) or not f
                 for t in old[acc] if f and not error else []:
                     if t['i'] < len(f['tx']) and f['tx'][t['i']]['shares'] == t['shares']:
-                        t['off'] = f['tx'][t['i']].get('off', False)
-        print(f"{len(old) - failed_notes} eski alım bildiriminin dipnotu okundu, {failed_notes} okunamadı; {sum('off' not in t for r in old.values() for t in r)} satır sonraki çalışmaya kaldı.")
+                        t.update({k: v for k, v in f['tx'][t['i']].items() if k in ('off', 'title')})
+        print(f"{len(old) - failed_notes} eski bildirimin dipnotu ve kıymet adı okundu, {failed_notes} okunamadı; {sum('title' not in t for r in old.values() for t in r)} satır sonraki çalışmaya kaldı.")
     if accepted:
         known |= unlisted   # the directory of a quarter that has just begun: nothing to read there yet
     cut = (today - timedelta(days=args.keep)).isoformat()
@@ -324,7 +365,8 @@ def main():
     txs = [t for t in uniq.values() if (t.get('d') or '') >= cut]
     txs.sort(key=lambda t: (t.get('d') or '', t['s']), reverse=True)
     txs = same_trade_once(txs)
-    odd = drop_totals_as_price(txs, weekly_closes())
+    odd = drop_totals_as_price(txs, closes)
+    name_other_papers(txs, closes, stored_splits())
     if odd:
         print(f'{odd} bildirimde hisse fiyatı yerine toplam tutar yazılmış; fiyat ve tutar boş bırakıldı.')
     seen = {a: d for a, d in seen.items() if d >= cut}

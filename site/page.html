@@ -2383,13 +2383,17 @@ async function renderSmart() {
 }
 // The totals cover 90 days once that many are read; until then the text names the day the reading reaches back to.
 const insSpan = (from, last) => !from ? 'Okunabilen bildirimlere göre son 90 günde' : last && (Date.parse(last) - Date.parse(from)) / 864e5 < 88 ? `${fdate(from)} tarihinden beri` : 'Son 90 günde';
-const buyBadge = t => t.off ? badge('halka arz / özel', 'info') : badge('alım', 'good');
+// The filing's own paper when its price is not the listed share's: ordinary shares under an ADS, another class, before a split.
+const tradePrice = t => t.split || (t.title && !/^common (stock|shares?)/i.test(t.title)) ? h('span', null, fnum(t.price, 2), h('br'), h('small', { class: 'mut' }, t.split ? 'bölünmeden önce' : t.title)) : fnum(t.price, 2);
+const sellBadge = t => t.other ? badge('satış, başka kıymet', 'info') : badge(t.plan ? 'planlı satış' : 'satış', t.plan ? 'info' : 'bad');
+const buyBadge = t => t.other ? badge('alım, başka kıymet', 'info') : t.off ? badge('halka arz / özel', 'info') : badge('alım', 'good');
 async function smartInsiders() {
   const D = await labGet('insiders.json');
   if (!D || !D.tx) return h('div', { class: 'empty', text: NO_SEC });
   const tx = D.tx, C = D.companies || {};
   // Purchases whose footnote names an offering or a private sale (`off`) stay out of the totals; `read` = the footnotes were read.
   const buys = tx.filter(t => t.code === 'P'), offers = Object.entries(C).filter(([, c]) => c.offer90).sort((a, b) => b[1].offer90 - a[1].offer90), read = DATA.meta.insidersNotes, sells = tx.filter(t => t.code === 'S' && !t.plan);
+  const others = tx.filter(t => t.other).length;
   const top = Object.entries(C).filter(([, c]) => c.buy90 > 0).sort((a, b) => b[1].buy90 - a[1].buy90);
   const clusters = Object.entries(C).filter(([, c]) => c.cluster);
   const box = plainBox('Kısaca', [
@@ -2399,16 +2403,16 @@ async function smartInsiders() {
     clusters.length ? ['good', `Son 30 günde birden fazla yöneticinin birlikte aldığı şirketler: ${clusters.slice(0, 8).map(c => c[0]).join(', ')}${clusters.length > 8 ? '…' : ''}. Araştırmalarda en güçlü sinyal bu "toplu alım"dır.`] : null,
     ['info', 'Yöneticiler hisse satmak için pek çok sebep bulur (vergi, ev, çeşitlendirme), ama almak için genelde tek sebep vardır: fiyatı ucuz bulmak. Bu yüzden alımlar satışlardan daha anlamlıdır.'],
   ], 'Yalnızca parayla yapılan alım ve satışlar gösterilir: hisse ödülleri, opsiyon kullanımı ve hediyeler hariç. SEC\'in alım kodu borsadan alımı, halka arzdan ya da özel satışla alımdan ayırmaz; '
-    + (read ? 'bildirimin dipnotunda böyle yazan alımlar listede "halka arz / özel" diye işaretlidir ve toplamlara girmez. ' : 'tek fiyattan yapılan çok büyük bir alım bunlardan biri olabilir. ') + 'Önceden planlanmış (10b5-1) satışlar ayrıca işaretlenir.');
-  const list = () => (insFilter === 'buy' ? buys : insFilter === 'sell' ? sells : tx.filter(t => C[t.s] && C[t.s].cluster && t.code === 'P' && !t.off));
+    + (read ? 'bildirimin dipnotunda böyle yazan alımlar listede "halka arz / özel" diye işaretlidir ve toplamlara girmez. ' : 'tek fiyattan yapılan çok büyük bir alım bunlardan biri olabilir. ') + 'Önceden planlanmış (10b5-1) satışlar ayrıca işaretlenir.' + (others ? ' İmtiyazlı hisse ve varant işlemleri ("başka kıymet") toplamlarda yoktur.' : ''));
+  const list = () => (insFilter === 'buy' ? buys : insFilter === 'sell' ? sells : tx.filter(t => C[t.s] && C[t.s].cluster && t.code === 'P' && !t.off && !t.other));
   const tbl = h('div');
   const draw = () => put(tbl, sortTable(list(), [
     { k: 'd', t: 'Tarih', l: 1, f: t => fdate(t.d), sv: t => t.d },
     { k: 's', t: 'Şirket', l: 1, f: t => h('span', null, h('b', { class: 'sym', text: t.s + ' ' }), h('span', { class: 'cname mut', text: nameOf(t.s) })) },
     { k: 'who', t: 'Kim', l: 1, f: t => h('span', { class: 'cname', style: 'max-width:200px', title: t.role, text: t.who }) },
     { k: 'role', t: 'Görevi', l: 1, f: t => h('span', { class: 'secn', style: 'max-width:180px', title: t.role, text: t.role }) },
-    { k: 'code', t: 'İşlem', l: 1, f: t => t.code === 'P' ? buyBadge(t) : badge(t.plan ? 'planlı satış' : 'satış', t.plan ? 'info' : 'bad') },
-    { k: 'value', t: 'Tutar', f: t => fmoneyUsd(t.value) }, { k: 'price', t: 'Fiyat $', f: t => fnum(t.price, 2) },
+    { k: 'code', t: 'İşlem', l: 1, f: t => t.code === 'P' ? buyBadge(t) : sellBadge(t) },
+    { k: 'value', t: 'Tutar', f: t => fmoneyUsd(t.value) }, { k: 'price', t: 'Fiyat $', f: tradePrice },
     { k: 'chg', t: 'Payını değiştirdi', f: t => isNum(t.chg) ? (t.code === 'P' ? '+' : '−') + fpct(t.chg, 0) : '—' },
   ], 'd', -1, { onclick: t => openFile(t.s), limit: 300 }));
   draw();
@@ -2465,8 +2469,8 @@ PANELS.iceriden = (d, el) => {
     tx.length ? h('div', { class: 'ftable' }, h('table', null,
       h('thead', null, h('tr', null, ['Tarih', 'Kim', 'İşlem', 'Tutar', 'Fiyat $'].map((t, i) => h('th', { class: i < 3 ? 'l' : '' }, t)))),
       h('tbody', null, tx.map(t => h('tr', null, h('td', { class: 'l num', text: fdate(t.d) }), h('td', { class: 'l', title: t.role, text: t.who }),
-        h('td', { class: 'l' }, t.code === 'P' ? buyBadge(t) : badge(t.plan ? 'planlı satış' : 'satış', t.plan ? 'info' : 'bad')),
-        h('td', { class: 'num', text: fmoneyUsd(t.value) }), h('td', { class: 'num', text: fnum(t.price, 2) })))))) : null,
+        h('td', { class: 'l' }, t.code === 'P' ? buyBadge(t) : sellBadge(t)),
+        h('td', { class: 'num', text: fmoneyUsd(t.value) }), h('td', { class: 'num' }, tradePrice(t))))))) : null,
     h('p', { class: 'note', text: 'Kaynak: SEC Form 4 ve 13F bildirimleri. Yalnızca parayla yapılan alım ve satışlar; ' + (DATA.meta.insidersNotes ? 'halka arzdan ya da özel satışla yapılan alımlar, bildirimin dipnotunda yazıyorsa işaretlidir.' : 'alımlar halka arzdan ya da özel satışla da yapılmış olabilir.') }));
 };
 
