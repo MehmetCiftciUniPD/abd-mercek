@@ -64,7 +64,7 @@ a { color: var(--brand-t); }
   padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
 .logo { display: flex; align-items: center; gap: 10px; font: 600 18px var(--display); letter-spacing: -0.02em; white-space: nowrap; }
 .logo svg { width: 26px; height: 26px; }
-.logo small { font: 500 11px var(--mono); color: var(--muted); letter-spacing: 0.06em; }
+.logo small { font: 500 12px var(--mono); color: var(--muted); letter-spacing: 0.06em; }
 .nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; }
 .nav button { background: none; border: 0; border-radius: 0; padding: 7px 10px; cursor: pointer; font: 600 14px var(--display); color: var(--muted); white-space: nowrap; }
 .nav button:hover { color: var(--ink); }
@@ -117,19 +117,19 @@ select, .ctl input[type=search] { background: var(--raise); border: 1px solid va
 /* treemap */
 .map { position: relative; height: min(68vh, 720px); min-height: 420px; background: var(--bg); border-radius: 0; overflow: hidden; user-select: none; }
 .map .sec { position: absolute; border: 1px solid var(--bg); }
-.map .sec > span { position: absolute; left: 0; right: 0; top: 0; height: 18px; padding: 1px 6px; font: 600 11px var(--display); letter-spacing: 0.04em;
+.map .sec > span { position: absolute; left: 0; right: 0; top: 0; height: 18px; padding: 1px 6px; font: 600 12px var(--display); letter-spacing: 0.04em;
   text-transform: uppercase; color: var(--ink2); background: var(--bg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map .t { position: absolute; border: 1px solid var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center;
   overflow: hidden; cursor: pointer; line-height: 1.1; text-align: center; transition: filter .12s; }
 .map .t:hover, .map .t:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; z-index: 2; }
 .map .t b { font: 600 var(--fs, 12px) var(--display); }
-.map .t i { font: 500 calc(var(--fs, 12px) * 0.78) var(--mono); font-style: normal; }
-.scale { display: flex; align-items: center; gap: 8px; font: 500 11.5px var(--mono); color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+.map .t i { font: 500 max(10px, calc(var(--fs, 12px) * 0.78)) var(--mono); font-style: normal; }
+.scale { display: flex; align-items: center; gap: 8px; font: 500 12px var(--mono); color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
 .scale .ramp { display: flex; height: 10px; border-radius: 0; overflow: hidden; width: 220px; }
 .scale .ramp i { flex: 1; }
 .tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 0;
   padding: 8px 11px; font-size: 12.5px; box-shadow: 0 12px 30px rgb(0 0 0 / 0.28); white-space: nowrap; z-index: 40; }
-.tip .d { color: var(--muted); font-family: var(--mono); margin-bottom: 3px; font-size: 11.5px; }
+.tip .d { color: var(--muted); font-family: var(--mono); margin-bottom: 3px; font-size: 12px; }
 .tip .h { font: 600 14px var(--display); }
 .tip .r { display: flex; gap: 14px; align-items: center; justify-content: space-between; }
 .tip .r b { font: 500 12px var(--mono); }
@@ -156,7 +156,7 @@ select, .ctl input[type=search] { background: var(--raise); border: 1px solid va
 .screen .t span { font: 500 12px var(--mono); color: var(--muted); }
 .screen p { margin: 2px 0 6px; font-size: 12px; color: var(--muted); }
 .screen .syms { display: flex; flex-wrap: wrap; gap: 4px; }
-.pill { font: 500 11.5px var(--mono); background: var(--raise); border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; color: var(--ink2); }
+.pill { font: 500 12px var(--mono); background: var(--raise); border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; color: var(--ink2); }
 
 /* list */
 .reg { background: var(--surface); border: 1px solid var(--line); border-radius: 0; overflow: auto; max-height: calc(100vh - 170px); }
@@ -164,7 +164,7 @@ table { border-collapse: collapse; width: 100%; }
 th, td { padding: 6px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
 th.l, td.l { text-align: left; }
 .reg table { font-size: 13px; }
-.reg thead th { position: sticky; top: 0; background: var(--raise); color: var(--muted); font: 600 11.5px var(--body); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; z-index: 1; }
+.reg thead th { position: sticky; top: 0; background: var(--raise); color: var(--muted); font: 600 12px var(--body); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; z-index: 1; }
 .reg thead th[aria-sort="descending"]::after { content: " ↓"; color: var(--brand-t); } .reg thead th[aria-sort="ascending"]::after { content: " ↑"; color: var(--brand-t); }
 .reg tbody tr { cursor: pointer; } .reg tbody tr:hover { background: var(--raise); }
 .sym { font: 600 13px var(--mono); }
@@ -224,7 +224,7 @@ details.prov summary:focus-visible { outline: 2px solid var(--focus); outline-of
 @media (max-width: 640px) { .snap-l { grid-template-columns: minmax(0, 1fr); } .snap-l dt { flex-direction: row; justify-content: space-between; align-items: center; } .snap-go { min-height: 28px; padding-left: 16px; } }
 .meter i { display: inline-block; width: 44px; height: 6px; background: var(--grid); border-radius: 0; overflow: hidden; }
 .meter i b { display: block; height: 100%; background: var(--brand); border-radius: 0; }
-.tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--raise); color: var(--ink2); border: 1px solid var(--line); }
+.tag { display: inline-block; font-size: 12px; padding: 0 6px; border-radius: 999px; background: var(--raise); color: var(--ink2); border: 1px solid var(--line); }
 .tag.good { background: var(--good-bg); color: var(--good); border-color: transparent; } .tag.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
 .tag.warn { background: var(--warn-bg); color: var(--warn-ink); border-color: transparent; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -247,14 +247,14 @@ details.prov summary:focus-visible { outline: 2px solid var(--focus); outline-of
 .dhead .px b { font: 600 30px var(--display); }
 .dhead .close { position: absolute; right: 18px; top: 18px; }
 .rings { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 16px; }
-.ring { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11.5px; color: var(--muted); width: 74px; }
+.ring { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--muted); width: 74px; }
 .ring svg { width: 60px; height: 60px; }
 .ring .info { display: grid; margin: 2px auto 0; }
 .ring text { font: 600 17px var(--display); fill: var(--ink); }
 .dbody { padding: 16px 24px 40px; }
 .kf { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; margin: 4px 0 14px; }
 .kf div { background: var(--surface); border: 1px solid var(--line); border-radius: 0; padding: 7px 10px; }
-.kf span { display: block; font-size: 11px; color: var(--muted); }
+.kf span { display: block; font-size: 12px; color: var(--muted); }
 .kf b { font: 500 14px var(--mono); }
 .subtabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 16px 0 10px; border-bottom: 1px solid var(--line); }
 .subtabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 7px 10px; cursor: pointer; font: 600 13.5px var(--display); color: var(--muted); }
@@ -294,7 +294,7 @@ td.num.dim { color: var(--ink2); }
 .mcard[aria-pressed="true"] { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
 .mcard .l { font-size: 12.5px; color: var(--ink2); min-height: 2.4em; }
 .mcard .v { font: 600 21px var(--display); }
-.mcard .c { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+.mcard .c { font-size: 12px; color: var(--muted); font-family: var(--mono); }
 .mcard svg { width: 100%; height: 30px; display: block; margin-top: 4px; }
 .checks li { margin: 6px 0; list-style: none; } .checks { padding: 0; }
 .bar-in { display: inline-block; height: 8px; border-radius: 0; vertical-align: middle; }
@@ -345,6 +345,13 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
   .hide-s { display: none; }
   .cname { max-width: 130px; }
   .count { margin-left: 0; width: 100%; }
+  /* Lists on a phone: search and menus two by two, the filters on one row that scrolls sideways, so companies show on the first screen. */
+  .lctl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .lctl > * { width: 100%; min-height: 40px; }
+  .lctl > .count { grid-column: 1 / -1; min-height: 0; }
+  .lhint { display: none; }
+  #chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; width: calc(100% + 32px); }
+  #chips .chip { flex: none; min-height: 36px; }
   .sbar { grid-template-columns: 110px 1fr 56px; }
   .rings { gap: 4px; justify-content: space-between; }
   .ring { width: 62px; } .ring svg { width: 52px; height: 52px; }
@@ -415,7 +422,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
       <div><h2>Nasdaq: S&amp;P 500 dışı</h2><p id="nqIntro">Nasdaq'ta işlem gören, S&amp;P 500'de olmayan ve piyasa değeri en az 1 milyar dolar olan şirketler. Kutu büyüklüğü piyasa değeri; tıklayınca şirket dosyası açılır.</p></div>
       <div class="ctl"><span class="seg" id="nqMetric"></span></div>
     </div>
-    <div class="ctl" style="margin-bottom:10px">
+    <div class="ctl lctl" style="margin-bottom:10px">
       <input type="search" id="nqQ" placeholder="Sembol veya şirket" aria-label="Nasdaq listesinde ara" autocomplete="off" spellcheck="false">
       <select id="nqSec" aria-label="Sektör"><option value="">Tüm sektörler</option></select>
       <select id="nqSmc" aria-label="Smart money işareti"></select>
@@ -444,8 +451,8 @@ h1, h2, h3, h4 { text-wrap: balance; }
 
   <section id="t-list" hidden>
     <div class="sect">
-      <div><h2>Tüm şirketler</h2><p>Sütun başlığına tıklayarak sıralayın.</p></div>
-      <div class="ctl">
+      <div><h2>Tüm şirketler</h2><p class="lhint">Sütun başlığına tıklayarak sıralayın.</p></div>
+      <div class="ctl lctl">
         <input type="search" id="q" placeholder="Sembol veya şirket" aria-label="Listede ara" autocomplete="off" spellcheck="false">
         <select id="sector" aria-label="Sektör"><option value="">Tüm sektörler</option></select>
         <select id="smc" aria-label="Smart money işareti"></select>
@@ -902,8 +909,8 @@ function renderFile(d) {
       kf('52 hafta', `${fnum(p.lo52, 0)}–${fnum(p.hi52, 0)}`), kf('Yılbaşından beri', fsign(p.ytd), cls(p.ytd)), kf('1 yıl', fsign(p.y1), cls(p.y1)),
       kf('Analist hedefi', isNum(tgt) ? fnum(tgt, 0) + ' $ (' + fsign(sc.targetUpside, 0) + ')' : '—'),
       kf('Sonraki bilanço', Snapshot.nextEarnings(d) ? fdate(Snapshot.nextEarnings(d)) : '—')),
-    d.confidence ? h('p', { class: 'note' }, 'Veri güveni ', h('b', { text: `${d.confidence.score}/100` }),
-      ` (eksiksizlik, tazelik, iç tutarlılık; ikinci kaynak karşılaştırması yok)${d.confidence.reasons.filter(r => !/SEC/.test(r)).length ? ': ' + d.confidence.reasons.filter(r => !/SEC/.test(r)).join('; ') : ''}.`) : null,
+    d.checks ? h('p', { class: 'note' }, 'Veri kontrolü ', h('b', { text: `${d.checks.ok}/${d.checks.n}` }),
+      `${d.checks.r.length ? ': ' + d.checks.r.join('; ') : ' geçti'}. İkinci bir kaynakla karşılaştırılmadı.`) : null,
     h('div', { id: 'pchart' }),
     h('div', { id: 'tvbox' }),
     h('div', { class: 'subtabs', role: 'tablist' }),
@@ -998,7 +1005,7 @@ function provHtml(d) {
   return Provenance.html([
     { what: 'Son kapanış, piyasa değeri, F/K, PD/DD', source: 'Yahoo Finance', asOf: m.asOf || (d.price && d.price.date), note: m.pricesRetrieved ? `Alındığı an: ${Provenance.day(m.pricesRetrieved)}.` : '' },
     d.fetched && { what: 'Mali tablolar', source: 'Yahoo Finance', asOf: d.fetched, note: 'Dönemler Yahoo mali tablolarındandır; HBK ve seyreltilmiş hisse sayısı 5 Aralık 2026’dan beri yok, elde tutulan değer varsa yıldızla gösterilir.' },
-    d.confidence && { what: 'Veri güveni', source: 'Mercek hesabı', note: `${d.confidence.score}/100${d.confidence.reasons && d.confidence.reasons.length ? '. ' + d.confidence.reasons.join('; ') : ''}; yatırım puanı değildir.` },
+    d.checks && { what: 'Veri kontrolü', source: 'Mercek hesabı', note: `${d.checks.ok}/${d.checks.n} kontrol geçti${d.checks.r.length ? '. Geçmeyen: ' + d.checks.r.join('; ') : ''}. Bakılanlar: kalemler tam, son çeyrek tabloda, fiyat güncel, fiyat geçmişi sağlam, dört çeyrek eksiksiz, satırlar çelişmiyor, nakit akışı okunabiliyor. Yatırım puanı değildir.` },
     d.weekly && { what: 'Haftalık fiyat serisi', source: 'Yahoo Finance', note: 'Temettüye göre düzeltilmiş kapanışlar; grafik ve getiri hesapları bunlarla.' },
   ].filter(Boolean), '');
 }
@@ -1501,7 +1508,7 @@ function drawTreemap(box, scaleBox, list, metric, uniName) {
       const big = T.w > 34 && T.h > 22, fs = Math.max(10, Math.min(26, Math.sqrt(T.w * T.h) / 5.2));
       const t = h('div', { class: 't', tabindex: big ? 0 : -1, role: 'button', 'aria-label': `${r.s} ${r.n}, ${m[1]} ${m[2] ? fsign(v) : fnum(v, 0)}`,
         style: `left:${T.x}px;top:${T.y}px;width:${T.w}px;height:${T.h}px;background:${col.bg};color:${col.fg};--fs:${fs}px` },
-        big ? h('b', { text: r.s }) : null, big && T.h > 34 ? h('i', { text: m[2] ? fsign(v) : fnum(v, 0) }) : null);
+        big ? h('b', { text: r.s }) : null, big && T.h > 34 && T.w > 44 ? h('i', { text: m[2] ? fsign(v) : fnum(v, 0) }) : null);
       t.addEventListener('pointermove', ev => tipAt(ev, [h('div', { class: 'h', text: `${r.s} · ${r.n}` }), h('div', { class: 'd', text: sec(r.sec) }),
         tipRow('Fiyat', fnum(r.close, 2) + ' $'), tipRow('Gün', fsign(r.d1, 2), cls(r.d1)), tipRow('1 ay', fsign(r.m1), cls(r.m1)), tipRow('Yılbaşı', fsign(r.ytd), cls(r.ytd)),
         tipRow('Piyasa değeri', fmoney(r.mcap) + ' $'), tipRow('F/K', fnum(r.pe)), tipRow('Bileşik skor', fnum(r.composite, 0))]));

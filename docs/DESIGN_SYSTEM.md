@@ -61,7 +61,7 @@ an arrow (▲ ▼) is always present.
   caption, not colour alone.
 - **Risk indicators**: `.risk` (red rule) for a warning that changes the reading of the page,
   `.risk.soft` for limits and method notes; a `pill` (`good` / `mid` / `bad`) for a status word.
-- **Data-confidence indicator**: score 0–100 with the reasons as text, same scale on both sites
+- **Data checks** (`research/data_checks.py`): how many checks pass (BIST 8, ABD 7) with the failing ones named; no 0–100 score
   (completeness 25, freshness 25, second source 30, internal/accounting consistency 20). Reading:
   80+ reliable, 60–79 check the reasons, below 60 use with care. Never shown without its reasons.
 - **Statistical results**: n, t (Newey-West), q (Benjamini–Hochberg), before/from 2025; "keşif"
@@ -80,7 +80,7 @@ an arrow (▲ ▼) is always present.
 | Change sign U+2212 on both sites | Done 2026-12-01 (BIST `sPct` used a hyphen) |
 | Missing value `—` on both sites | Done 2026-12-01 (ABD used `–`) |
 | Scroll regions with unique labels, axe 0 | Done on every view changed since 2026-11-30 |
-| Data-confidence scale and reading | Same on both (BIST `validate-sources.py`, ABD `confidence.py`) |
+| Data checks | Same form on both; the checks differ with the sources (`research/data_checks.py` in each) |
 | Gain colour: green on both sites | Owner's request 2026-12-22 (rises green, falls red, fewer greys); signs and arrows carry the direction for colour-blind readers |
 | Fonts: IBM Plex Sans / Mono on both sites (ABD moved from Space Grotesk / Inter / JetBrains Mono on 2026-12-21) | Carbon basis, section 7 |
 | Breakpoints | Open: align on 640 / 1000–1180 when either site's layout is next revised |

@@ -6,6 +6,7 @@ company, fetched when its file is opened), macro.json and factors.json next
 to it. Nothing here needs a key or a server.
 """
 import common_profit
+import data_checks
 import json
 import share_basis
 import share_classes
@@ -45,7 +46,8 @@ def build(u, extras, ai, opts, ins=None, inst=None):
     risk = (L('risk.json') or {}).get('companies', {})
     smc = L('smc.json') or {}
     earn = (L('earnings.json') or {}).get('companies', {})
-    conf = (L('confidence.json') or {}).get('companies', {})
+    kept = {x['ticker'] for x in prices.get('historyKept') or []}
+    flagged = (L('price-anomalies.json') or {}).get('companies', {})
     rows = []
     new = sorted({m['industry'] for m in uni['members'] if m.get('industry') and not turkish(m['industry'])})
     if new:
@@ -94,7 +96,7 @@ def build(u, extras, ai, opts, ins=None, inst=None):
                   'news': (extras.get('news') or {}).get(s), 'trends': (extras.get('trends') or {}).get(s),
                   'analysis': {**ai[s], 'olderBasis': True} if s in ai and older_basis(c, ai[s]['generatedAt']) else ai.get(s), 'risk': risk.get(s), 'smc': {**sm['row'], **{k: v for k, v in sm.items() if k != 'row'}, 'asOf': smc['asOf']} if sm else None, 'options': opts.get(s), 'earnings': ea.get('events'),
                   'insiders': [t for t in (ins or {}).get('tx', []) if t['s'] == filer][:40] or None, 'insiderSum': isum or None, 'insidersFrom': (ins or {}).get('from'),
-                  'funds': fl, 'confidence': conf.get(s)}
+                  'funds': fl, 'checks': data_checks.checks(f, c, p, prices.get('asOf'), s in kept, flagged.get(s))}
         write(OUT / 'co' / f'{s}.json', detail)
     meta = {'asOf': prices.get('asOf'), 'priceSource': prices.get('source'), 'pricesRetrieved': prices.get('retrieved'),
             'fundRetrieved': (L('fundamentals.json') or {}).get('retrieved'), 'scoreGenerated': sc.get('generated'),

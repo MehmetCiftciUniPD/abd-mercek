@@ -57,16 +57,14 @@
       fin(sc.targetUpside) && it('Analist hedefi', signed(sc.targetUpside * 100), tone(sc.targetUpside)),
       row && fin(row.avgMove) && it('Bilanço günü ortalama hareket', '±' + level(row.avgMove * 100), '', 'Son bilançolarda (en az dört, en çok sekiz), yönden bağımsız.'),
     ];
-    const conf = d.confidence;
-    // Company-specific reasons first; the note that no second source is set up only when it is the only one.
-    const all = conf?.reasons || [], own = all.filter(x => !/SEC/.test(x)), reasons = own.length ? own : all;
+    const conf = d.checks;   // research/data_checks.py
     const trust = [
-      conf && fin(conf.score) && it('Puan', `${conf.score}/100`, '', '', 'yatırım puanı değildir'),
-      reasons.length && it('Not', reasons.join('; ')),
+      conf && fin(conf.ok) && it('Geçen kontrol', `${conf.ok}/${conf.n}`, '', 'Verinin kendisiyle ilgilidir; yatırım puanı değildir. İkinci bir kaynakla karşılaştırma yapılmadı.'),
+      conf?.r?.length && it('Geçmeyen', conf.r.join('; ')),
     ];
     const list = [
       ['quality', 'Kalite', quality, 'skor'], ['value', 'Değerleme', value, 'skor'], ['momentum', 'Momentum', momentum, 'faktor'],
-      ['risk', 'Risk', risk, 'risk'], ['agenda', 'Takvim', agenda, 'bilanco'], ['trust', 'Veri güveni', trust, null],
+      ['risk', 'Risk', risk, 'risk'], ['agenda', 'Takvim', agenda, 'bilanco'], ['trust', 'Veri kontrolü', trust, null],
     ];
     return list.map(([k, label, items, tab]) => ({ k, label, tab: tab || null, items: items.filter(Boolean) }));
   }
