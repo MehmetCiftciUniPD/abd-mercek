@@ -223,6 +223,38 @@ def test_a_purchase_in_an_offering_is_told_from_one_on_the_exchange():
     assert insiders.parse_form4(plain)['tx'][0]['off'] is False
 
 
+def test_a_purchase_on_the_day_the_offering_closed_is_part_of_it():
+    conversion = """<nonDerivativeTransaction><transactionDate><value>2026-10-26</value></transactionDate><transactionCoding><transactionCode>C</transactionCode>
+<footnoteId id="F1"/></transactionCoding><transactionAmounts><transactionShares><value>9</value></transactionShares></transactionAmounts></nonDerivativeTransaction>"""
+    notes = """<footnotes><footnote id="F1">The preferred stock automatically converted upon the closing of the Issuer's initial public offering.</footnote>
+<footnote id="F2">Weighted average price; purchased in multiple transactions.</footnote></footnotes>"""
+
+    def off(day, ref='', extra=conversion, price='18.00'):
+        doc = FORM4.format(who='FUND', plan=0, day=day).replace('<value>20.5</value>', f'<value>{price}</value>').replace('</nonDerivativeTable>', extra + '</nonDerivativeTable>' + notes)
+        return insiders.parse_form4(doc.replace('</transactionPricePerShare>', ref + '</transactionPricePerShare>', 1))['tx'][0]['off']
+    assert off('2026-10-26') and not off('2026-10-26', price='26.97')
+    assert not off('2026-10-26', '<footnoteId id="F2"/>')      # bought on the market that day
+    assert not off('2026-10-28') and not off('2026-10-26', extra='')
+    assert filing('The price is the initial public offering price.', 'transactionPricePerShare')
+    for note in ('The price is below the initial public offering price.', 'The price is lower than the public offering price.', 'At a discount to the public offering price.',
+                 'For reference, the public offering price in March 2024 was $18.00.', 'Bought on the first day of trading. The initial public offering price was $18.00.'):
+        assert not filing(note, 'transactionPricePerShare'), note
+
+
+def test_purchases_left_unmarked_by_older_rules_are_read_again(run):
+    site = Site()
+    run(site)
+    run.store['insiders.json']['notes'] = 1
+    site.asked = []
+    again = run(site)
+    assert again['notes'] == insiders.NOTES and all(t['off'] is False for t in again['tx'])
+    asked = [u for u in site.asked if u.endswith('.txt')]
+    assert len({t['acc'] for t in again['tx']}) <= len(asked)
+    site.asked = []
+    run(site)
+    assert len([u for u in site.asked if u.endswith('.txt')]) < 5
+
+
 def test_another_paper_is_named_and_preferred_shares_stay_out_of_the_totals():
     day = date.today().isoformat()
     closes = {'AAA': ([day], [20.0])}

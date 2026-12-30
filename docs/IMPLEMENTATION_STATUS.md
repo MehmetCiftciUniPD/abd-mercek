@@ -83,3 +83,10 @@ Next: SEC activation once `SEC_USER_AGENT` is set; SEC Company Facts vs Yahoo va
   an ADS (LI, BZ, LEGN), class A at DGICB, before a split (TRLN 1:35, SNDK 8:1, SITM 3:1). `name_other_papers` keeps the filing's `securityTitle` and `split` there and the page
   shows them under the price. Preferred shares, warrants and notes (`other`; FCNCA at 17 $ beside 2,073 is probably one) stay out of the totals.
 - To check after the run: the real titles of FCNCA, LILA, LIF and DGICB.
+
+## 2026-12-30 (scheduled round, 03:21 UTC): the two SEC rules against the first run
+- Run of 02:46 UTC: 467 stored filings read again, none failed; 65 filing days, 13,521 trades from 2026-09-28. Titles are as expected: FCNCA "Class C Preferred Stock",
+  LILA "Series A Preference Shares" (10 purchases, 5 million $), BUSE and HBAN depositary shares of preferred stock are out of the totals; LI, BZ, LEGN, WRD ordinary shares; DGICB class A.
+- Offerings: KYMR, KOD, ANT and one of WWB's two filings were marked, also ADRX, ACCV and LLYVK; LYCA (35 million $), IAM, CTY and the other WWB filing were missed. SEC's text search shows why: the purchase has no
+  footnote of its own, the offering stands in the note of the preferred shares converted that day. `ipo_days` and `one_price` read that; `notes: 2` in the file makes the next run read the unmarked purchases once more.
+- To check after the next run: LYCA 18.00, IAM 16.00, CTY 18.00 and WWB 17.00 marked; LYCA's purchases at 25 to 27 $ not.

@@ -59,10 +59,31 @@ def in_offering(row, notes):
             if OFFERING.search(sentence) and BOUGHT.search(sentence) and not MENTIONED.search(sentence) \
                     and not (id(ref) in held and HOLDING.search(sentence)):
                 return True
-    return False
+    price = [notes.get(r.get('id')) or '' for r in row.iterfind('transactionAmounts/transactionPricePerShare/footnoteId')]
+    return any(re.search(r'\b(at|is|was|equals?|represents|reflects|equal to) (the |an? )?(\S+ ){0,4}public offering price', n, re.I) and not MENTIONED.search(n)
+               and not re.search(r'lower|exceed|discount|for reference|first day of trading', n, re.I) for n in price)
+
+
+def ipo_days(root, notes):
+    """Days on which this filing's preferred shares were converted (code C) at the closing of the initial public offering. A
+    purchase of the same day in the same filing, at one price, is the owner's part of the offering; it often has no
+    footnote of its own (LYCA, WWB and CTY, 2026-10 and -11)."""
+    days = set()
+    for t in list(root.iter('nonDerivativeTransaction')) + list(root.iter('derivativeTransaction')):
+        said = ' '.join(notes.get(r.get('id')) or '' for r in t.iter('footnoteId'))
+        if txt(t, 'transactionCoding/transactionCode') == 'C' and re.search(r'(closing|completion|consummation|in connection with)\b[^;]{0,90}(initial public offering|\bIPO\b)', said, re.I):
+            days.add(txt(t, 'transactionDate'))
+    return days
+
+
+def one_price(row, notes):
+    """An offering has one round price (whole or half dollars); a market purchase has none, or a note on its average."""
+    px = clean(txt(row, 'transactionAmounts/transactionPricePerShare'))
+    return bool(px) and px * 2 % 1 == 0 and not any(re.search(r'average|multiple transactions|prices? ranging|open[- ]market', notes.get(r.get('id')) or '', re.I) for r in row.iter('footnoteId'))
 
 
 # "Common Stock (and associated Preferred Stock Purchase Rights)" is common stock; an ADS is the share, a plain depositary share a preferred one.
+NOTES = 2   # version of the footnote rules; a purchase left unmarked by an older one is read again
 NOT_SHARES = re.compile(r'^(?!.*\b(common|ordinary)\b)(depositary|.*(preferred|preference|\bpfd\b|\bpref\b|warrant|\bnotes?\b|debenture|\bbonds?\b))', re.I)
 
 
@@ -94,7 +115,7 @@ def parse_form4(doc):
         footnotes = ' '.join((f.text or '') for f in root.iter('footnote')).lower()
         plan = bool(re.search(r'pursuant to (a |the )?(rule )?10b5-1', footnotes)) and 'not pursuant' not in footnotes
     notes = {f.get('id'): ' '.join(''.join(f.itertext()).split()) for f in root.iter('footnote')}
-    out = []
+    out, ipo = [], ipo_days(root, notes)
     for t in root.iter('nonDerivativeTransaction'):
         code = txt(t, 'transactionCoding/transactionCode')
         if code not in ('P', 'S'):
@@ -107,7 +128,7 @@ def parse_form4(doc):
         before = (after - sh if code == 'P' else after + sh) if after is not None else None
         out.append({'d': txt(t, 'transactionDate'), 'code': code, 'title': (txt(t, 'securityTitle') or '')[:80], 'shares': sh, 'price': px,
                     'value': clean(sh * px, 0) if px else None, 'after': after,
-                    'chg': clean(sh / before, 4) if before else None, **({'off': in_offering(t, notes)} if code == 'P' else {})})
+                    'chg': clean(sh / before, 4) if before else None, **({'off': in_offering(t, notes) or (txt(t, 'transactionDate') in ipo and one_price(t, notes))} if code == 'P' else {})})
     return {'issuerCik': (txt(issuer, 'issuerCik') or '').zfill(10) if issuer is not None else None,
             'symbol': txt(issuer, 'issuerTradingSymbol') if issuer is not None else None,
             'who': '; '.join(names)[:120], 'role': ', '.join(sorted(roles))[:120], 'plan': plan, 'tx': out}
@@ -270,6 +291,7 @@ def main():
     seen = dict(prev['seen']) if isinstance(prev.get('seen'), dict) else {}
     txs, done = list(prev.get('tx', [])), set(prev.get('days', []))
     tries = dict(prev.get('tries') or {})   # {filing: runs in which it could not be read}
+    prev_acc = {t.get('acc') for t in txs}
     known = set(done)   # and the newest days that are complete as far as SEC has them now
     unlisted, accepted, bad_days = set(), False, 0
     late = lambda: time.monotonic() - start > args.minutes * 60
@@ -345,6 +367,10 @@ def main():
             done.add(d.isoformat())
     # Rows stored before 2026-12-30 lack the footnotes of purchases and the paper's name: where one is needed the filing is read once more.
     old, closes = {}, weekly_closes()
+    if prev.get('notes', 1) < NOTES:
+        for t in txs:
+            if t.get('off') is False and t.get('acc') in prev_acc:
+                del t['off']
     for t in txs:
         if t.get('url') and ((t['code'] == 'P' and 'off' not in t) or ('title' not in t and fits(t, closes) is False)):
             old.setdefault(t['acc'], []).append(t)
@@ -357,7 +383,7 @@ def main():
                 for t in old[acc] if f and not error else []:
                     if t['i'] < len(f['tx']) and f['tx'][t['i']]['shares'] == t['shares']:
                         t.update({k: v for k, v in f['tx'][t['i']].items() if k in ('off', 'title')})
-        print(f"{len(old) - failed_notes} eski bildirimin dipnotu ve kıymet adı okundu, {failed_notes} okunamadı; {sum('title' not in t for r in old.values() for t in r)} satır sonraki çalışmaya kaldı.")
+        print(f"{len(old) - failed_notes} eski bildirimin dipnotu ve kıymet adı okundu, {failed_notes} okunamadı; {sum('title' not in t or (t['code'] == 'P' and 'off' not in t) for r in old.values() for t in r)} satır sonraki çalışmaya kaldı.")
     if accepted:
         known |= unlisted   # the directory of a quarter that has just begun: nothing to read there yet
     cut = (today - timedelta(days=args.keep)).isoformat()
@@ -374,7 +400,7 @@ def main():
     if not accepted or not seen:
         print('SEC dizinleri okunamadı; dosya yazılmadı, önceki dosya kalıyor.')
         return
-    save('insiders.json', {'generated': now_iso(), 'source': 'SEC EDGAR Form 4 (günlük dizinler)', 'keepDays': args.keep,
+    save('insiders.json', {'generated': now_iso(), 'source': 'SEC EDGAR Form 4 (günlük dizinler)', 'keepDays': args.keep, 'notes': NOTES,
                            'from': covered_from(known, today, args.window),
                            'tx': txs, 'companies': summarise(txs), 'alias': alias, 'days': sorted(done),
                            'tries': {a: n for a, n in tries.items() if a not in seen}, 'seen': seen})
