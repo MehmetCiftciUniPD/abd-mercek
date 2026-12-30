@@ -737,7 +737,7 @@ const meter = v => isNum(v) ? h('span', { class: 'meter' }, h('i', null, h('b', 
 // The last break of the price structure (smcfilters.js): direction, kind and age; grey and hollow once the close fell back.
 const ZONE_TR = { premium: 'Pahalı yarı', discount: 'Ucuz yarı', eq: 'Orta' };
 const breakCell = r => {
-  const x = SmcFilters.cell(r.smc); if (!x) return '—';
+  const meta = r.u === 'nasdaq' ? NQ.meta : DATA.meta, x = SmcFilters.cell(r.smc, meta.smcAsOf === meta.asOf ? null : fdate); if (!x) return '—';
   return h('span', { class: 'brk', title: x.title }, h('span', { class: x.back ? 'mut' : x.up ? 'pos' : 'neg', text: x.text }), x.age ? h('small', { class: 'mut', text: ' ' + x.age }) : null);
 };
 const COLS = {
@@ -791,14 +791,15 @@ const CHIPS = [
 // The smart money menu of a list (smcfilters.js), its counts from that list's own companies.
 let smcKey = '', nqSmcKey = '';
 // Measured by research/smc-study.py on the members' daily bars, breaks since 2022 (docs/IMPLEMENTATION_STATUS.md).
-const SMC_PAST = 'Al-sat sinyali değildir: S&P 500 ve Nasdaq’ta 2022’den beri yeni kırılımların ardından piyasa ortalamasından belirgin bir fark ölçülmedi.';
-function smcMenu(sel, list, value) {
+const SMC_PAST = 'Al-sat sinyali değildir: S&P 500 ve Nasdaq’ta 2022’den beri yeni kırılımların ardından piyasa ortalamasından belirgin bir fark ölçülmedi (bugünkü üyelerle, maliyet öncesi).';
+function smcMenu(sel, list, value, meta) {
+  sel.hidden = !meta.smcAsOf;   // no reading published yet: no menu of zeros
   put(sel, h('option', { value: '', text: 'Smart money: tümü' }), ...SmcFilters.menu(list).map(g => { const o = h('optgroup', { label: g.title }); g.items.forEach(i => o.append(h('option', { value: i.k, text: i.label }))); return o; }));
   sel.value = value;
 }
-function smcNote(el, k, meta) {
-  el.hidden = !SmcFilters.known(k);
-  if (!el.hidden) el.textContent = `${SmcFilters.HELP[k]} ${fdate(meta.smcAsOf)} kapanışına göre, fiyat grafiğinden okunur. ${SMC_PAST}`;
+function smcNote(el, k, meta, always) {
+  el.hidden = !meta.smcAsOf || !(SmcFilters.known(k) || always);
+  if (!el.hidden) el.textContent = `${SmcFilters.HELP[k] ? SmcFilters.HELP[k] + ' ' : ''}${fdate(meta.smcAsOf)} kapanışına göre, fiyat grafiğinden okunur. ${SMC_PAST}`;
 }
 let regLazy = null;
 function renderRegister() {
@@ -813,7 +814,7 @@ function renderRegister() {
     return (x < y ? -1 : x > y ? 1 : 0) * sortDir;
   });
   $('#count').textContent = `${list.length} / ${rows.length} şirket`;
-  smcNote($('#smcNote'), smcKey, DATA.meta);
+  smcNote($('#smcNote'), smcKey, DATA.meta, $('#view').value === 'smart');
   const thead = h('thead', null, h('tr', null, view.map(k => h('th', {
     class: (COLS[k].l ? 'l ' : '') + (COLS[k].hide ? 'hide-s' : ''), scope: 'col', tabindex: 0,
     'aria-sort': k === sortKey ? (sortDir < 0 ? 'descending' : 'ascending') : null,
@@ -2379,7 +2380,7 @@ async function renderNasdaq() {
     put($('#nqMetric'), ...MAP_METRICS.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': k === nqMetric, onclick: e => {
       nqMetric = k; $('#nqMetric').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); drawNasdaq(); } }, t)));
     [...new Set(nqRows.map(r => r.sec))].sort((a, b) => sec(a).localeCompare(sec(b), 'tr')).forEach(x => $('#nqSec').append(h('option', { value: x }, sec(x))));
-    smcMenu($('#nqSmc'), nqRows, nqSmcKey);
+    smcMenu($('#nqSmc'), nqRows, nqSmcKey, d.meta);
     $('#nqSmc').addEventListener('input', e => { nqSmcKey = e.target.value; smcNote($('#nqSmcNote'), nqSmcKey, NQ.meta); drawNasdaq(); });
     $('#nqSec').addEventListener('input', drawNasdaq); $('#nqQ').addEventListener('input', drawNasdaqTable);
     if (d.meta && d.meta.note) $('#nqIntro').append(' ', h('span', { class: 'mut', text: d.meta.note }));
@@ -2732,9 +2733,11 @@ function setupPalette() {
     $('#' + id).addEventListener('input', e => { if (id === 'xk') xk = e.target.value; else yk = e.target.value; drawScatter(); });
   }
   $('#xsec').addEventListener('input', drawScatter);
+  if (!DATA.meta.smcAsOf) $('#view option[value=smart]').remove();
   const linked = readUrl();
+  if (!DATA.meta.smcAsOf) smcKey = '';
   CHIPS.forEach(([k, t]) => $('#chips').append(h('button', { class: 'chip', type: 'button', 'aria-pressed': k === chip, onclick: e => { chip = k; document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === e.currentTarget)); renderRegister(); } }, t)));
-  smcMenu($('#smc'), rows, smcKey);
+  smcMenu($('#smc'), rows, smcKey, DATA.meta);
   $('#smc').addEventListener('input', e => { smcKey = e.target.value; renderRegister(); });
   ['q', 'sector', 'view'].forEach(id => $('#' + id).addEventListener('input', renderRegister));
   $('#stamp').textContent = `Son güncelleme: ${fdate(DATA.meta.pricesRetrieved)}.`;

@@ -164,9 +164,11 @@ def main():
     bars, closes, day = pd.read_pickle(BARS), pd.read_pickle(CLOSE), prices['asOf']
     companies, gaps = {}, {}
     for m in members:
-        if m['symbol'] not in prices['companies']:
+        price = prices['companies'].get(m['symbol'])
+        if not price:
             continue
-        entry, why = read(bars, closes, m, day)
+        # a price kept from an earlier session (historyKept) gets no reading of a later one beside it
+        entry, why = read(bars, closes, m, day) if price['date'] == day else (None, 'son seansın kapanışı yok')
         if entry:
             companies[m['symbol']] = entry
         else:

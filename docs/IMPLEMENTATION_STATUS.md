@@ -92,7 +92,7 @@ Next: SEC activation once `SEC_USER_AGENT` is set; SEC Company Facts vs Yahoo va
 - To check after the next run: LYCA 18.00, IAM 16.00, CTY 18.00 and WWB 17.00 marked; LYCA's purchases at 25 to 27 $ not.
 
 ## 2026-12-30 (owner: the BIST site's smart money filters here too)
-- `prices.py` keeps the last year's daily bars it already downloaded (`.cache/bars.pkl`), `smc.py` reads them for both universes (503 and 835 companies; six new Nasdaq listings have too few bars).
+- `prices.py` keeps the last year's daily bars it already downloaded (`.cache/bars.pkl`), `smc.py` reads them for both universes (502 and 835 companies; BX stands on an earlier close, six new Nasdaq listings have too few bars).
   Same rules as the BIST site. List and Nasdaq pages: one menu with eight signs up and eight down, each with its count; column view "Smart money"; a "Smart money" tab on the company page. In links: `yapi=`.
 - Every last break was recounted from the bars with separate code: no difference in 1,338 companies.
 - `smc-study.py` (daily bars 2020-12-30 to 2026-12-29, breaks from 2022, bought at the next close, excess over the mean of all members, today's members only, before costs), five sessions later:

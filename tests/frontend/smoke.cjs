@@ -132,7 +132,9 @@ const RAW = /(^|\s)(null|undefined|NaN|\[object)(\s|$)/m;   // values that never
     await ctx.close();
   }
   // Smart money menu (smcfilters.js): every sign's count equals the list it opens, on both lists; a link opens with it.
-  {
+  // Without a reading in the data there is no menu.
+  if (!(await (await fetch(BASE + '/data.json')).json()).meta.smcAsOf) console.log('smart money: no reading in the data, not checked');
+  else {
     const p = await b.newPage({ serviceWorkers: 'block' });
     p.on('pageerror', e => fail(`smart money: page error ${e.message}`));
     await p.goto(BASE + '/?sekme=liste&yapi=smcNewUp&gorunum=smart');

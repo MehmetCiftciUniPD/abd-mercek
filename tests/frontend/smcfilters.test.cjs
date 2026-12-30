@@ -37,5 +37,9 @@ const gone = S.cell(brk(-1, 'BOS', 3, false));
 same([gone.text, gone.age, gone.back], ['▽ BOS', 'geri döndü', true]);
 assert.ok(gone.title.includes('3 seans önce') && gone.title.includes('gerisine döndü'));
 assert.ok(S.cell(brk(1, 'BOS', 0)).sort > c.sort);
+// A reading older than the prices beside it names the day instead of an age that would be wrong.
+const day = d => 'gün ' + d;
+same([S.cell(brk(1, 'BOS', 0), day).age, S.cell(brk(1, 'BOS', 0, false), day).age], ['gün 2026-12-29', 'geri döndü']);
+assert.ok(!S.cell(brk(1, 'BOS', 0), day).title.includes('seans'));
 assert.equal(S.cell({ trend: 0, last: null }), null); assert.equal(S.cell(undefined), null);
 console.log('smcfilters tests passed');

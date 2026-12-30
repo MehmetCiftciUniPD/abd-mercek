@@ -93,3 +93,16 @@ def test_prices_keeps_the_last_year_of_whole_checked_bars():
     bars = prices.daily_bars({'Open': one, 'High': high, 'Low': one}, one, checked)
     assert bars.index[0] > days[-1] - pd.Timedelta(days=401) and bars['Close']['Y'].notna().sum() == 20
     assert bars.loc[days[-2]].xs('X', level=1).isna().all() and bars['Close'].loc[days[-1], 'X'] == 10
+
+
+def test_a_price_kept_from_an_earlier_session_gets_no_later_reading(monkeypatch, tmp_path):
+    bars, closes, days = frames()
+    day, saved = days[-1].date().isoformat(), {}
+    bars, closes = (pd.concat([f, f.rename(columns={'X': 'Y'})], axis=1) for f in (bars, closes))
+    docs = {'universe.json': {'members': [{'symbol': s, 'yahoo': s} for s in 'XY']},
+            'prices.json': {'asOf': day, 'companies': {'X': {'date': day}, 'Y': {'date': days[-2].date().isoformat()}}}}
+    bars.to_pickle(tmp_path / 'b.pkl'); closes.to_pickle(tmp_path / 'c.pkl')
+    for name, value in {'load': docs.get, 'BARS': tmp_path / 'b.pkl', 'CLOSE': tmp_path / 'c.pkl', 'save': lambda n, d: saved.update(d)}.items():
+        monkeypatch.setattr(smc, name, value)
+    smc.main()
+    assert list(saved['companies']) == ['X'] and saved['gaps'] == {'Y': 'son seansın kapanışı yok'} and saved['asOf'] == day

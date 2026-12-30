@@ -47,12 +47,13 @@ const menu = rows => Object.keys(SIDES).map(side => ({ title: TITLES[side],
 
 // The list's column: "▲ CHoCH 2 seans önce", or "△ CHoCH geri döndü" when the close is back behind the level. `sort`: the day of the break (YYYY-MM-DD), newest first.
 const age = n => !Number.isFinite(n) ? '' : n === 0 ? 'son seans' : `${n} seans önce`;
-function cell(s) {
+// `day`: writes a date, given when the reading is of an earlier close than the prices beside it; the age would then be wrong.
+function cell(s, day) {
   const b = s?.last;
   if (!b) return null;
   const up = b.dir === 1, back = b.held === false;
-  return { up, back, text: `${up ? back ? '△' : '▲' : back ? '▽' : '▼'} ${b.k}`, age: back ? 'geri döndü' : age(b.n), sort: b.d || null,
-    title: `${b.k === 'CHoCH' ? 'Yön değişimi' : 'Eğilimin devamı'}, ${up ? 'yukarı' : 'aşağı'}${Number.isFinite(b.n) ? b.n === 0 ? '; son seansta' : `; ${b.n} seans önce` : ''}${back ? '; fiyat kırılan seviyenin gerisine döndü' : ''}` };
+  return { up, back, text: `${up ? back ? '△' : '▲' : back ? '▽' : '▼'} ${b.k}`, age: back ? 'geri döndü' : day ? day(b.d) : age(b.n), sort: b.d || null,
+    title: `${b.k === 'CHoCH' ? 'Yön değişimi' : 'Eğilimin devamı'}, ${up ? 'yukarı' : 'aşağı'}${day ? `; ${day(b.d)}` : Number.isFinite(b.n) ? b.n === 0 ? '; son seansta' : `; ${b.n} seans önce` : ''}${back ? '; fiyat kırılan seviyenin gerisine döndü' : ''}` };
 }
 
 const api = { NEW, HELP, known, match, menu, cell };
