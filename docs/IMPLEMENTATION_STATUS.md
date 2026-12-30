@@ -103,3 +103,4 @@ Next: SEC activation once `SEC_USER_AGENT` is set; SEC Company Facts vs Yahoo va
   377 of 503 and 656 of 844 pass all. `confidence.py` still runs (health check, core rows), its score is not shown.
 - Phone list: search and menus two by two, chips in one row; the first company at 440 px instead of 609. Text under 12 px raised.
 - Calendar tab (`calendar.js`, same file as the BIST site): `ne` (Yahoo's next earnings day, an estimate until announced) and `xd` (ex-dividend day still ahead; `site.py`).
+- Released 20261230-150205. The first try stopped because a local test server held port 8798; `release.sh` now names that.

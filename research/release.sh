@@ -41,6 +41,8 @@ node tests/frontend/calendar.test.cjs
 if node -e "require('playwright')" 2>/dev/null; then
   "$PY" research/serve.py 8798 site/dist >/dev/null 2>&1 & server=$!
   sleep 1
+  # Another server on the port would be tested instead of this build (2026-12-30: the script then stopped without a word).
+  kill -0 $server 2>/dev/null || { echo "Port 8798 is taken: stop the other server. Nothing was released." >&2; exit 1; }
   if ! BASE_URL=http://127.0.0.1:8798 node tests/frontend/smoke.cjs; then
     kill $server; echo "Frontend smoke test failed: nothing was released." >&2; exit 1
   fi
