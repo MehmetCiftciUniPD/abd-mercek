@@ -1,7 +1,7 @@
 """How shares did after the smart money events the list's filters show (run by hand; prints a table, writes nothing).
 
 The events come from smc.structure(), the code the site itself reads: a break of the last swing high or low (BOS), one against the
-trend before it (CHoCH), and a sweep (a bar beyond the level that closes back inside; the first of a level). Bought at the close of
+trend before it (CHoCH), and a sweep (a bar beyond the level that closes back inside, each time: the filter lists it again). Bought at the close of
 the next session; excess over the mean of all members for the same sessions, dividends included, before costs. Today's members only:
 companies that left the index are missing, which favours every group alike but not equally. `rastgele` is a placebo of random
 share-days. q: Benjamini-Hochberg over the events and holding periods, the placebo left out. The site reads the last year only, so a
@@ -23,20 +23,15 @@ NAMES = {('BOS', 1): 'yukarı BOS', ('CHoCH', 1): 'yukarı CHoCH', ('S', 1): 'di
 
 
 def found(close, high, low):
-    """{event name: table of True beside the prices} by the site's own rules; a bar without all three prices is left out whole."""
+    """{event name: table of True beside the prices} by the site's own rules; a bar the site leaves out (smc.rows_of) is left out."""
     out = {name: pd.DataFrame(False, close.index, close.columns) for name in NAMES.values()}
     for code in close.columns:
-        bars = pd.concat([high[code], low[code], close[code]], axis=1).dropna()
+        bars = smc.rows_of(close[code], high[code], low[code], close[code], days=10 * smc.YEAR)
         if len(bars) < smc.MIN_BARS:
             continue
-        day = list(bars.index)
-        events, _, _, _, sweeps, _ = smc.structure(day, *(bars.iloc[:, k].tolist() for k in range(3)))
-        hits = [(NAMES[e['k'], e['dir']], e['d']) for e in events]
-        seen = set()
-        for way, t, pivot in sweeps:
-            if (way, pivot[1]) not in seen:
-                seen.add((way, pivot[1]))
-                hits.append((NAMES['S', way], day[t]))
+        day = [pd.Timestamp(b[0]) for b in bars]
+        events, _, _, _, sweeps, _ = smc.structure(day, *([b[k] for b in bars] for k in (2, 3, 4)))
+        hits = [(NAMES[e['k'], e['dir']], e['d']) for e in events] + [(NAMES['S', way], day[t]) for way, t, _ in sweeps]
         for name in out:
             days = [d for n, d in hits if n == name]
             if days:

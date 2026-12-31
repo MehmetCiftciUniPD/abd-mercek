@@ -41,13 +41,22 @@ def test_no_event_needs_a_later_bar():
         assert read(n) == [e for e in whole if e['d'] < n]
 
 
-def test_a_level_is_swept_once_and_a_day_without_a_bar_is_no_event():
+def test_every_sweep_counts_and_a_day_without_a_whole_bar_is_no_event():
     closes = [float(x) for x in [*range(20, 9, -1), *range(11, 24)]] + [15.0] * 40
     close, high, low = frames(closes, {25: 9.0, 27: 9.0})             # twice below the low of 9.9, closing back above it
     sweep = study.found(close, high, low)['dip süpürmesi']['A']
-    assert list(np.flatnonzero(sweep)) == [25]
+    assert list(np.flatnonzero(sweep)) == [25, 27]
     low.iloc[25, 0] = np.nan
     assert list(np.flatnonzero(study.found(close, high, low)['dip süpürmesi']['A'])) == [27]
+    high.iloc[27, 0] = 14.0                                            # below the close of 15: the site drops this bar
+    assert not study.found(close, high, low)['dip süpürmesi']['A'].any()
+
+
+def test_every_year_of_the_prices_is_read():
+    """The site reads the last year only; the study reads all it downloaded."""
+    close, high, low = frames(WAVE + [5.0 + .001 * i for i in range(600)])
+    first = study.found(close, high, low)['yukarı BOS'].index[study.found(close, high, low)['yukarı BOS']['A']][0]
+    assert close.index[-1] - first > pd.Timedelta(days=700)
 
 
 def test_the_result_starts_after_the_next_close(monkeypatch):

@@ -30,13 +30,13 @@ WHOLE = 0.98  # share of the year's closes that must have a full bar
 ROUNDING = 1e-3   # a high below the close (low above it) by no more than this is Yahoo's rounding
 
 
-def rows_of(o, h, l, c):
-    """[(day, open, high, low, close)] of the last year, without bars that contradict themselves."""
+def rows_of(o, h, l, c, days=YEAR):
+    """[(day, open, high, low, close)] of the last `days` days, without bars that contradict themselves."""
     f = pd.DataFrame({'o': o, 'h': h, 'l': l, 'c': c}).dropna(subset=['h', 'l', 'c'])   # the newest open can be missing (prices.quote_bars); nothing reads it
     f = f[(f['h'] >= f[['o', 'c']].max(axis=1) * (1 - ROUNDING)) & (f['l'] <= f[['o', 'c']].min(axis=1) * (1 + ROUNDING))]
     if f.empty:
         return []
-    f = f[f.index > f.index[-1] - pd.Timedelta(days=YEAR)]
+    f = f[f.index > f.index[-1] - pd.Timedelta(days=days)]
     return [(d.date().isoformat(), *map(float, r)) for d, r in zip(f.index, f.to_numpy())]
 
 
