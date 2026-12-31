@@ -53,24 +53,24 @@ function event(keys) {
   return !on.length ? null : on.some(k => SWEEPS.includes(k)) && !on.some(k => BREAKS.includes(k)) ? 'sweep' : 'break';
 }
 
-// The list's column: "▲ CHoCH 2 seans önce", or "△ CHoCH geri döndü" when the close is back behind the level. `sort`: the day of the break (YYYY-MM-DD), newest first.
+// The list's column: "▲ CHoCH 2 seans önce", or "△ CHoCH 2 seans önce, geri döndü" when the close is back behind the level. `sort`: the day of the break (YYYY-MM-DD), newest first.
 const age = n => !Number.isFinite(n) ? '' : n === 0 ? 'son seans' : `${n} seans önce`;
 // `day`: writes a date, given when the reading is of an earlier close than the prices beside it; the age would then be wrong.
 function cell(s, day) {
   const b = s?.last;
   if (!b) return null;
   const up = b.dir === 1, back = b.held === false;
-  return { up, back, text: `${up ? back ? '△' : '▲' : back ? '▽' : '▼'} ${b.k}`, age: back ? 'geri döndü' : day ? day(b.d) : age(b.n), sort: b.d || null,
+  return { up, back, text: `${up ? back ? '△' : '▲' : back ? '▽' : '▼'} ${b.k}`, age: [day ? day(b.d) : age(b.n), back && 'geri döndü'].filter(Boolean).join(', '), sort: b.d || null,
     title: `${b.k === 'CHoCH' ? 'Yön değişimi' : 'Eğilimin devamı'}, ${up ? 'yukarı' : 'aşağı'}${day ? `; ${day(b.d)}` : Number.isFinite(b.n) ? b.n === 0 ? '; son seansta' : `; ${b.n} seans önce` : ''}${back ? '; fiyat kırılan seviyenin gerisine döndü' : ''}` };
 }
 
-// The same for the last sweep: "▲ Süpürme 2 seans önce" (a swept low), only while it is new. A sweep's day is not in the data: without
+// The same for the last sweep: "▲ Dip 2 seans önce" (a swept low), only while it is new. A sweep's day is not in the data: without
 // `current` (the reading is of an earlier close than the prices beside it) no age is given.
 function sweepCell(s, current = true) {
   const w = s?.sweep;
   if (!fresh(w)) return null;
   const up = w.dir === 1;
-  return { up, back: false, text: `${up ? '▲' : '▼'} Süpürme`, age: current ? age(w.n) : '', sort: -w.n,
+  return { up, back: false, text: up ? '▲ Dip' : '▼ Tepe', age: current ? age(w.n) : '', sort: -w.n,
     title: `${up ? 'Dip' : 'Tepe'} süpürmesi${!current ? '' : w.n === 0 ? '; son seansta' : `; ${w.n} seans önce`}` };
 }
 

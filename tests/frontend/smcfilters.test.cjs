@@ -34,12 +34,12 @@ const c = S.cell(brk(1, 'CHoCH', 2));
 same([c.text, c.age, c.back], ['▲ CHoCH', '2 seans önce', false]);
 assert.equal(S.cell(brk(-1, 'BOS', 0)).age, 'son seans');
 const gone = S.cell(brk(-1, 'BOS', 3, false));
-same([gone.text, gone.age, gone.back], ['▽ BOS', 'geri döndü', true]);
+same([gone.text, gone.age, gone.back], ['▽ BOS', '3 seans önce, geri döndü', true]);
 assert.ok(gone.title.includes('3 seans önce') && gone.title.includes('gerisine döndü'));
 assert.ok(S.cell(brk(1, 'BOS', 0)).sort > c.sort);
 // A reading older than the prices beside it names the day instead of an age that would be wrong.
 const day = d => 'gün ' + d;
-same([S.cell(brk(1, 'BOS', 0), day).age, S.cell(brk(1, 'BOS', 0, false), day).age], ['gün 2026-12-29', 'geri döndü']);
+same([S.cell(brk(1, 'BOS', 0), day).age, S.cell(brk(1, 'BOS', 0, false), day).age], ['gün 2026-12-29', 'gün 2026-12-29, geri döndü']);
 assert.ok(!S.cell(brk(1, 'BOS', 0), day).title.includes('seans'));
 assert.equal(S.cell({ trend: 0, last: null }), null); assert.equal(S.cell(undefined), null);
 
@@ -47,7 +47,7 @@ assert.equal(S.cell({ trend: 0, last: null }), null); assert.equal(S.cell(undefi
 same([S.event([]), S.event(['nope', '']), S.event(['smcNewUp']), S.event(['smcDisc']), S.event(['smcSweepUp']), S.event(['smcSweepDn', 'smcPrem']), S.event(['smcSweepUp', 'smcNewUp'])],
   [null, null, 'break', 'break', 'sweep', 'sweep', 'break']);
 const sw = n => S.sweepCell({ sweep: { dir: 1, n } });
-same([sw(0).text, sw(0).age, sw(2).age, sw(5)], ['▲ Süpürme', 'son seans', '2 seans önce', null]);
+same([sw(0).text, sw(0).age, sw(2).age, sw(5)], ['▲ Dip', 'son seans', '2 seans önce', null]);
 assert.ok(sw(0).sort > sw(1).sort && S.sweepCell({ sweep: { dir: -1, n: 1 } }).title.startsWith('Tepe'));
 assert.equal(S.sweepCell(undefined), null);
 assert.equal(S.sweepCell({ sweep: { dir: 1, n: 1 } }, false).age, '');

@@ -348,6 +348,8 @@ footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; border-top: 1
   .dhead, .dbody { padding-left: 16px; padding-right: 16px; }
   .hide-s { display: none; }
   .cname { max-width: 130px; }
+  .brk small { display: block; max-width: 96px; margin-left: auto; white-space: normal; line-height: 1.35; }
+  #register tr:has(.brk) .cname { max-width: 66px; }
   .count { margin-left: 0; width: 100%; }
   /* Lists on a phone: search and menus two by two, the filters on one row that scrolls sideways, so companies show on the first screen. */
   .lctl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
@@ -2451,9 +2453,9 @@ function drawNasdaqTable() {
   $('#nqCount').textContent = `${list.length} / ${nqRows.length} şirket`;
   put($('#nqtable'), sortTable(list, [
     { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s },
+    ...(nqSmcKey ? [{ k: 'smcB', t: smcTitle(nqSmcKey), f: breakCell, sv: r => smcShown(r)?.sort }] : []),
     { k: 'sec', t: 'Sektör', l: 1, f: r => h('span', { class: 'secn', text: sec(r.sec) }) },
     { k: 'close', t: 'Fiyat $', f: r => fnum(r.close, 2) }, { k: 'd1', t: 'Gün', c: 1, f: r => fsign(r.d1) },
-    ...(nqSmcKey ? [{ k: 'smcB', t: smcTitle(nqSmcKey), f: breakCell, sv: r => smcShown(r)?.sort }] : []),
     { k: 'ytd', t: 'Yılbaşı', c: 1, f: r => fsign(r.ytd) }, { k: 'y1', t: '1 yıl', c: 1, f: r => fsign(r.y1) },
     { k: 'mcap', t: 'Piy. değeri $', f: r => fmoney(r.mcap) }, { k: 'pe', t: 'F/K', f: r => fnum(r.pe) },
     { k: 'revCagr3', t: '3y büyüme', c: 1, f: r => fsign(r.revCagr3) }, { k: 'vol', t: 'Oynaklık', f: r => fpct(r.vol, 0) },
@@ -2790,7 +2792,7 @@ function setupPalette() {
   if (!DATA.meta.smcAsOf) smcKey = '';   // renderRegister() then drops its order too
   CHIPS.forEach(([k, t]) => $('#chips').append(h('button', { class: 'chip', type: 'button', 'aria-pressed': k === chip, onclick: e => { chip = k; document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === e.currentTarget)); renderRegister(); } }, t)));
   smcMenu($('#smc'), rows, smcKey, DATA.meta);
-  $('#smc').addEventListener('input', e => { smcKey = e.target.value; if (smcKey) { sortKey = 'smcB'; sortDir = -1; } renderRegister(); });
+  $('#smc').addEventListener('input', e => { smcKey = e.target.value; if (smcKey) { sortKey = 'smcB'; sortDir = -1; } else if (sortKey === 'smcB') { sortKey = 'mcap'; sortDir = -1; } renderRegister(); });
   ['q', 'sector', 'view'].forEach(id => $('#' + id).addEventListener('input', renderRegister));
   $('#stamp').textContent = `Son güncelleme: ${fdate(DATA.meta.pricesRetrieved)}.`;
   let start = 'map';
