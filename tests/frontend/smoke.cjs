@@ -139,6 +139,14 @@ const RAW = /(^|\s)(null|undefined|NaN|\[object)(\s|$)/m;   // values that never
     p.on('pageerror', e => fail(`smart money: page error ${e.message}`));
     await p.goto(BASE + '/?sekme=liste&yapi=smcNewUp&gorunum=smart');
     await p.waitForFunction(() => document.querySelectorAll('#smc option').length === 17, null, { timeout: 15000 }).catch(() => fail('smart money: menu not filled'));
+    const first = () => p.evaluate(() => { const h = [...document.querySelectorAll('#register th')], i = h.findIndex(t => /Son kırılım|Süpürme/.test(t.textContent));
+      return [h[i]?.getAttribute('aria-sort') || null, [...document.querySelectorAll('#register tbody tr')].map(t => t.cells[i]?.innerText.match(/son seans|(\d+) seans önce/)).filter(Boolean).map(m => Number(m[1] || 0))]; });
+    const newest = async what => { const [sort, ages] = await first(); if (sort !== 'descending' || ages.some((x, i) => i && x < ages[i - 1])) fail(`smart money ${what}: newest not first (${sort}, ${ages.slice(0, 12)})`); };
+    await newest('link');
+    await p.selectOption('#view', 'genel'); await newest('overview');
+    await p.selectOption('#smc', 'smcSweepDn'); await newest('sweep');
+    await p.selectOption('#smc', ''); if ((await first())[0]) fail('smart money: event column stays without its sign');
+    await p.selectOption('#smc', 'smcNewUp');
     if (await p.inputValue('#smc') !== 'smcNewUp' || !await p.locator('#smcNote').isVisible()) fail('smart money: the link did not choose the sign');
     const seen = async (sel, count) => { for (const [k, label] of await p.locator(sel + ' option').evaluateAll(os => os.map(o => [o.value, o.textContent]))) {
       await p.selectOption(sel, k);

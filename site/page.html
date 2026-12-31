@@ -753,8 +753,14 @@ const meter = v => isNum(v) ? h('span', { class: 'meter' }, h('i', null, h('b', 
 
 // The last break of the price structure (smcfilters.js): direction, kind and age; grey and hollow once the close fell back.
 const ZONE_TR = { premium: 'Pahalı yarı', discount: 'Ucuz yarı', eq: 'Orta' };
+// With a sweep filter on, the list's column is the sweep instead (SmcFilters.event).
+const smcShown = r => {
+  const nq = r.u === 'nasdaq', meta = nq ? NQ.meta : DATA.meta, now = meta.smcAsOf === meta.asOf;
+  return SmcFilters.event([nq ? nqSmcKey : smcKey]) === 'sweep' ? SmcFilters.sweepCell(r.smc, now) : SmcFilters.cell(r.smc, now ? null : fdate);
+};
+const smcTitle = k => SmcFilters.event([k]) === 'sweep' ? 'Süpürme' : 'Son kırılım';
 const breakCell = r => {
-  const meta = r.u === 'nasdaq' ? NQ.meta : DATA.meta, x = SmcFilters.cell(r.smc, meta.smcAsOf === meta.asOf ? null : fdate); if (!x) return '—';
+  const x = smcShown(r); if (!x) return '—';
   return h('span', { class: 'brk', title: x.title }, h('span', { class: x.back ? 'mut' : x.up ? 'pos' : 'neg', text: x.text }), x.age ? h('small', { class: 'mut', text: ' ' + x.age }) : null);
 };
 const COLS = {
@@ -780,7 +786,7 @@ const COLS = {
   targetUpside: { t: 'Hedefe uzaklık', c: 1, f: r => fsign(r.targetUpside) },
   vol: { t: 'Oynaklık', f: r => fpct(r.vol, 0) }, beta: { t: 'Beta', f: r => fnum(r.beta, 2) }, rsi: { t: 'RSI', f: r => fnum(r.rsi, 0) },
   ma200: { t: '200g ort. farkı', c: 1, f: r => fsign(r.ma200) }, alpha: { t: 'FF alfa (yıllık)', c: 1, f: r => fsign(r.alpha) },
-  smcB: { t: 'Son kırılım', f: r => breakCell(r), sortv: r => SmcFilters.cell(r.smc)?.sort },
+  smcB: { t: 'Son kırılım', f: r => breakCell(r), sortv: r => smcShown(r)?.sort },
   smcT: { t: 'Fiyat yapısı', f: r => r.smc?.trend ? h('span', { class: r.smc.trend === 1 ? 'pos' : 'neg', text: r.smc.trend === 1 ? '▲ Yükseliş' : '▼ Düşüş' }) : '—', sortv: r => r.smc?.trend },
   smcZ: { t: 'Aralıktaki yeri', f: r => ZONE_TR[r.smc?.zone] || '—', sortv: r => ({ discount: 1, eq: 2, premium: 3 })[r.smc?.zone] },
   rec: { t: 'Analist', f: r => REC_TR[r.rec] || '—', sortv: r => ({ strong_buy: 1, buy: 2, hold: 3, underperform: 4, sell: 5 })[r.rec] },
@@ -821,14 +827,17 @@ function smcNote(el, k, meta, always) {
 let regLazy = null;
 function renderRegister() {
   regLazy?.stop(); regLazy = null;
-  const q = $('#q').value.trim().toLocaleLowerCase('tr'), secv = $('#sector').value, view = VIEWS[$('#view').value];
+  const q = $('#q').value.trim().toLocaleLowerCase('tr'), secv = $('#sector').value, view = [...VIEWS[$('#view').value]];
+  // A smart money sign shows its event in every view, newest first; without it that column and its order go again.
+  if (smcKey && !view.includes('smcB')) view.splice(1, 0, 'smcB');
+  if (sortKey === 'smcB' && !view.includes('smcB')) { sortKey = 'mcap'; sortDir = -1; }
   const test = CHIPS.find(c => c[0] === chip)[2];
   let list = rows.filter(r => (!secv || r.sec === secv) && SmcFilters.match(smcKey, r) && test(r) && (!q || r.s.toLowerCase().includes(q) || r.n.toLocaleLowerCase('tr').includes(q)));
   const col = COLS[sortKey], get = col && col.sortv ? col.sortv : r => r[sortKey];
   list.sort((a, b) => {
     const x = get(a), y = get(b);
     if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
-    return (x < y ? -1 : x > y ? 1 : 0) * sortDir;
+    return (x < y ? -1 : x > y ? 1 : 0) * sortDir || (sortKey === 'smcB' ? (b.mcap || 0) - (a.mcap || 0) : 0);
   });
   $('#count').textContent = `${list.length} / ${rows.length} şirket`;
   smcNote($('#smcNote'), smcKey, DATA.meta, $('#view').value === 'smart');
@@ -837,7 +846,7 @@ function renderRegister() {
     'aria-sort': k === sortKey ? (sortDir < 0 ? 'descending' : 'ascending') : null,
     onclick: () => { if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = COLS[k].asc || COLS[k].l ? 1 : -1; } renderRegister(); },
     onkeydown: e => { if (e.key === 'Enter') e.target.click(); },
-  }, COLS[k].t))));
+  }, k === 'smcB' ? smcTitle(smcKey) : COLS[k].t))));
   const tbody = h('tbody');
   // Rows are built as the reader reaches them (lazylist.js).
   const add = (from, to) => { for (const r of list.slice(from, to)) {
@@ -2438,18 +2447,18 @@ function drawNasdaq() {
 }
 function drawNasdaqTable() {
   const q = $('#nqQ').value.trim().toLocaleLowerCase('tr');
-  const list = nqFiltered().filter(r => !q || r.s.toLowerCase().includes(q) || r.n.toLocaleLowerCase('tr').includes(q));
+  const list = nqFiltered().sort((a, b) => (b.mcap || 0) - (a.mcap || 0)).filter(r => !q || r.s.toLowerCase().includes(q) || r.n.toLocaleLowerCase('tr').includes(q));
   $('#nqCount').textContent = `${list.length} / ${nqRows.length} şirket`;
   put($('#nqtable'), sortTable(list, [
     { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s },
     { k: 'sec', t: 'Sektör', l: 1, f: r => h('span', { class: 'secn', text: sec(r.sec) }) },
     { k: 'close', t: 'Fiyat $', f: r => fnum(r.close, 2) }, { k: 'd1', t: 'Gün', c: 1, f: r => fsign(r.d1) },
-    ...(nqSmcKey ? [{ k: 'smcB', t: 'Son kırılım', f: breakCell, sv: r => SmcFilters.cell(r.smc)?.sort }] : []),
+    ...(nqSmcKey ? [{ k: 'smcB', t: smcTitle(nqSmcKey), f: breakCell, sv: r => smcShown(r)?.sort }] : []),
     { k: 'ytd', t: 'Yılbaşı', c: 1, f: r => fsign(r.ytd) }, { k: 'y1', t: '1 yıl', c: 1, f: r => fsign(r.y1) },
     { k: 'mcap', t: 'Piy. değeri $', f: r => fmoney(r.mcap) }, { k: 'pe', t: 'F/K', f: r => fnum(r.pe) },
     { k: 'revCagr3', t: '3y büyüme', c: 1, f: r => fsign(r.revCagr3) }, { k: 'vol', t: 'Oynaklık', f: r => fpct(r.vol, 0) },
     { k: 'fScore', t: 'F-Skor', f: r => isNum(r.fScore) ? r.fScore + '/9' : '—' }, { k: 'composite', t: 'Bileşik', f: r => meter(r.composite) },
-  ], 'mcap', -1, { onclick: r => openFile(r.s), limit: 400 }),
+  ], nqSmcKey ? 'smcB' : 'mcap', -1, { onclick: r => openFile(r.s), limit: 400 }),
     list.length > 400 ? h('p', { class: 'note', text: 'İlk 400 gösteriliyor; arama ya da sektörle daraltın.' }) : null);
 }
 
@@ -2696,7 +2705,7 @@ function syncUrl() {
   urlTimer = setTimeout(() => {
     const on = curTab === 'list', v = $('#view').value;
     const q = UrlState.query({ sekme: TAB_SLUG[curTab], filtre: on && chip !== 'all' ? chip : '', sektor: on ? $('#sector').value : '', yapi: on ? smcKey : '', gorunum: on && v !== 'genel' ? v : '',
-      sira: on && !(sortKey === 'mcap' && sortDir < 0) ? UrlState.sortText(sortKey, sortDir) : '', ara: on ? $('#q').value.trim() : '' }, location.search);
+      sira: on && !(sortKey === (smcKey ? 'smcB' : 'mcap') && sortDir < 0) ? UrlState.sortText(sortKey, sortDir) : '', ara: on ? $('#q').value.trim() : '' }, location.search);
     if (q !== location.search) history.replaceState(null, '', location.pathname + q + location.hash);
   }, 300);
 }
@@ -2704,7 +2713,7 @@ function readUrl() {   // returns the link's page, if any
   const s = location.search, has = (id, v) => [...$(id).options].some(o => o.value === v);
   const c = UrlState.read(s, 'filtre'), se = UrlState.read(s, 'sektor'), v = UrlState.read(s, 'gorunum'), o = UrlState.readSort(UrlState.read(s, 'sira'));
   if (CHIPS.some(x => x[0] === c)) chip = c;
-  if (SmcFilters.known(UrlState.read(s, 'yapi'))) smcKey = UrlState.read(s, 'yapi');
+  if (SmcFilters.known(UrlState.read(s, 'yapi'))) { smcKey = UrlState.read(s, 'yapi'); sortKey = 'smcB'; sortDir = -1; }
   if (se && has('#sector', se)) $('#sector').value = se;
   if (v && has('#view', v)) $('#view').value = v;
   if (o && Object.hasOwn(COLS, o.key)) { sortKey = o.key; sortDir = o.dir; }
@@ -2778,10 +2787,10 @@ function setupPalette() {
   $('#xsec').addEventListener('input', drawScatter);
   if (!DATA.meta.smcAsOf) $('#view option[value=smart]').remove();
   const linked = readUrl();
-  if (!DATA.meta.smcAsOf) smcKey = '';
+  if (!DATA.meta.smcAsOf) smcKey = '';   // renderRegister() then drops its order too
   CHIPS.forEach(([k, t]) => $('#chips').append(h('button', { class: 'chip', type: 'button', 'aria-pressed': k === chip, onclick: e => { chip = k; document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === e.currentTarget)); renderRegister(); } }, t)));
   smcMenu($('#smc'), rows, smcKey, DATA.meta);
-  $('#smc').addEventListener('input', e => { smcKey = e.target.value; renderRegister(); });
+  $('#smc').addEventListener('input', e => { smcKey = e.target.value; if (smcKey) { sortKey = 'smcB'; sortDir = -1; } renderRegister(); });
   ['q', 'sector', 'view'].forEach(id => $('#' + id).addEventListener('input', renderRegister));
   $('#stamp').textContent = `Son güncelleme: ${fdate(DATA.meta.pricesRetrieved)}.`;
   let start = 'map';

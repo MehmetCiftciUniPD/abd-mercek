@@ -45,6 +45,14 @@ const match = (k, r) => !known(k) || !!RULE[k](r.smc);
 const menu = rows => Object.keys(SIDES).map(side => ({ title: TITLES[side],
   items: SIDES[side].map(([k, name, , rule]) => ({ k, label: `${name} (${rows.filter(r => rule(r.smc)).length})` })) }));
 
+// Which event the chosen filters are about: 'sweep' when a sweep is chosen without a break, 'break' for every other smart money
+// filter, null without one. The list then shows that event's column with the newest on top.
+const SWEEPS = ['smcSweepUp', 'smcSweepDn'], BREAKS = ['smcNewUp', 'smcTurnUp', 'smcBosUp', 'smcNewDn', 'smcTurnDn', 'smcBosDn'];
+function event(keys) {
+  const on = keys.filter(k => Object.hasOwn(HELP, k));
+  return !on.length ? null : on.some(k => SWEEPS.includes(k)) && !on.some(k => BREAKS.includes(k)) ? 'sweep' : 'break';
+}
+
 // The list's column: "▲ CHoCH 2 seans önce", or "△ CHoCH geri döndü" when the close is back behind the level. `sort`: the day of the break (YYYY-MM-DD), newest first.
 const age = n => !Number.isFinite(n) ? '' : n === 0 ? 'son seans' : `${n} seans önce`;
 // `day`: writes a date, given when the reading is of an earlier close than the prices beside it; the age would then be wrong.
@@ -56,7 +64,17 @@ function cell(s, day) {
     title: `${b.k === 'CHoCH' ? 'Yön değişimi' : 'Eğilimin devamı'}, ${up ? 'yukarı' : 'aşağı'}${day ? `; ${day(b.d)}` : Number.isFinite(b.n) ? b.n === 0 ? '; son seansta' : `; ${b.n} seans önce` : ''}${back ? '; fiyat kırılan seviyenin gerisine döndü' : ''}` };
 }
 
-const api = { NEW, HELP, known, match, menu, cell };
+// The same for the last sweep: "▲ Süpürme 2 seans önce" (a swept low), only while it is new. A sweep's day is not in the data: without
+// `current` (the reading is of an earlier close than the prices beside it) no age is given.
+function sweepCell(s, current = true) {
+  const w = s?.sweep;
+  if (!fresh(w)) return null;
+  const up = w.dir === 1;
+  return { up, back: false, text: `${up ? '▲' : '▼'} Süpürme`, age: current ? age(w.n) : '', sort: -w.n,
+    title: `${up ? 'Dip' : 'Tepe'} süpürmesi${!current ? '' : w.n === 0 ? '; son seansta' : `; ${w.n} seans önce`}` };
+}
+
+const api = { NEW, HELP, known, match, menu, event, cell, sweepCell };
 if (typeof window !== 'undefined') window.SmcFilters = api;
 if (typeof module !== 'undefined') module.exports = api;
 })();
