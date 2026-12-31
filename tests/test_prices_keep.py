@@ -163,11 +163,11 @@ def test_the_newest_unpriced_bar_takes_yahoos_own_closing_quote_and_nothing_else
     asked = []
     def fetch(s):
         asked.append(s)
-        return {**q, 'price': 2.5, 'prevClose': 2.0, 'prevAdj': 2.0} if s != 'B' else None
+        return {**q, 'price': 2.5, 'prevClose': 2.0, 'prevAdj': 2.0, 'high': 2.6, 'low': 1.9} if s != 'B' else None
     known = lambda syms, d: {'A': False, 'B': False, 'E': True}   # F: not known to the other source
     out, info = prices.price_newest_bar(close, ['A', 'B', 'D'], fetch, known)
     assert out.at[idx[-1], 'A'] == 2.5 and np.isnan(out.at[idx[-1], 'B']) and out.at[idx[-1], 'C'] == 3.0
-    assert info == {'date': '2026-12-22', 'priced': 1, 'exDividend': ['E'], 'missing': ['B', 'F']} and sorted(asked) == ['A', 'B', 'E']
+    assert info == {'date': '2026-12-22', 'priced': 1, 'exDividend': ['E'], 'missing': ['B', 'F'], 'ranges': {'A': (2.5, 2.6, 1.9)}} and sorted(asked) == ['A', 'B', 'E']
     assert out.loc[idx[-1], ['E', 'F']].isna().all()
     same, none = prices.price_newest_bar(close, ['A', 'B', 'D'], fetch, lambda *a: None)
     assert none is None and same.equals(close), 'no ex-dividend dates: nothing is filled, the run stops and retries'

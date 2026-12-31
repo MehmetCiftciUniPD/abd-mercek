@@ -95,6 +95,24 @@ def test_prices_keeps_the_last_year_of_whole_checked_bars():
     assert bars.loc[days[-2]].xs('X', level=1).isna().all() and bars['Close'].loc[days[-1], 'X'] == 10
 
 
+def test_a_bar_from_the_closing_quote_is_read_without_its_open():
+    # 2026-12-30: Yahoo's newest bar had no prices; the close came from the quote, but the reading stayed a session behind.
+    import prices
+    bars, closes, days = frames()
+    member, day, last = {'yahoo': 'X'}, days[-1].date().isoformat(), days[-1]
+    ohl, raw = {k: bars[k].copy() for k in ('Open', 'High', 'Low')}, bars['Close'].copy()
+    full = prices.daily_bars(ohl, raw, closes)
+    price, hi, lo = (float(f.at[last, 'X']) for f in (raw, ohl['High'], ohl['Low']))
+    for f in (*ohl.values(), raw):
+        f.loc[last] = float('nan')
+    quoted = {'date': day, 'ranges': {'X': (price, hi, lo)}}
+    got = prices.daily_bars(*prices.quote_bars(ohl, raw, quoted), closes)
+    assert quoted == {'date': day} and pd.isna(raw.at[last, 'X'])                   # not stored; the input is not changed
+    assert smc.read(got, closes, member, day) == smc.read(full, closes, member, day) and smc.read(got, closes, member, day)[0]
+    wrong = prices.quote_bars(ohl, raw, {'ranges': {'X': (price, lo, lo * 0.9)}})    # a close above the day's high: not taken
+    assert smc.read(prices.daily_bars(*wrong, closes), closes, member, day)[1] == 'son seansın mumu yok'
+
+
 def test_a_price_kept_from_an_earlier_session_gets_no_later_reading(monkeypatch, tmp_path):
     bars, closes, days = frames()
     day, saved = days[-1].date().isoformat(), {}

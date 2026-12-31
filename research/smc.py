@@ -32,7 +32,7 @@ ROUNDING = 1e-3   # a high below the close (low above it) by no more than this i
 
 def rows_of(o, h, l, c):
     """[(day, open, high, low, close)] of the last year, without bars that contradict themselves."""
-    f = pd.DataFrame({'o': o, 'h': h, 'l': l, 'c': c}).dropna()
+    f = pd.DataFrame({'o': o, 'h': h, 'l': l, 'c': c}).dropna(subset=['h', 'l', 'c'])   # the newest open can be missing (prices.quote_bars); nothing reads it
     f = f[(f['h'] >= f[['o', 'c']].max(axis=1) * (1 - ROUNDING)) & (f['l'] <= f[['o', 'c']].min(axis=1) * (1 + ROUNDING))]
     if f.empty:
         return []

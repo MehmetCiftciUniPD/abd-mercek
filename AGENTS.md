@@ -39,6 +39,7 @@ Statik GitHub Pages sitesi. Python betikleri (`research/`) ücretsiz kaynaklarda
   Yahoo'nun chart yanıtındaki `regularMarketPrice` alanından okur (saati kapanıştan sonra olmalı). Yahoo fiyatsız çubukla temettüyü de
   vermediği için hak düşüm günü TradingView tarayıcısından okunur: o gün hak düşümü olan ve tarihi okunamayan hisse boş kalır, tarihler hiç
   okunamazsa hiçbir kapanış alınmaz. Kaç kapanışın böyle alındığı `prices.json` → `quoteCloses` içindedir. Tahmin yok.
+  Günün en yüksek ve en düşüğü de aynı yanıttan alınır (`quote_bars` → `.cache/bars.pkl`), böylece `smc.py` son seansı okur; açılış yanıtta yoktur, boş kalır ve hiçbir hesap kullanmaz.
 - Fiyatsız çubuk: bundan sonra da en yeni seans çubuğu üyelerin çoğu için fiyatsızsa ve o seansın kapanışından bu yana 13 saatten az geçtiyse
   `prices.py` hiçbir dosya yazmadan durur (`prices.fresh_unpriced`); görev geri alınır ve sonraki tetikleme yeniden dener. Daha eski fiyatsız çubuk yalnızca
   `health.py` uyarısıdır; doldurma yok.

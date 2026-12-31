@@ -43,14 +43,32 @@ def download(tickers, period):
 
 def daily_bars(ohl, raw, checked, days=400):
     """The last year's daily bars as traded (split-adjusted, dividends not taken out) for smc.py, on the days the price
-    check kept. A bar without all four prices is left out whole."""
+    check kept. A bar without all four prices is left out whole; only the newest may lack its open (quote_bars), which
+    smc.py does not use."""
     frame = {**ohl, 'Close': raw}
     recent = checked.index[checked.index > checked.index[-1] - pd.Timedelta(days=days)]
     frame = {k: v.reindex(index=recent, columns=checked.columns) for k, v in frame.items()}
     whole = checked.loc[recent].notna()
-    for v in frame.values():
-        whole &= v.gt(0)
+    for k, v in frame.items():
+        known = v.gt(0)
+        if k == 'Open':
+            known.iloc[-1] |= v.iloc[-1].isna()
+        whole &= known
     return pd.concat({k: v.where(whole).astype('float64') for k, v in frame.items()}, axis=1)
+
+
+def quote_bars(ohl, raw, quoted):
+    """(ohl, raw) with the newest bar's high, low and close from Yahoo's closing quote where price_newest_bar took the close
+    there: without them the Smart Money reading stayed a session behind (2026-12-30). The open is not in the quote and stays
+    missing. Removes the ranges from `quoted`."""
+    ranges = (quoted or {}).pop('ranges', None) or {}
+    if not ranges:
+        return ohl, raw
+    last, high, low, raw = raw.index[-1], ohl['High'].copy(), ohl['Low'].copy(), raw.copy()
+    for c, (price, hi, lo) in ranges.items():
+        if hi and lo and lo * 0.999 <= price <= hi * 1.001:
+            high.at[last, c], low.at[last, c], raw.at[last, c] = hi, lo, price
+    return {**ohl, 'High': high, 'Low': low}, raw
 
 
 def paid_per_share(div, last):
@@ -301,7 +319,7 @@ def fetch_quote(sym):
         return None
     at = m.get('regularMarketTime')
     value = lambda row, col: float(h[col].iloc[row]) if col in h and pd.notna(h[col].iloc[row]) else None
-    return {'price': m.get('regularMarketPrice'), 'time': at.timestamp() if hasattr(at, 'timestamp') else at, 'date': h.index[-1].date(),
+    return {'price': m.get('regularMarketPrice'), 'high': m.get('regularMarketDayHigh'), 'low': m.get('regularMarketDayLow'), 'time': at.timestamp() if hasattr(at, 'timestamp') else at, 'date': h.index[-1].date(),
             'dividend': value(-1, 'Dividends'), 'split': value(-1, 'Stock Splits'),
             'prevClose': value(-2, 'Close'), 'prevAdj': value(-2, 'Adj Close')}
 
@@ -313,7 +331,7 @@ def price_newest_bar(close, members, fetch=fetch_quote, exdiv=ex_dividends):
     read from there; nothing is estimated. A close stays missing when it cannot be verified: shares trading
     ex-dividend (`exDividend`), and those whose quote or ex-dividend date could not be read (`missing`). Without the
     ex-dividend dates nothing is read at all. The next run takes Yahoo's daily bar again.
-    Returns (closes, {date, priced, exDividend, missing} or None)."""
+    Returns (closes, {date, priced, exDividend, missing, ranges} or None); ranges: {ticker: (close, day's high, low)}."""
     if close is None or len(close.index) == 0:
         return close, None
     last = close.index[-1]
@@ -327,14 +345,16 @@ def price_newest_bar(close, members, fetch=fetch_quote, exdiv=ex_dividends):
         return close, None
     ask = [c for c in todo if c in ex]
     with ThreadPoolExecutor(8) as pool:
-        got = {c: quote_close(q, day, ex[c]) for c, q in zip(ask, pool.map(fetch, ask))}
+        quotes = dict(zip(ask, pool.map(fetch, ask)))
+    got = {c: quote_close(q, day, ex[c]) for c, q in quotes.items()}
     out = close.copy()
     for c, v in got.items():
         if v is not None:
             out.at[last, c] = v
     left = [c for c in todo if got.get(c) is None]
     return out, {'date': day.isoformat(), 'priced': len(todo) - len(left), 'exDividend': [c for c in left if ex.get(c)],
-                 'missing': [c for c in left if not ex.get(c)]}
+                 'missing': [c for c in left if not ex.get(c)],
+                 'ranges': {c: (v, quotes[c].get('high'), quotes[c].get('low')) for c, v in got.items() if v is not None}}
 
 
 def drop_old_day_change(out):
@@ -391,7 +411,7 @@ def main():
     close, kept = keep_history(close, pd.read_pickle(CLOSE) if CLOSE.exists() else None, returned)
     volume = volume.reindex(index=close.index)
     close.to_pickle(CLOSE)  # daily closes for every later script
-    daily_bars(ohl, raw, close).to_pickle(BARS)
+    daily_bars(*quote_bars(ohl, raw, quoted), close).to_pickle(BARS)
     # traded value per day on the kept (trimmed) closes only, for liquidity known at a past decision date
     (close * volume.reindex(index=close.index, columns=close.columns)).astype('float32').to_pickle(DOLLAR_VOLUME)
     spy = close['SPY'].dropna()

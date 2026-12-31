@@ -104,3 +104,10 @@ Next: SEC activation once `SEC_USER_AGENT` is set; SEC Company Facts vs Yahoo va
 - Phone list: search and menus two by two, chips in one row; the first company at 440 px instead of 609. Text under 12 px raised.
 - Calendar tab (`calendar.js`, same file as the BIST site): `ne` (Yahoo's next earnings day, an estimate until announced) and `xd` (ex-dividend day still ahead; `site.py`).
 - Released 20261230-150205. The first try stopped because a local test server held port 8798; `release.sh` now names that.
+
+## 2026-12-31 (scheduled round, 03:21 UTC): Smart Money stayed a session behind
+- Run of 01:12 UTC: Yahoo's newest bar had no prices, so the closes came from its closing quote (`quoteCloses`: 518 and 858). The bars kept no high and low for that day,
+  `smc.py` found no company with a whole bar and kept the reading of 2026-12-29 for both universes.
+- `fetch_quote` also takes the day's high and low from the same answer, `quote_bars` puts them in the bars (only when the close lies between them); the open is not in the answer, stays missing and is read by nothing.
+- Checked for 126 companies with the newest bar removed: the reading from the quote equals the one from Yahoo's full bar in 125; DOW gains one open gap, from rounding.
+- `smc.json` and `nasdaq-smc.json` were read again with the bars of 2026-12-30 (503 and 836 companies).
