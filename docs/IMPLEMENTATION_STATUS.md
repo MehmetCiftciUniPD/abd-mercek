@@ -113,3 +113,19 @@ Next: SEC activation once `SEC_USER_AGENT` is set; SEC Company Facts vs Yahoo va
 - `smc.json` and `nasdaq-smc.json` were read again with the bars of 2026-12-30 (501 and 835 companies; BEN, ZBH and JOYY traded ex-dividend, their
   close stands on 2026-12-29 and they get no reading beside it, as the audit pointed out).
 - Released 20261231-033051; live site shows the reading of 2026-12-30.
+
+## 2026-12-31 (scheduled round, 18:21 UTC): smart money measured on the site's own events
+- `smc.structure()` split out of `analyse()` (378 readings of 126 companies identical before and after); `smc-study.py` had its own copy of the break rule and measured neither turns nor sweeps. It now reads the site's events.
+- 2022 to 2026-12-30, bought at the next close, excess over the mean of all members, today's members, before costs. Mean after 5 / 20 sessions, S&P 500 (503) and Nasdaq (843):
+
+| Event | S&P 500 | Nasdaq |
+|---|---|---|
+| BOS up | -0.03% / -0.10% | -0.10% / -0.15% |
+| CHoCH up | -0.16% / +0.03% | -0.07% / -0.11% |
+| low swept | -0.09% / -0.03% | -0.07% / +0.18% |
+| BOS down | +0.10% / +0.44% | +0.21% / +0.52% |
+| CHoCH down | -0.13% / -0.28% | +0.06% / +0.16% |
+| high swept | -0.13% / -0.31% | -0.19% / -0.34% |
+| random days | -0.05% / +0.02% | +0.05% / -0.01% |
+
+- No NW t beyond 1.4 in size, every BH q at least 0.89: nothing to act on. The page's sentence now names the sweeps too. (On the BIST a fall after a turn down was found; not here.)

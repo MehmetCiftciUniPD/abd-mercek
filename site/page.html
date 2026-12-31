@@ -815,8 +815,8 @@ const CHIPS = [
 
 // The smart money menu of a list (smcfilters.js), its counts from that list's own companies.
 let smcKey = '', nqSmcKey = '';
-// Measured by research/smc-study.py on the members' daily bars, breaks since 2022 (docs/IMPLEMENTATION_STATUS.md).
-const SMC_PAST = 'Al-sat sinyali değildir: S&P 500 ve Nasdaq’ta 2022’den beri yeni kırılımların ardından piyasa ortalamasından belirgin bir fark ölçülmedi (bugünkü üyelerle, maliyet öncesi).';
+// Measured by research/smc-study.py on the members' daily bars, breaks and sweeps since 2022 (docs/IMPLEMENTATION_STATUS.md).
+const SMC_PAST = 'Al-sat sinyali değildir: S&P 500 ve Nasdaq’ta 2022’den beri yeni kırılımların ve süpürmelerin ardından piyasa ortalamasından belirgin bir fark ölçülmedi (bugünkü üyelerle, maliyet öncesi).';
 function smcMenu(sel, list, value, meta) {
   sel.hidden = !meta.smcAsOf;   // no reading published yet: no menu of zeros
   put(sel, h('option', { value: '', text: 'Smart money: tümü' }), ...SmcFilters.menu(list).map(g => { const o = h('optgroup', { label: g.title }); g.items.forEach(i => o.append(h('option', { value: i.k, text: i.label }))); return o; }));
