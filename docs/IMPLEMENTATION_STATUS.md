@@ -110,4 +110,5 @@ Next: SEC activation once `SEC_USER_AGENT` is set; SEC Company Facts vs Yahoo va
   `smc.py` found no company with a whole bar and kept the reading of 2026-12-29 for both universes.
 - `fetch_quote` also takes the day's high and low from the same answer, `quote_bars` puts them in the bars (only when the close lies between them); the open is not in the answer, stays missing and is read by nothing.
 - Checked for 126 companies with the newest bar removed: the reading from the quote equals the one from Yahoo's full bar in 125; DOW gains one open gap, from rounding.
-- `smc.json` and `nasdaq-smc.json` were read again with the bars of 2026-12-30 (503 and 836 companies).
+- `smc.json` and `nasdaq-smc.json` were read again with the bars of 2026-12-30 (501 and 835 companies; BEN, ZBH and JOYY traded ex-dividend, their
+  close stands on 2026-12-29 and they get no reading beside it, as the audit pointed out).
