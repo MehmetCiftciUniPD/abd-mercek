@@ -22,7 +22,7 @@
   const rank = (d, k) => (fin(d?.score?.[k]) ? it('Sıra', `${Math.round(d.score[k])}/100`, '', 'Skor kartındaki yüzdelik sıra: bugünkü listede konum, öngörü değildir.') : null);
 
   // d: co/<SYM>.json; m: the sector's medians {pe, pb} in the company's own list; row: its list row (avgMove).
-  function lines(d, m, row) {
+  function lines(d, m, row, ytd = 'Yılbaşından beri') {
     if (!d) return [];
     const sc = d.score || {}, p = d.price || {};
     const quality = [
@@ -40,7 +40,7 @@
     ];
     const momentum = [
       fin(p.y1) && it('1 yıl', signed(p.y1 * 100), tone(p.y1)),
-      fin(p.ytd) && it('Yılbaşından beri', signed(p.ytd * 100), tone(p.ytd)),
+      fin(p.ytd) && it(ytd, signed(p.ytd * 100), tone(p.ytd)),
       fin(p.hi52) && fin(p.close) && p.hi52 > 0 && it(fin(p.y1) ? '52 hafta zirvesinden' : 'Eldeki geçmişin zirvesinden', signed((p.close / p.hi52 - 1) * 100), tone(p.close - p.hi52)),
       rank(d, 'momentum'),
     ];

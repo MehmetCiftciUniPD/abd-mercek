@@ -131,3 +131,6 @@ Next: SEC activation once `SEC_USER_AGENT` is set; SEC Company Facts vs Yahoo va
 
 - The strongest is a swept high in the S&P 500 (NW t -2.5, BH q 0.13, not in the Nasdaq); every other q is at least 0.79: nothing to act on. The page's sentence now names the sweeps too.
   (On the BIST a fall after a turn down was found; not here.)
+
+## 2027-01-01 · The year-to-date label in the first days of a year
+- Until the new year's first close the year-to-date figures are last year's: `pastYear` / `nameYtd` (page.html) write "2026 yılı" / "2026 getirisi" in their place. The figures do not change. Same rule as BIST.

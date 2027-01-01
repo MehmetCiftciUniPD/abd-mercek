@@ -10,10 +10,16 @@ const page = fs.readFileSync(path.join(__dirname, '../../site/page.html'), 'utf8
 const a = page.indexOf('/* ---------- freshness'), b = page.indexOf('/* ---------- hero');
 assert.ok(a > 0 && b > a, 'freshness block markers not found in site/page.html');
 const box = {};
-vm.runInNewContext(page.slice(a, b) + '\nthis.F = { expectedClose, missedClose, NYSE_CLOSED };', box);
+vm.runInNewContext(page.slice(a, b) + '\nthis.F = { pastYear, expectedClose, missedClose, NYSE_CLOSED };', box);
 const { expectedClose, missedClose, NYSE_CLOSED } = box.F;
 const at = iso => Date.parse(iso);
 const eq = assert.strictEqual;
+
+// Last year's year-to-date figures are named so until the new year's first close (New York time).
+eq(box.F.pastYear('2026-12-31', at('2027-01-04T12:00:00-05:00')), '2026');
+eq(box.F.pastYear('2026-12-31', at('2026-12-31T23:30:00-05:00')), null);
+eq(box.F.pastYear('2027-01-04', at('2027-01-04T18:00:00-05:00')), null);
+eq(box.F.pastYear(null, at('2027-01-04T18:00:00-05:00')), null);
 
 // Normal week (EST): Friday's close counts from 22:00 New York (16:00 + 6 h grace).
 eq(expectedClose(at('2026-12-11T21:59:00-05:00')), '2026-12-10');

@@ -927,7 +927,7 @@ function renderFile(d) {
     h('div', { class: 'kf' },
       kf('Piyasa değeri $', fmoney(sc.mcap)), kf('F/K', fnum(sc.pe)), kf('İleri F/K', fnum(info.forwardPE)), kf('FD/FAVÖK', fnum(sc.evEbitda)),
       kf('FCF getirisi', fpct(sc.fcfYield)), kf('Temettü getirisi', fpct(sc.divYield)), kf('Beta (1 yıl)', fnum(p.beta, 2)),
-      kf('52 hafta', `${fnum(p.lo52, 0)}–${fnum(p.hi52, 0)}`), kf('Yılbaşından beri', fsign(p.ytd), cls(p.ytd)), kf('1 yıl', fsign(p.y1), cls(p.y1)),
+      kf('52 hafta', `${fnum(p.lo52, 0)}–${fnum(p.hi52, 0)}`), kf(YTD[1], fsign(p.ytd), cls(p.ytd)), kf('1 yıl', fsign(p.y1), cls(p.y1)),
       kf('Analist hedefi', isNum(tgt) ? fnum(tgt, 0) + ' $ (' + fsign(sc.targetUpside, 0) + ')' : '—'),
       kf('Sonraki bilanço', Snapshot.nextEarnings(d) ? fdate(Snapshot.nextEarnings(d)) : '—')),
     d.checks ? h('p', { class: 'note' }, 'Veri kontrolü: ', h('b', { text: `${d.checks.n} kontrolün ${d.checks.ok === d.checks.n ? 'hepsi' : ['hiçbiri', '1’i', '2’si', '3’ü', '4’ü', '5’i', '6’sı'][d.checks.ok]} geçti` }),
@@ -1032,7 +1032,7 @@ function provHtml(d) {
 }
 function html_of_snapshot(d) {
   const med = ((d.u === 'nasdaq' ? NQ && NQ.sectorMedians : DATA.sectorMedians) || {})[d.m.sector];   // the medians "Kısaca" quotes
-  const ls = Snapshot.lines(d, med, rowAny(d.s));
+  const ls = Snapshot.lines(d, med, rowAny(d.s), YTD[1]);
   const tabs = [...document.querySelectorAll('#file .subtabs [data-k]')].map(b => b.dataset.k);
   const wrap = h('div'); wrap.innerHTML = Snapshot.html(ls, tabs);
   return wrap.firstChild || '';
@@ -1418,6 +1418,20 @@ function expectedClose(now) {
 }
 function missedClose(asOf, now) { const d = asOf ? expectedClose(now) : null; return d && d > asOf ? d : null; }
 
+// Until the new year's first close is in, the year-to-date figures are last year's ('2026'); "yılbaşından beri" would name the wrong year.
+function pastYear(asOf, now) {
+  const y = NY_PARTS.formatToParts(new Date(now)).find(x => x.type === 'year').value;
+  return asOf && asOf.slice(0, 4) < y ? asOf.slice(0, 4) : null;
+}
+let YTD = ['Yılbaşı', 'Yılbaşından beri'];
+function nameYtd() {
+  const y = pastYear(DATA.meta.asOf, Date.now());
+  if (!y) return;
+  YTD = [y + ' yılı', y + ' getirisi'];
+  COLS.ytd.t = MAP_METRICS.find(x => x[0] === 'ytd')[1] = YTD[0];
+  AXES.ytd[0] = YTD[1];
+}
+
 /* ---------- hero ---------- */
 function renderHero() {
   const B = DATA.benchmarks || {}, spy = B.SPY || {}, hist = DATA.benchHistory && DATA.benchHistory.SPY;
@@ -1429,15 +1443,15 @@ function renderHero() {
       return m ? h('div', { class: 'warnline stale', role: 'status', text: `⚠ ${dm(m)} kapanışı henüz yok (tatil olabilir); veriler ${dm(DATA.meta.asOf)} kapanışından.` }) : null; })(),
     h('div', { class: 'v', text: fnum(spy.close, 2) + ' $' }),
     h('div', { class: 'c' }, h('span', { class: cls(spy.d1), text: fsign(spy.d1, 2) + ' gün' }), h('span', { class: 'mut', text: '  ·  ' }),
-      h('span', { class: cls(spy.ytd), text: fsign(spy.ytd) + ' yılbaşı' }), h('span', { class: 'mut', text: '  ·  ' }), h('span', { class: cls(spy.y1), text: fsign(spy.y1) + ' 1 yıl' })),
+      h('span', { class: cls(spy.ytd), text: fsign(spy.ytd) + (/^\d/.test(YTD[0]) ? ` (${YTD[0]})` : ' yılbaşı') }), h('span', { class: 'mut', text: '  ·  ' }), h('span', { class: cls(spy.y1), text: fsign(spy.y1) + ' 1 yıl' })),
     chart, heroSentence(up, dn));
   const tile = (k, v, c, extra) => h('div', { class: 'tile' }, h('div', { class: 'k', text: k }), h('div', { class: 'v' + (/^\+/.test(v) ? ' pos' : /^−/.test(v) ? ' neg' : ''), text: v }), h('div', { class: 'c', text: c || '' }), extra || null);   // a signed value is a change: green up, red down
   const tiles = h('div', { class: 'tiles', id: 'mtiles' },
     tile('Yükselen / düşen', `${up} / ${dn}`, `${fl} değişmedi`,
       h('div', { class: 'breadth', role: 'img', 'aria-label': `${up} yükselen, ${dn} düşen` },
         h('i', { style: `flex:${up};background:var(--up)` }), h('i', { style: `flex:${Math.max(fl, 0.001)};background:var(--mid)` }), h('i', { style: `flex:${dn};background:var(--down)` }))),
-    tile('Nasdaq 100 (QQQ)', fsign((B.QQQ || {}).d1, 2), `yılbaşı ${fsign((B.QQQ || {}).ytd)}`),
-    tile('Russell 2000 (IWM)', fsign((B.IWM || {}).d1, 2), `yılbaşı ${fsign((B.IWM || {}).ytd)}`),
+    tile('Nasdaq 100 (QQQ)', fsign((B.QQQ || {}).d1, 2), `${YTD[0].toLowerCase()} ${fsign((B.QQQ || {}).ytd)}`),
+    tile('Russell 2000 (IWM)', fsign((B.IWM || {}).d1, 2), `${YTD[0].toLowerCase()} ${fsign((B.IWM || {}).ytd)}`),
     tile('7 gün içinde bilanço', String(rows.filter(r => soon(r, 7)).length), 'şirket açıklayacak'));
   put($('#hero'), idx, tiles);
   if (hist) {
@@ -1531,7 +1545,7 @@ function drawTreemap(box, scaleBox, list, metric, uniName) {
         style: `left:${T.x}px;top:${T.y}px;width:${T.w}px;height:${T.h}px;background:${col.bg};color:${col.fg};--fs:${fs}px` },
         big ? h('b', { text: r.s }) : null, big && T.h > 34 && T.w > 44 ? h('i', { text: m[2] ? fsign(v) : fnum(v, 0) }) : null);
       t.addEventListener('pointermove', ev => tipAt(ev, [h('div', { class: 'h', text: `${r.s} · ${r.n}` }), h('div', { class: 'd', text: sec(r.sec) }),
-        tipRow('Fiyat', fnum(r.close, 2) + ' $'), tipRow('Gün', fsign(r.d1, 2), cls(r.d1)), tipRow('1 ay', fsign(r.m1), cls(r.m1)), tipRow('Yılbaşı', fsign(r.ytd), cls(r.ytd)),
+        tipRow('Fiyat', fnum(r.close, 2) + ' $'), tipRow('Gün', fsign(r.d1, 2), cls(r.d1)), tipRow('1 ay', fsign(r.m1), cls(r.m1)), tipRow(YTD[0], fsign(r.ytd), cls(r.ytd)),
         tipRow('Piyasa değeri', fmoney(r.mcap) + ' $'), tipRow('F/K', fnum(r.pe)), tipRow('Bileşik skor', fnum(r.composite, 0))]));
       t.addEventListener('pointerleave', tipOff);
       t.addEventListener('click', () => { tipOff(); openFile(r.s); });
@@ -2456,7 +2470,7 @@ function drawNasdaqTable() {
     ...(nqSmcKey ? [{ k: 'smcB', t: smcTitle(nqSmcKey), f: breakCell, sv: r => smcShown(r)?.sort }] : []),
     { k: 'sec', t: 'Sektör', l: 1, f: r => h('span', { class: 'secn', text: sec(r.sec) }) },
     { k: 'close', t: 'Fiyat $', f: r => fnum(r.close, 2) }, { k: 'd1', t: 'Gün', c: 1, f: r => fsign(r.d1) },
-    { k: 'ytd', t: 'Yılbaşı', c: 1, f: r => fsign(r.ytd) }, { k: 'y1', t: '1 yıl', c: 1, f: r => fsign(r.y1) },
+    { k: 'ytd', t: YTD[0], c: 1, f: r => fsign(r.ytd) }, { k: 'y1', t: '1 yıl', c: 1, f: r => fsign(r.y1) },
     { k: 'mcap', t: 'Piy. değeri $', f: r => fmoney(r.mcap) }, { k: 'pe', t: 'F/K', f: r => fnum(r.pe) },
     { k: 'revCagr3', t: '3y büyüme', c: 1, f: r => fsign(r.revCagr3) }, { k: 'vol', t: 'Oynaklık', f: r => fpct(r.vol, 0) },
     { k: 'fScore', t: 'F-Skor', f: r => isNum(r.fScore) ? r.fScore + '/9' : '—' }, { k: 'composite', t: 'Bileşik', f: r => meter(r.composite) },
@@ -2645,7 +2659,7 @@ async function renderWatch() {
       : plainBox('Uyarılar', [['info', 'İzlediğiniz şirketlerde bugün dikkat çeken bir durum yok.']]),
     h('div', { class: 'card' }, h('h3', null, `${list.length} şirket`), sortTable(list.map(r => ({ ...r, al: alertsFor(r).length })), [
       { k: 's', t: 'Şirket', l: 1, f: symCell, sv: r => r.s }, { k: 'close', t: 'Fiyat $', f: r => fnum(r.close, 2) },
-      { k: 'd1', t: 'Gün', c: 1, f: r => fsign(r.d1) }, { k: 'ytd', t: 'Yılbaşı', c: 1, f: r => fsign(r.ytd) }, { k: 'y1', t: '1 yıl', c: 1, f: r => fsign(r.y1) },
+      { k: 'd1', t: 'Gün', c: 1, f: r => fsign(r.d1) }, { k: 'ytd', t: YTD[0], c: 1, f: r => fsign(r.ytd) }, { k: 'y1', t: '1 yıl', c: 1, f: r => fsign(r.y1) },
       { k: 'pe', t: 'F/K', f: r => fnum(r.pe) }, { k: 'composite', t: 'Bileşik', f: r => meter(r.composite) },
       { k: 'ne', t: 'Bilanço', f: r => r.ne ? fdate(r.ne) : '—', sv: r => r.ne || '9' }, { k: 'al', t: 'Uyarı', f: r => String(r.al) },
       { k: 'x', t: '', f: r => h('button', { class: 'chip', type: 'button', onclick: e => { e.stopPropagation(); toggleWatch(r.s); } }, 'Çıkar'), sv: () => 0 },
@@ -2772,6 +2786,7 @@ function setupPalette() {
 /* ---------- boot ---------- */
 (async () => {
   try { DATA = await (await fetch('data.json')).json(); } catch (e) { put($('#map'), h('div', { class: 'empty', text: 'Veri yüklenemedi.' })); return; }
+  nameYtd();
   rows = DATA.rows;
   renderTape(); renderHero(); setupFinder();
   setupPalette();
