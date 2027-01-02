@@ -1,0 +1,20 @@
+{
+ "schemaVersion": 1,
+ "market": "US",
+ "generatedAt": "2027-01-02T03:16+03:00",
+ "asOf": "2027-01-02",
+ "sources": [
+  "OpenRouter ücretsiz modeller",
+  "Yahoo mali tabloları (fundamentals.json)"
+ ],
+ "coverage": {
+  "companies": 503,
+  "models": 2
+ },
+ "validationStatus": "not_validated",
+ "methodologyVersion": "ai-analyses@1",
+ "limitations": [
+  "Yapay zekâ metnidir; sayılar girdideki tablolardan alınır; 27.12.2026'dan sonra yazılan metinlerde girdide olmayan rakam çoksa metin reddedilir. Yorumlar denetlenmez.",
+  "Her şirketin metni kendi üretim tarihindeki dönemlere dayanır; yatırım tavsiyesi değildir."
+ ]
+}
